@@ -294,6 +294,34 @@
   }
   .cdc-nws-link:hover { text-decoration: underline; }
 
+  /* OSM trail search */
+  .osm-search-section { padding-bottom: 14px; border-bottom: 2px solid var(--gray-100); margin-bottom: 18px; }
+  .osm-search-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); margin-bottom: 8px; }
+  .osm-search-row { display: flex; gap: 8px; }
+  .osm-search-row input {
+    flex: 1; padding: 9px 12px; border: 1px solid var(--gray-200);
+    border-radius: var(--radius); font-size: .9rem; outline: none; transition: border-color .15s;
+  }
+  .osm-search-row input:focus { border-color: var(--green-light); }
+  .osm-status { font-size: .8rem; color: var(--gray-500); margin-top: 8px; min-height: 1.2em; }
+  .osm-status.ok { color: var(--green); font-weight: 600; }
+  .osm-results {
+    margin-top: 8px; border: 1px solid var(--gray-200); border-radius: var(--radius);
+    max-height: 210px; overflow-y: auto;
+  }
+  .osm-result-item {
+    padding: 9px 14px; cursor: pointer; border-bottom: 1px solid var(--gray-100);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .osm-result-item:last-child { border-bottom: none; }
+  .osm-result-item:hover { background: var(--gray-50); }
+  .osm-result-body { flex: 1; min-width: 0; }
+  .osm-result-name { font-weight: 600; font-size: .875rem; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .osm-result-meta { font-size: .75rem; color: var(--gray-500); margin-top: 2px; }
+  .osm-pick-icon { font-size: .8rem; color: var(--gray-400); flex-shrink: 0; }
+  .osm-attribution { font-size: .68rem; color: var(--gray-400); margin-top: 6px; text-align: right; }
+  .osm-attribution a { color: var(--gray-400); }
+
   /* Log modal specifics */
   .log-modal { max-width: 480px; }
   .log-trail-name { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--gray-800); }
@@ -707,6 +735,16 @@
       <button class="modal-close" onclick="closeModal()">✕</button>
     </div>
     <div class="modal-body">
+      <div id="osmSearchSection" style="display:none">
+        <div class="osm-search-label">Search OpenStreetMap</div>
+        <div class="osm-search-row">
+          <input type="text" id="osmQuery" placeholder="Trail name in Colorado…" onkeydown="if(event.key==='Enter'){event.preventDefault();searchOsmTrails();}">
+          <button type="button" class="btn btn-primary" id="osmSearchBtn" onclick="searchOsmTrails()">Search</button>
+        </div>
+        <div class="osm-status" id="osmStatus"></div>
+        <div class="osm-results" id="osmResults" style="display:none"></div>
+        <div class="osm-attribution">Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+      </div>
       <form id="trailForm" class="form-grid">
         <input type="hidden" id="fieldId">
         <div class="form-group full">
@@ -1135,8 +1173,132 @@ function openModal(trail = null) {
   document.getElementById('fieldNotes').value = trail?.notes ?? '';
   document.getElementById('fieldLake').checked = !!trail?.has_lake;
   document.getElementById('fieldCompleted').checked = !!trail?.completed;
+  // Show OSM search only for new trails
+  const osmSection = document.getElementById('osmSearchSection');
+  osmSection.style.display = trail ? 'none' : 'block';
+  if (!trail) {
+    document.getElementById('osmQuery').value = '';
+    document.getElementById('osmResults').style.display = 'none';
+    document.getElementById('osmStatus').textContent = '';
+    document.getElementById('osmStatus').className = 'osm-status';
+    osmSearchResults = [];
+  }
   document.getElementById('modalOverlay').classList.add('open');
-  document.getElementById('fieldName').focus();
+  if (!trail) document.getElementById('osmQuery').focus();
+  else document.getElementById('fieldName').focus();
+}
+
+// --- OSM trail search ---
+let osmSearchResults = [];
+
+function osmDifficulty(tags) {
+  const scale = (tags.sac_scale || '').toLowerCase();
+  if (scale === 'hiking') return 'Easy';
+  if (scale === 'mountain_hiking') return 'Moderate';
+  if (scale.includes('demanding') || scale.includes('alpine')) return 'Hard';
+  const d = (tags.difficulty || tags.trail_difficulty || '').toLowerCase();
+  if (d === 'easy') return 'Easy';
+  if (d === 'moderate' || d === 'intermediate') return 'Moderate';
+  if (d === 'hard' || d === 'difficult' || d === 'strenuous') return 'Hard';
+  return '';
+}
+
+function osmLengthMi(tags) {
+  const dist = tags.distance || tags.length || '';
+  const km = parseFloat(String(dist).replace(/[^0-9.]/g, ''));
+  if (isNaN(km) || km <= 0) return '';
+  return `~${(km * 0.621371).toFixed(1)} mi`;
+}
+
+async function searchOsmTrails() {
+  const q = document.getElementById('osmQuery').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('osmSearchBtn');
+  const status = document.getElementById('osmStatus');
+  const results = document.getElementById('osmResults');
+  btn.disabled = true; btn.textContent = '…';
+  status.className = 'osm-status';
+  status.textContent = 'Searching…';
+  results.style.display = 'none';
+
+  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/"/g, '\\"');
+  const query = `[out:json][timeout:20][bbox:36.99,-109.05,41.00,-102.05];(way["highway"~"path|footway|track"]["name"~"${escaped}",i];relation["route"~"hiking|foot"]["name"~"${escaped}",i];);out center tags 25;`;
+
+  try {
+    const data = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`).then(r => r.json());
+    renderOsmResults(data.elements || []);
+  } catch (e) {
+    status.textContent = 'Search failed — check your connection and try again.';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Search';
+  }
+}
+
+function renderOsmResults(elements) {
+  const status = document.getElementById('osmStatus');
+  const container = document.getElementById('osmResults');
+
+  // Dedupe by name, prefer named results
+  const seen = new Set();
+  const unique = elements.filter(el => {
+    const name = (el.tags?.name || '').trim();
+    if (!name) return false;
+    const key = name.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  if (!unique.length) {
+    status.textContent = 'No trails found in Colorado. Try a different name or add manually below.';
+    container.style.display = 'none';
+    return;
+  }
+
+  osmSearchResults = unique.slice(0, 12);
+  status.textContent = `${osmSearchResults.length} result${osmSearchResults.length !== 1 ? 's' : ''} — click one to fill the form`;
+  container.innerHTML = osmSearchResults.map((el, i) => {
+    const tags = el.tags || {};
+    const name = tags.name || '';
+    const diff = osmDifficulty(tags);
+    const len = osmLengthMi(tags);
+    const lat = el.center?.lat ?? el.lat;
+    const lng = el.center?.lon ?? el.lon;
+    const coords = lat ? `${lat.toFixed(3)}°N ${Math.abs(lng).toFixed(3)}°W` : '';
+    const meta = [coords, len].filter(Boolean).join(' · ');
+    const diffBadgeStr = diff ? `<span class="badge badge-${diff.toLowerCase()}" style="font-size:.65rem;padding:1px 6px">${diff}</span>` : '';
+    return `<div class="osm-result-item" onclick="selectOsmResult(${i})">
+      <div class="osm-result-body">
+        <div class="osm-result-name">${esc(name)}</div>
+        <div class="osm-result-meta">${esc(meta)} ${diffBadgeStr}</div>
+      </div>
+      <span class="osm-pick-icon">→</span>
+    </div>`;
+  }).join('');
+  container.style.display = 'block';
+}
+
+function selectOsmResult(i) {
+  const el = osmSearchResults[i];
+  if (!el) return;
+  const tags = el.tags || {};
+  const lat = el.center?.lat ?? el.lat ?? '';
+  const lng = el.center?.lon ?? el.lon ?? '';
+
+  document.getElementById('fieldName').value = tags.name || '';
+  document.getElementById('fieldDiff').value = osmDifficulty(tags);
+  document.getElementById('fieldLat').value = lat ? parseFloat(lat).toFixed(5) : '';
+  document.getElementById('fieldLng').value = lng ? parseFloat(lng).toFixed(5) : '';
+  document.getElementById('fieldLength').value = osmLengthMi(tags);
+  if (tags.website || tags['contact:website']) {
+    document.getElementById('fieldLink').value = tags.website || tags['contact:website'];
+  }
+
+  document.getElementById('osmResults').style.display = 'none';
+  const status = document.getElementById('osmStatus');
+  status.textContent = `✓ ${tags.name} selected — fill in the remaining details below`;
+  status.className = 'osm-status ok';
+  document.getElementById('fieldTown').focus();
 }
 
 function openEdit(id) {
