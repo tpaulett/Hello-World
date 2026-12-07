@@ -211,6 +211,21 @@
     font-weight: 700;
   }
 
+  /* Conditions badges */
+  .cond-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 8px; border-radius: 99px;
+    font-size: .72rem; font-weight: 600; white-space: nowrap;
+  }
+  .cond-dry   { background: #dcfce7; color: #166534; }
+  .cond-wet   { background: #dbeafe; color: #1e40af; }
+  .cond-damp  { background: #e0f2fe; color: #0369a1; }
+  .cond-muddy { background: #fef3c7; color: #92400e; }
+  .cond-snowy { background: #e0f2fe; color: #0284c7; }
+  .cond-icy   { background: #cffafe; color: #0e7490; }
+  .cond-loading { color: var(--gray-400); font-size: .78rem; letter-spacing: 3px; }
+  .popup-cond { font-size: .78rem; color: var(--gray-800); font-weight: 500; padding: 0 16px 6px; }
+
   /* Log modal specifics */
   .log-modal { max-width: 480px; }
   .log-trail-name { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--gray-800); }
@@ -580,6 +595,7 @@
           <th onclick="sortBy('nearest_town')">Nearest Town <span class="sort-icon">↕</span></th>
           <th onclick="sortBy('driving_dist')">Drive <span class="sort-icon">↕</span></th>
           <th onclick="sortBy('difficulty')">Difficulty <span class="sort-icon">↕</span></th>
+          <th style="cursor:default">Conditions</th>
           <th onclick="sortBy('length')">Length <span class="sort-icon">↕</span></th>
           <th onclick="sortBy('elevation_gain')">Elev. Gain <span class="sort-icon">↕</span></th>
           <th>Lake?</th>
@@ -871,6 +887,53 @@ function sortAndRender() {
   renderTable(sorted);
 }
 
+// --- Trail Conditions (Open-Meteo weather proxy) ---
+const conditionsCache = {};
+
+function interpretConditions({ time, precipitation, snow_depth, temperature_2m }) {
+  const now = Date.now() / 1000;
+  const h24 = now - 86400;
+  const h72 = now - 86400 * 3;
+  let p24 = 0, p72 = 0, maxSnow = 0, minTemp = Infinity;
+  for (let i = 0; i < time.length; i++) {
+    const t = time[i];
+    if (t > now) continue;
+    if (t >= h72) {
+      p72 += precipitation[i] || 0;
+      maxSnow = Math.max(maxSnow, snow_depth?.[i] || 0);
+      minTemp = Math.min(minTemp, temperature_2m[i] ?? Infinity);
+    }
+    if (t >= h24) p24 += precipitation[i] || 0;
+  }
+  if (maxSnow > 0.1)          return { key: 'snowy', label: 'Snowy', emoji: '❄️' };
+  if (minTemp < 0 && p72 > 1) return { key: 'icy',   label: 'Icy',   emoji: '🧊' };
+  if (p24 > 8)                return { key: 'muddy', label: 'Muddy', emoji: '🟤' };
+  if (p24 > 2)                return { key: 'wet',   label: 'Wet',   emoji: '🌧️' };
+  if (p72 > 5)                return { key: 'damp',  label: 'Damp',  emoji: '💧' };
+  return                             { key: 'dry',   label: 'Dry',   emoji: '☀️' };
+}
+
+async function fetchTrailConditions(trail) {
+  if (!trail.lat || !trail.lng) return;
+  const key = trail.canonical_id || String(trail.id);
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${trail.lat}&longitude=${trail.lng}&hourly=precipitation,snow_depth,temperature_2m&past_days=3&forecast_days=0&timezone=auto&timeformat=unixtime`;
+    const data = await fetch(url).then(r => r.json());
+    conditionsCache[key] = interpretConditions(data.hourly);
+    const el = document.getElementById(`cond-${key}`);
+    if (el) {
+      const c = conditionsCache[key];
+      el.outerHTML = `<span class="cond-badge cond-${c.key}">${c.emoji} ${c.label}</span>`;
+    }
+  } catch (e) { /* network error — leave spinner in place */ }
+}
+
+async function loadAllConditions() {
+  const trails = allTrails.filter(t => t.lat && t.lng);
+  await Promise.allSettled(trails.map(fetchTrailConditions));
+  applyMapFilter();
+}
+
 function diffBadge(d) {
   if (!d) return '';
   const cls = { Easy: 'badge-easy', Moderate: 'badge-moderate', Hard: 'badge-hard' };
@@ -898,6 +961,7 @@ function renderTable(data) {
       <td>${esc(t.nearest_town || '—')}</td>
       <td>${esc(t.driving_dist || '—')}</td>
       <td>${diffBadge(t.difficulty)}</td>
+      <td>${(() => { const k = t.canonical_id || String(t.id); const c = conditionsCache[k]; return c ? `<span class="cond-badge cond-${c.key}">${c.emoji} ${c.label}</span>` : (t.lat && t.lng ? `<span class="cond-loading" id="cond-${k}">···</span>` : '—'); })()}</td>
       <td>${esc(t.length || '—')}</td>
       <td>${esc(t.elevation_gain || '—')}</td>
       <td style="text-align:center">${t.has_lake ? '<span class="lake-yes" title="Has a lake">💧</span>' : '<span class="lake-no">—</span>'}</td>
@@ -1157,7 +1221,7 @@ function updateMapMarkers(data) {
           ${t.completed ? '<span style="background:#dcfce7;color:#166534">✓ Done</span>' : ''}
         </div>
         <div class="popup-stats">${esc(t.length || '?')} &nbsp;·&nbsp; ${esc(t.elevation_gain || '?')} gain</div>
-        ${logLine}${waterLine}
+        ${logLine}${waterLine}${(() => { const c = conditionsCache[t.canonical_id || String(t.id)]; return c ? `<div class="popup-cond">${c.emoji} ${c.label} conditions</div>` : ''; })()}
         <button class="popup-log-btn" onclick="openLogModal(${t.id}, ${JSON.stringify(t.trail_name)})">📅 Log a Hike</button>
         ${atLink}
       </div>
@@ -1202,6 +1266,7 @@ document.addEventListener('keydown', e => {
 initMap();
 syncCanonicalTrails();
 fetchAllTrails();
+loadAllConditions();
 switchTab('map');
 </script>
 </body>
