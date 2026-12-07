@@ -262,6 +262,38 @@
   .cond-loading { color: var(--gray-400); font-size: .78rem; letter-spacing: 3px; }
   .popup-cond { font-size: .78rem; color: var(--gray-800); font-weight: 500; padding: 0 16px 6px; }
 
+  /* Conditions detail card */
+  .cond-detail-card {
+    display: none; position: fixed; z-index: 9000;
+    background: white; border: 1px solid var(--gray-200);
+    border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.18);
+    min-width: 240px; max-width: 290px; padding: 0;
+    overflow: hidden;
+  }
+  .cdc-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px 8px; border-bottom: 1px solid var(--gray-100);
+  }
+  .cdc-trail-name { font-size: .82rem; font-weight: 700; color: var(--gray-800); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cdc-close { background: none; border: none; cursor: pointer; color: var(--gray-400); font-size: 1rem; padding: 0 2px; line-height: 1; }
+  .cdc-close:hover { color: var(--gray-800); }
+  .cdc-body { padding: 10px 14px; }
+  .cdc-cond { margin-bottom: 10px; }
+  .cdc-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: .8rem; padding: 4px 0; border-bottom: 1px solid var(--gray-100);
+    gap: 10px;
+  }
+  .cdc-row:last-of-type { border-bottom: none; }
+  .cdc-row span { color: var(--gray-600); }
+  .cdc-row strong { color: var(--gray-800); font-weight: 600; }
+  .cdc-footer { padding: 8px 14px; background: var(--gray-50); border-top: 1px solid var(--gray-100); }
+  .cdc-nws-link {
+    display: block; text-align: center; font-size: .8rem; font-weight: 600;
+    color: var(--green); text-decoration: none;
+  }
+  .cdc-nws-link:hover { text-decoration: underline; }
+
   /* Log modal specifics */
   .log-modal { max-width: 480px; }
   .log-trail-name { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--gray-800); }
@@ -784,6 +816,21 @@
 <!-- Toast container -->
 <div class="toast-container" id="toastContainer"></div>
 
+<!-- Conditions detail card -->
+<div class="cond-detail-card" id="condDetailCard">
+  <div class="cdc-header">
+    <span class="cdc-trail-name" id="cdcTrailName"></span>
+    <button class="cdc-close" onclick="closeCondDetail()">✕</button>
+  </div>
+  <div class="cdc-body">
+    <div class="cdc-cond" id="cdcBadge"></div>
+    <div id="cdcStats"></div>
+  </div>
+  <div class="cdc-footer">
+    <a class="cdc-nws-link" id="cdcLink" target="_blank" rel="noopener">View NWS Point Forecast ↗</a>
+  </div>
+</div>
+
 <script>
 // ── Canonical trail data (45 trails) ─────────────────────────────────────────
 const CANONICAL_TRAILS = [
@@ -947,23 +994,35 @@ function interpretConditions({ time, precipitation, snow_depth, temperature_2m }
   const now = Date.now() / 1000;
   const h24 = now - 86400;
   const h72 = now - 86400 * 3;
-  let p24 = 0, p72 = 0, maxSnow = 0, minTemp = Infinity;
+  let p24 = 0, p72 = 0, maxSnow = 0, minTemp = Infinity, maxTemp = -Infinity;
   for (let i = 0; i < time.length; i++) {
     const t = time[i];
     if (t > now) continue;
     if (t >= h72) {
       p72 += precipitation[i] || 0;
       maxSnow = Math.max(maxSnow, snow_depth?.[i] || 0);
-      minTemp = Math.min(minTemp, temperature_2m[i] ?? Infinity);
+      const tmp = temperature_2m[i] ?? null;
+      if (tmp !== null) { minTemp = Math.min(minTemp, tmp); maxTemp = Math.max(maxTemp, tmp); }
     }
     if (t >= h24) p24 += precipitation[i] || 0;
   }
-  if (maxSnow > 0.1)          return { key: 'snowy', label: 'Snowy', emoji: '❄️' };
-  if (minTemp < 0 && p72 > 1) return { key: 'icy',   label: 'Icy',   emoji: '🧊' };
-  if (p24 > 8)                return { key: 'muddy', label: 'Muddy', emoji: '🟤' };
-  if (p24 > 2)                return { key: 'wet',   label: 'Wet',   emoji: '🌧️' };
-  if (p72 > 5)                return { key: 'damp',  label: 'Damp',  emoji: '💧' };
-  return                             { key: 'dry',   label: 'Dry',   emoji: '☀️' };
+  const stats = {
+    p24mm: Math.round(p24 * 10) / 10,
+    p72mm: Math.round(p72 * 10) / 10,
+    snowCm: Math.round(maxSnow * 100),
+    minTempC: minTemp === Infinity ? null : Math.round(minTemp),
+    minTempF: minTemp === Infinity ? null : Math.round(minTemp * 9/5 + 32),
+    maxTempC: maxTemp === -Infinity ? null : Math.round(maxTemp),
+    maxTempF: maxTemp === -Infinity ? null : Math.round(maxTemp * 9/5 + 32),
+  };
+  let key, label, emoji;
+  if (maxSnow > 0.1)          { key = 'snowy'; label = 'Snowy'; emoji = '❄️'; }
+  else if (minTemp < 0 && p72 > 1) { key = 'icy'; label = 'Icy'; emoji = '🧊'; }
+  else if (p24 > 8)           { key = 'muddy'; label = 'Muddy'; emoji = '🟤'; }
+  else if (p24 > 2)           { key = 'wet';   label = 'Wet';   emoji = '🌧️'; }
+  else if (p72 > 5)           { key = 'damp';  label = 'Damp';  emoji = '💧'; }
+  else                        { key = 'dry';   label = 'Dry';   emoji = '☀️'; }
+  return { key, label, emoji, stats };
 }
 
 async function fetchTrailConditions(trail) {
@@ -976,7 +1035,7 @@ async function fetchTrailConditions(trail) {
     const el = document.getElementById(`cond-${key}`);
     if (el) {
       const c = conditionsCache[key];
-      el.outerHTML = `<span class="cond-badge cond-${c.key}">${c.emoji} ${c.label}</span>`;
+      el.outerHTML = condBadgeHtml(key, c);
     }
   } catch (e) { /* network error — leave spinner in place */ }
 }
@@ -1014,7 +1073,7 @@ function renderTable(data) {
       <td data-col="town"  >${esc(t.nearest_town || '—')}</td>
       <td data-col="drive" >${esc(t.driving_dist || '—')}</td>
       <td>${diffBadge(t.difficulty)}</td>
-      <td data-col="cond"  >${(() => { const k = t.canonical_id || String(t.id); const c = conditionsCache[k]; return c ? `<span class="cond-badge cond-${c.key}">${c.emoji} ${c.label}</span>` : (t.lat && t.lng ? `<span class="cond-loading" id="cond-${k}">···</span>` : '—'); })()}</td>
+      <td data-col="cond"  >${(() => { const k = t.canonical_id || String(t.id); const c = conditionsCache[k]; return c ? condBadgeHtml(k, c) : (t.lat && t.lng ? `<span class="cond-loading" id="cond-${k}">···</span>` : '—'); })()}</td>
       <td data-col="length">${esc(t.length || '—')}</td>
       <td data-col="elev"  >${esc(t.elevation_gain || '—')}</td>
       <td data-col="lake"  style="text-align:center">${t.has_lake ? '<span class="lake-yes" title="Has a lake">💧</span>' : '<span class="lake-no">—</span>'}</td>
@@ -1275,7 +1334,7 @@ function updateMapMarkers(data) {
           ${t.completed ? '<span style="background:#dcfce7;color:#166534">✓ Done</span>' : ''}
         </div>
         <div class="popup-stats">${esc(t.length || '?')} &nbsp;·&nbsp; ${esc(t.elevation_gain || '?')} gain</div>
-        ${logLine}${waterLine}${(() => { const c = conditionsCache[t.canonical_id || String(t.id)]; return c ? `<div class="popup-cond">${c.emoji} ${c.label} conditions</div>` : ''; })()}
+        ${logLine}${waterLine}${(() => { const ck = t.canonical_id || String(t.id); const c = conditionsCache[ck]; if (!c) return ''; const s = c.stats; return `<div class="popup-cond">${c.emoji} <strong>${c.label}</strong> · ${s.p24mm}mm/24h${s.snowCm > 0 ? ` · ${s.snowCm}cm snow` : ''}${s.minTempF !== null ? ` · Low ${s.minTempF}°F` : ''}</div>`; })()}
         <button class="popup-log-btn" onclick="openLogModal(${t.id}, ${JSON.stringify(t.trail_name)})">📅 Log a Hike</button>
         ${atLink}
       </div>
@@ -1311,6 +1370,42 @@ function applyMapFilter() {
   const el = document.getElementById('mapPinCount');
   if (el) el.textContent = `${filtered.length} of ${allTrails.length} trails`;
 }
+
+function condBadgeHtml(key, c) {
+  return `<span class="cond-badge cond-${c.key}" style="cursor:pointer" onclick="showCondDetail('${key}',event)" title="Click for weather details">${c.emoji} ${c.label} <span style="opacity:.4;font-size:.6rem">▾</span></span>`;
+}
+
+function showCondDetail(key, evt) {
+  evt.stopPropagation();
+  const c = conditionsCache[key];
+  const trail = allTrails.find(t => (t.canonical_id || String(t.id)) === key);
+  if (!c || !trail) return;
+  const card = document.getElementById('condDetailCard');
+  document.getElementById('cdcTrailName').textContent = trail.trail_name;
+  document.getElementById('cdcBadge').innerHTML = `<span class="cond-badge cond-${c.key}">${c.emoji} ${c.label}</span>`;
+  const s = c.stats;
+  const toIn = mm => (mm / 25.4).toFixed(2);
+  document.getElementById('cdcStats').innerHTML = `
+    <div class="cdc-row"><span>🌧 Last 24h precip</span><strong>${s.p24mm} mm (${toIn(s.p24mm)}")</strong></div>
+    <div class="cdc-row"><span>🌦 Last 3 days precip</span><strong>${s.p72mm} mm (${toIn(s.p72mm)}")</strong></div>
+    ${s.snowCm > 0 ? `<div class="cdc-row"><span>❄️ Snow depth</span><strong>${s.snowCm} cm (${(s.snowCm/2.54).toFixed(1)}")</strong></div>` : ''}
+    ${s.minTempF !== null ? `<div class="cdc-row"><span>🌡 Low (3 days)</span><strong>${s.minTempF}°F / ${s.minTempC}°C</strong></div>` : ''}
+    ${s.maxTempF !== null ? `<div class="cdc-row"><span>🌡 High (3 days)</span><strong>${s.maxTempF}°F / ${s.maxTempC}°C</strong></div>` : ''}
+  `;
+  document.getElementById('cdcLink').href = `https://forecast.weather.gov/MapClick.php?lat=${trail.lat}&lon=${trail.lng}&FcstType=text`;
+  const rect = evt.target.getBoundingClientRect();
+  const top = rect.bottom + 6;
+  const left = Math.min(rect.left, window.innerWidth - 300);
+  card.style.top = top + 'px';
+  card.style.left = Math.max(8, left) + 'px';
+  card.style.display = 'block';
+}
+function closeCondDetail() {
+  document.getElementById('condDetailCard').style.display = 'none';
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#condDetailCard') && !e.target.closest('.cond-badge')) closeCondDetail();
+});
 
 // --- Column picker ---
 const LS_COLS = 'hike_col_visibility';
