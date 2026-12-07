@@ -117,12 +117,48 @@
   /* Table */
   .table-wrap {
     margin: 16px 32px;
-    background: white;
     border-radius: var(--radius);
     box-shadow: var(--shadow);
-    overflow: hidden;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
-  table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  table { min-width: 900px; width: 100%; border-collapse: collapse; font-size: .875rem; background: white; border-radius: var(--radius); }
+
+  /* Column picker */
+  .col-picker-wrap { position: relative; }
+  .col-picker-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: var(--radius);
+    border: 1px solid var(--gray-200); background: white;
+    font-size: .875rem; font-weight: 500; color: var(--gray-800);
+    cursor: pointer; transition: all .15s;
+  }
+  .col-picker-btn:hover { background: var(--gray-100); }
+  .col-picker-panel {
+    display: none; position: absolute; top: calc(100% + 6px); right: 0;
+    background: white; border: 1px solid var(--gray-200);
+    border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.12);
+    min-width: 190px; z-index: 200; padding: 8px 0;
+  }
+  .col-picker-panel.open { display: block; }
+  .col-picker-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 16px; cursor: pointer; font-size: .875rem;
+    color: var(--gray-800); user-select: none;
+  }
+  .col-picker-item:hover { background: var(--gray-50); }
+  .col-picker-item input[type=checkbox] { accent-color: var(--green); width: 15px; height: 15px; cursor: pointer; }
+
+  /* Column hiding rules — toggled by JS classes on <table> */
+  table.hide-town th[data-col=town], table.hide-town td[data-col=town] { display: none; }
+  table.hide-drive th[data-col=drive], table.hide-drive td[data-col=drive] { display: none; }
+  table.hide-cond th[data-col=cond], table.hide-cond td[data-col=cond] { display: none; }
+  table.hide-length th[data-col=length], table.hide-length td[data-col=length] { display: none; }
+  table.hide-elev th[data-col=elev], table.hide-elev td[data-col=elev] { display: none; }
+  table.hide-lake th[data-col=lake], table.hide-lake td[data-col=lake] { display: none; }
+  table.hide-water th[data-col=water], table.hide-water td[data-col=water] { display: none; }
+  table.hide-coords th[data-col=coords], table.hide-coords td[data-col=coords] { display: none; }
+  table.hide-link th[data-col=link], table.hide-link td[data-col=link] { display: none; }
   thead th {
     background: var(--gray-50);
     padding: 10px 14px;
@@ -585,6 +621,23 @@
       <option value="1">Completed</option>
       <option value="0">Not Yet</option>
     </select>
+    <div class="toolbar-spacer"></div>
+    <div class="col-picker-wrap">
+      <button class="col-picker-btn" onclick="toggleColPanel(event)" title="Show/hide columns">
+        <span>⚙️</span> Columns
+      </button>
+      <div class="col-picker-panel" id="colPickerPanel">
+        <label class="col-picker-item"><input type="checkbox" data-col="town"   onchange="toggleCol('town')"  > Nearest Town</label>
+        <label class="col-picker-item"><input type="checkbox" data-col="drive"  onchange="toggleCol('drive')" > Drive</label>
+        <label class="col-picker-item"><input type="checkbox" data-col="cond"   onchange="toggleCol('cond')"  > Conditions</label>
+        <label class="col-picker-item"><input type="checkbox" data-col="length" onchange="toggleCol('length')"> Length</label>
+        <label class="col-picker-item"><input type="checkbox" data-col="elev"   onchange="toggleCol('elev')"  > Elev. Gain</label>
+        <label class="col-picker-item"><input type="checkbox" data-col="lake"   onchange="toggleCol('lake')"  > Lake?</label>
+        <label class="col-picker-item"><input type="checkbox" data-col="water"  onchange="toggleCol('water')" > Water Feature</label>
+        <label class="col-picker-item"><input type="checkbox" data-col="coords" onchange="toggleCol('coords')"> Coords</label>
+        <label class="col-picker-item"><input type="checkbox" data-col="link"   onchange="toggleCol('link')"  > Link</label>
+      </div>
+    </div>
   </div>
   <div class="table-wrap">
     <table>
@@ -592,16 +645,16 @@
         <tr>
           <th class="check-col" title="Completed"></th>
           <th onclick="sortBy('trail_name')">Trail Name <span class="sort-icon">↕</span></th>
-          <th onclick="sortBy('nearest_town')">Nearest Town <span class="sort-icon">↕</span></th>
-          <th onclick="sortBy('driving_dist')">Drive <span class="sort-icon">↕</span></th>
+          <th data-col="town"   onclick="sortBy('nearest_town')">Nearest Town <span class="sort-icon">↕</span></th>
+          <th data-col="drive"  onclick="sortBy('driving_dist')">Drive <span class="sort-icon">↕</span></th>
           <th onclick="sortBy('difficulty')">Difficulty <span class="sort-icon">↕</span></th>
-          <th style="cursor:default">Conditions</th>
-          <th onclick="sortBy('length')">Length <span class="sort-icon">↕</span></th>
-          <th onclick="sortBy('elevation_gain')">Elev. Gain <span class="sort-icon">↕</span></th>
-          <th>Lake?</th>
-          <th>Water Feature</th>
-          <th>Coords</th>
-          <th>Link</th>
+          <th data-col="cond"   style="cursor:default">Conditions</th>
+          <th data-col="length" onclick="sortBy('length')">Length <span class="sort-icon">↕</span></th>
+          <th data-col="elev"   onclick="sortBy('elevation_gain')">Elev. Gain <span class="sort-icon">↕</span></th>
+          <th data-col="lake">Lake?</th>
+          <th data-col="water">Water Feature</th>
+          <th data-col="coords">Coords</th>
+          <th data-col="link">Link</th>
           <th style="cursor:default">Actions</th>
         </tr>
       </thead>
@@ -958,16 +1011,16 @@ function renderTable(data) {
         <input type="checkbox" class="complete-toggle" ${t.completed ? 'checked' : ''} onchange="toggleComplete(${t.id})" title="Mark as completed">
       </td>
       <td><strong>${esc(t.trail_name)}</strong>${noteLine}${logChip}</td>
-      <td>${esc(t.nearest_town || '—')}</td>
-      <td>${esc(t.driving_dist || '—')}</td>
+      <td data-col="town"  >${esc(t.nearest_town || '—')}</td>
+      <td data-col="drive" >${esc(t.driving_dist || '—')}</td>
       <td>${diffBadge(t.difficulty)}</td>
-      <td>${(() => { const k = t.canonical_id || String(t.id); const c = conditionsCache[k]; return c ? `<span class="cond-badge cond-${c.key}">${c.emoji} ${c.label}</span>` : (t.lat && t.lng ? `<span class="cond-loading" id="cond-${k}">···</span>` : '—'); })()}</td>
-      <td>${esc(t.length || '—')}</td>
-      <td>${esc(t.elevation_gain || '—')}</td>
-      <td style="text-align:center">${t.has_lake ? '<span class="lake-yes" title="Has a lake">💧</span>' : '<span class="lake-no">—</span>'}</td>
-      <td style="max-width:200px;white-space:normal;font-size:.8rem;color:var(--gray-600)">${esc(t.water_feature_details || '')}</td>
-      <td>${t.lat && t.lng ? `<span class="coords">${t.lat.toFixed(4)}, ${t.lng.toFixed(4)}</span>` : '—'}</td>
-      <td>${t.alltrails_link ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="trail-link">AllTrails ↗</a>` : '<span class="no-link">—</span>'}</td>
+      <td data-col="cond"  >${(() => { const k = t.canonical_id || String(t.id); const c = conditionsCache[k]; return c ? `<span class="cond-badge cond-${c.key}">${c.emoji} ${c.label}</span>` : (t.lat && t.lng ? `<span class="cond-loading" id="cond-${k}">···</span>` : '—'); })()}</td>
+      <td data-col="length">${esc(t.length || '—')}</td>
+      <td data-col="elev"  >${esc(t.elevation_gain || '—')}</td>
+      <td data-col="lake"  style="text-align:center">${t.has_lake ? '<span class="lake-yes" title="Has a lake">💧</span>' : '<span class="lake-no">—</span>'}</td>
+      <td data-col="water" style="max-width:200px;white-space:normal;font-size:.8rem;color:var(--gray-600)">${esc(t.water_feature_details || '')}</td>
+      <td data-col="coords">${t.lat && t.lng ? `<span class="coords">${t.lat.toFixed(4)}, ${t.lng.toFixed(4)}</span>` : '—'}</td>
+      <td data-col="link"  >${t.alltrails_link ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="trail-link">AllTrails ↗</a>` : '<span class="no-link">—</span>'}</td>
       <td>
         <div class="actions">
           <button class="btn-icon log" onclick="openLogModal(${t.id}, '${esc(t.trail_name)}')" title="Log a hike date">📅</button>
@@ -977,6 +1030,7 @@ function renderTable(data) {
       </td>
     </tr>`;
   }).join('');
+  applyColVisibility();
 }
 
 function esc(str) {
@@ -1258,6 +1312,43 @@ function applyMapFilter() {
   if (el) el.textContent = `${filtered.length} of ${allTrails.length} trails`;
 }
 
+// --- Column picker ---
+const LS_COLS = 'hike_col_visibility';
+const ALL_COLS = ['town','drive','cond','length','elev','lake','water','coords','link'];
+const DEFAULT_HIDDEN = ['water','coords'];
+
+function loadColPrefs() {
+  try { return JSON.parse(localStorage.getItem(LS_COLS)) || DEFAULT_HIDDEN; }
+  catch { return DEFAULT_HIDDEN; }
+}
+function saveColPrefs(hidden) {
+  localStorage.setItem(LS_COLS, JSON.stringify(hidden));
+}
+function applyColVisibility() {
+  const hidden = loadColPrefs();
+  const tbl = document.querySelector('#listView table');
+  if (!tbl) return;
+  ALL_COLS.forEach(col => tbl.classList.toggle(`hide-${col}`, hidden.includes(col)));
+  document.querySelectorAll('#colPickerPanel input[type=checkbox]').forEach(cb => {
+    cb.checked = !hidden.includes(cb.dataset.col);
+  });
+}
+function toggleCol(col) {
+  const hidden = loadColPrefs();
+  const idx = hidden.indexOf(col);
+  if (idx >= 0) hidden.splice(idx, 1); else hidden.push(col);
+  saveColPrefs(hidden);
+  applyColVisibility();
+}
+function toggleColPanel(e) {
+  e.stopPropagation();
+  document.getElementById('colPickerPanel').classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  const p = document.getElementById('colPickerPanel');
+  if (p) p.classList.remove('open');
+});
+
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeModal(); closeConfirm(); closeLogModal(); }
@@ -1266,6 +1357,7 @@ document.addEventListener('keydown', e => {
 initMap();
 syncCanonicalTrails();
 fetchAllTrails();
+applyColVisibility();
 loadAllConditions();
 switchTab('map');
 </script>
