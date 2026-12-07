@@ -978,11 +978,26 @@ function sortBy(col) {
   document.querySelectorAll('thead th').forEach(th => th.classList.remove('sorted'));
 }
 
+function sortVal(trail, col) {
+  const v = trail[col];
+  if (col === 'driving_dist' || col === 'length') {
+    // e.g. "~8.0 mi" → 8.0, "~0.5 mi" → 0.5
+    const n = parseFloat(String(v).replace(/[^0-9.]/g, ''));
+    return isNaN(n) ? Infinity : n;
+  }
+  if (col === 'elevation_gain') {
+    // e.g. "~1,900 ft" → 1900
+    const n = parseFloat(String(v).replace(/,/g, '').replace(/[^0-9.]/g, ''));
+    return isNaN(n) ? Infinity : n;
+  }
+  return typeof v === 'number' ? v : (v ?? '');
+}
+
 function sortAndRender() {
   const sorted = [...trails].sort((a, b) => {
-    let av = a[sortCol] ?? '', bv = b[sortCol] ?? '';
-    if (typeof av === 'number') return (av - bv) * sortDir;
-    return av.localeCompare(bv) * sortDir;
+    const av = sortVal(a, sortCol), bv = sortVal(b, sortCol);
+    if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * sortDir;
+    return String(av).localeCompare(String(bv)) * sortDir;
   });
   renderTable(sorted);
 }
