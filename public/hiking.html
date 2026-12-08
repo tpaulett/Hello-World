@@ -785,6 +785,13 @@
           <input type="number" id="fieldLng" step="0.0001" placeholder="e.g. -105.6322">
         </div>
         <div class="form-group full">
+          <button type="button" class="btn" id="miniMapBtn" onclick="toggleMiniMap()" style="width:100%">🗺 Pick from Map</button>
+        </div>
+        <div class="form-group full" id="miniMapContainer" style="display:none">
+          <div id="miniMapDiv" style="height:260px;border-radius:8px;overflow:hidden;border:1px solid var(--gray-200)"></div>
+          <div style="font-size:.72rem;color:var(--gray-500);margin-top:5px">Click anywhere on the map to drop a pin · Nearest town auto-fills</div>
+        </div>
+        <div class="form-group full">
           <label for="fieldWater">Water Feature Details</label>
           <input type="text" id="fieldWater" placeholder="Brief description of water feature">
         </div>
@@ -1183,6 +1190,9 @@ function openModal(trail = null) {
     document.getElementById('osmStatus').className = 'osm-status';
     osmSearchResults = [];
   }
+  // Reset mini-map UI on every open
+  document.getElementById('miniMapContainer').style.display = 'none';
+  document.getElementById('miniMapBtn').textContent = '🗺 Pick from Map';
   document.getElementById('modalOverlay').classList.add('open');
   if (!trail) document.getElementById('osmQuery').focus();
   else document.getElementById('fieldName').focus();
@@ -1210,6 +1220,38 @@ function osmLengthMi(tags) {
   return `~${(km * 0.621371).toFixed(1)} mi`;
 }
 
+const OVERPASS_MIRRORS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.openstreetmap.ru/api/interpreter',
+];
+
+async function overpassFetch(query) {
+  for (const url of OVERPASS_MIRRORS) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: AbortSignal.timeout(10000),
+      });
+      if (res.ok) return await res.json();
+    } catch {}
+  }
+  return null;
+}
+
+async function nominatimSearch(q) {
+  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q + ' trail Colorado')}&format=json&limit=15&extratags=1`;
+  const data = await fetch(url, { signal: AbortSignal.timeout(8000) }).then(r => r.json());
+  return data.map(item => ({
+    tags: { name: item.display_name.split(',')[0].trim(), ...(item.extratags || {}) },
+    center: { lat: parseFloat(item.lat), lon: parseFloat(item.lon) },
+    _nominatim: true,
+    _type: item.type,
+  })).filter(el => el.tags.name);
+}
+
 async function searchOsmTrails() {
   const q = document.getElementById('osmQuery').value.trim();
   if (!q) return;
@@ -1222,13 +1264,20 @@ async function searchOsmTrails() {
   results.style.display = 'none';
 
   const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/"/g, '\\"');
-  const query = `[out:json][timeout:20][bbox:36.99,-109.05,41.00,-102.05];(way["highway"~"path|footway|track"]["name"~"${escaped}",i];relation["route"~"hiking|foot"]["name"~"${escaped}",i];);out center tags 25;`;
+  const query = `[out:json][timeout:15][bbox:36.99,-109.05,41.00,-102.05];(way["highway"~"path|footway|track"]["name"~"${escaped}",i];relation["route"~"hiking|foot"]["name"~"${escaped}",i];);out center tags 25;`;
 
   try {
-    const data = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`).then(r => r.json());
-    renderOsmResults(data.elements || []);
+    const overpassData = await overpassFetch(query);
+    if (overpassData?.elements?.length) {
+      renderOsmResults(overpassData.elements);
+    } else {
+      // Overpass returned nothing or failed — try Nominatim
+      status.textContent = 'Trying Nominatim…';
+      const nomResults = await nominatimSearch(q);
+      renderOsmResults(nomResults);
+    }
   } catch (e) {
-    status.textContent = 'Search failed — check your connection and try again.';
+    status.textContent = 'Search unavailable — use 🗺 Pick from Map or fill in manually below.';
   } finally {
     btn.disabled = false; btn.textContent = 'Search';
   }
@@ -1299,6 +1348,57 @@ function selectOsmResult(i) {
   status.textContent = `✓ ${tags.name} selected — fill in the remaining details below`;
   status.className = 'osm-status ok';
   document.getElementById('fieldTown').focus();
+}
+
+// --- Mini-map picker ---
+let miniMap = null, miniMarker = null;
+
+function toggleMiniMap() {
+  const container = document.getElementById('miniMapContainer');
+  const btn = document.getElementById('miniMapBtn');
+  if (container.style.display === 'none') {
+    container.style.display = 'block';
+    btn.textContent = '✕ Hide Map';
+    if (!miniMap) {
+      miniMap = L.map('miniMapDiv').setView([39.5, -105.8], 7);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors', maxZoom: 18
+      }).addTo(miniMap);
+      miniMap.on('click', e => {
+        const { lat, lng } = e.latlng;
+        document.getElementById('fieldLat').value = lat.toFixed(5);
+        document.getElementById('fieldLng').value = lng.toFixed(5);
+        if (miniMarker) miniMarker.setLatLng([lat, lng]);
+        else { miniMarker = L.marker([lat, lng]).addTo(miniMap); }
+        reverseGeocodeForTown(lat, lng);
+      });
+    }
+    setTimeout(() => miniMap.invalidateSize(), 10);
+    // Snap to existing coords if already set
+    const lat = parseFloat(document.getElementById('fieldLat').value);
+    const lng = parseFloat(document.getElementById('fieldLng').value);
+    if (lat && lng) {
+      miniMap.setView([lat, lng], 12);
+      if (miniMarker) miniMarker.setLatLng([lat, lng]);
+      else miniMarker = L.marker([lat, lng]).addTo(miniMap);
+    }
+  } else {
+    container.style.display = 'none';
+    btn.textContent = '🗺 Pick from Map';
+  }
+}
+
+async function reverseGeocodeForTown(lat, lng) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=10`;
+    const data = await fetch(url, { signal: AbortSignal.timeout(6000) }).then(r => r.json());
+    const addr = data.address || {};
+    const town = addr.town || addr.city || addr.village || addr.hamlet || addr.municipality || addr.county || '';
+    const state = addr.state_code || '';
+    if (town && !document.getElementById('fieldTown').value) {
+      document.getElementById('fieldTown').value = `${town}${state ? ', ' + state : ''}`;
+    }
+  } catch {}
 }
 
 function openEdit(id) {
