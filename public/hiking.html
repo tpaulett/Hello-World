@@ -294,33 +294,94 @@
   }
   .cdc-nws-link:hover { text-decoration: underline; }
 
-  /* OSM trail search */
-  .osm-search-section { padding-bottom: 14px; border-bottom: 2px solid var(--gray-100); margin-bottom: 18px; }
-  .osm-search-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); margin-bottom: 8px; }
-  .osm-search-row { display: flex; gap: 8px; }
-  .osm-search-row input {
-    flex: 1; padding: 9px 12px; border: 1px solid var(--gray-200);
-    border-radius: var(--radius); font-size: .9rem; outline: none; transition: border-color .15s;
+  /* Trail finder (full-screen map) */
+  .finder { display: none; position: fixed; inset: 0; z-index: 2000; background: #fff; flex-direction: column; }
+  .fd-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--green); color: #fff; flex-shrink: 0; }
+  .fd-bar .btn { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.3); white-space: nowrap; padding: 7px 12px; }
+  .fd-bar .btn:hover { background: rgba(255,255,255,.26) !important; }
+  .fd-title { font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+  .fd-search { position: relative; flex: 1; max-width: 560px; }
+  .fd-bar .fd-search input { width: 100%; padding: 9px 12px 9px 34px; border-radius: 8px; border: none; font-size: .9rem; outline: none; }
+  .fd-search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: .85rem; pointer-events: none; }
+  .fd-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #fff; color: var(--gray-800); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.25); max-height: 60vh; overflow-y: auto; z-index: 1200; }
+  .fd-res-h { padding: 8px 14px 4px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-400); }
+  .fd-res { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; cursor: pointer; }
+  .fd-res:hover { background: var(--gray-50); }
+  .fd-res strong { display: block; font-size: .875rem; }
+  .fd-res span { font-size: .75rem; color: var(--gray-500); }
+  .fd-res-home { border: 1px solid var(--gray-200); background: #fff; border-radius: 6px; cursor: pointer; padding: 2px 6px; }
+  .fd-res-note { padding: 12px 14px; font-size: .85rem; color: var(--gray-500); }
+  .fd-body { flex: 1; display: flex; min-height: 0; }
+  .fd-mapwrap { position: relative; flex: 1; min-width: 0; }
+  #fdMap { position: absolute; inset: 0; background: #e5e7eb; }
+  #fdMap.picking, #fdMap.picking .leaflet-interactive { cursor: crosshair !important; }
+  .fd-status { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1000; background: rgba(255,255,255,.96); border-radius: 99px; padding: 6px 14px; font-size: .8rem; font-weight: 600; color: var(--gray-800); box-shadow: 0 2px 10px rgba(0,0,0,.2); pointer-events: none; }
+  .fd-status.busy { color: var(--green); }
+  .fd-status.error { color: #b91c1c; }
+  .fd-banner { display: none; position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1000; background: #1e293b; color: #fff; border-radius: 10px; padding: 10px 16px; font-size: .85rem; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .fd-panel { width: 380px; flex-shrink: 0; overflow-y: auto; border-left: 1px solid var(--gray-200); padding: 16px 18px 24px; background: #fff; }
+  .fd-panel h3 { margin: 0; }
+  .fdp-head { display: flex; align-items: center; justify-content: space-between; }
+  .fdp-head span { background: var(--green-pale); color: var(--green); font-weight: 700; font-size: .75rem; border-radius: 99px; padding: 1px 9px; }
+  .fdp-hint { font-size: .8rem; color: var(--gray-500); margin: 6px 0 12px; line-height: 1.45; }
+  .fdp-list { display: flex; flex-direction: column; border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+  .fdp-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--gray-100); }
+  .fdp-row:last-child { border-bottom: none; }
+  .fdp-row:hover { background: var(--gray-50); }
+  .fdp-row strong { display: block; font-size: .85rem; }
+  .fdp-row span { font-size: .72rem; color: var(--gray-500); }
+  .fdp-row em { font-style: normal; font-size: .78rem; font-weight: 600; color: var(--gray-600); white-space: nowrap; }
+  .fdp-empty { text-align: center; padding: 30px 6px; }
+  .fdp-big { font-size: 2.4rem; }
+  .fdp-empty p { font-size: .85rem; color: var(--gray-600); line-height: 1.5; margin: 8px 0 16px; }
+  .fdp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #0284c7; border: 2px solid #fff; box-shadow: 0 0 0 1px #94a3b8; vertical-align: middle; }
+  .fdp-manual { width: 100%; }
+  .fdp-back { background: none; border: none; color: var(--green); font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 8px; font-size: .85rem; }
+  .fdp-title { font-size: 1.2rem; line-height: 1.25; }
+  .fdp-sub { font-size: .78rem; color: var(--gray-500); margin: 4px 0 14px; }
+  .fdp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .fdp-cell { background: var(--gray-50); border-radius: 10px; padding: 9px 12px; }
+  .fdp-cell.fdp-wide { margin-bottom: 8px; }
+  .fdp-cell label { display: block; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); margin-bottom: 3px; }
+  .fdp-cell > div { font-size: .92rem; font-weight: 600; color: var(--gray-800); }
+  .fdp-cell small { display: block; font-size: .7rem; font-weight: 500; color: var(--gray-500); margin-top: 1px; }
+  .fdp-load { font-size: .8rem; font-weight: 500; color: var(--gray-400); animation: fdpulse 1.2s infinite; }
+  @keyframes fdpulse { 50% { opacity: .35; } }
+  .fdp-muted { font-weight: 500; color: var(--gray-500); font-size: .82rem; }
+  .fdp-link { background: none; border: none; color: var(--blue); cursor: pointer; padding: 0; font-size: .85rem; font-weight: 600; }
+  .fdp-route { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 10px; }
+  .fdp-route label { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); }
+  .fdp-start { max-width: 230px; padding: 5px 8px; font-size: .8rem; }
+  .fdp-seg { display: inline-flex; border: 1px solid var(--gray-200); border-radius: 8px; overflow: hidden; }
+  .fdp-seg button { border: none; background: #fff; padding: 5px 10px; font-size: .78rem; cursor: pointer; color: var(--gray-600); }
+  .fdp-seg button + button { border-left: 1px solid var(--gray-200); }
+  .fdp-seg button.on { background: var(--green); color: #fff; font-weight: 600; }
+  .fdp-profile { margin-bottom: 10px; }
+  .fdp-profile svg { width: 100%; height: 64px; display: block; background: var(--gray-50); border-radius: 8px; }
+  .fdp-prof-l { display: flex; justify-content: space-between; font-size: .68rem; color: var(--gray-500); margin-top: 3px; }
+  .fdp-actions { display: flex; gap: 8px; margin: 14px 0 10px; }
+  .fdp-actions .btn { flex: 1; padding: 10px 12px; font-weight: 600; }
+  .fdp-done { background: var(--green-pale) !important; color: var(--green) !important; border-color: transparent !important; cursor: default; }
+  .fdp-links { display: flex; gap: 14px; font-size: .8rem; margin-bottom: 12px; }
+  .fdp-links a { color: var(--blue); text-decoration: none; }
+  .fdp-links a:hover { text-decoration: underline; }
+  .fdp-name { width: 100%; font-size: 1.15rem; font-weight: 700; color: var(--gray-800); border: 1px solid transparent; border-radius: 8px; padding: 4px 6px; margin: 0 -6px; background: transparent; }
+  .fdp-name:hover { border-color: var(--gray-200); }
+  .fdp-name:focus { border-color: var(--green-light); outline: none; background: #fff; }
+  .fdp-parts { margin: 2px 0 12px; }
+  .fdp-parts > label { display: block; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); margin-bottom: 6px; }
+  .fdp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .fdp-chip { display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #1d4ed8; border-radius: 99px; padding: 3px 10px; font-size: .75rem; font-weight: 600; }
+  .fdp-chip button { border: none; background: none; cursor: pointer; color: #1d4ed8; padding: 0; font-size: .75rem; }
+  .fdp-extend { width: 100%; font-weight: 600; }
+  .fdp-extend.on { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .fdp-extend.on:hover { background: #1d4ed8 !important; }
+  .fdp-attrib { font-size: .68rem; color: var(--gray-400); line-height: 1.5; }
+  @media (max-width: 800px) {
+    .fd-body { flex-direction: column; }
+    .fd-panel { width: auto; height: 46vh; border-left: none; border-top: 1px solid var(--gray-200); }
+    .fd-title { display: none; }
   }
-  .osm-search-row input:focus { border-color: var(--green-light); }
-  .osm-status { font-size: .8rem; color: var(--gray-500); margin-top: 8px; min-height: 1.2em; }
-  .osm-status.ok { color: var(--green); font-weight: 600; }
-  .osm-results {
-    margin-top: 8px; border: 1px solid var(--gray-200); border-radius: var(--radius);
-    max-height: 210px; overflow-y: auto;
-  }
-  .osm-result-item {
-    padding: 9px 14px; cursor: pointer; border-bottom: 1px solid var(--gray-100);
-    display: flex; align-items: center; gap: 10px;
-  }
-  .osm-result-item:last-child { border-bottom: none; }
-  .osm-result-item:hover { background: var(--gray-50); }
-  .osm-result-body { flex: 1; min-width: 0; }
-  .osm-result-name { font-weight: 600; font-size: .875rem; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .osm-result-meta { font-size: .75rem; color: var(--gray-500); margin-top: 2px; }
-  .osm-pick-icon { font-size: .8rem; color: var(--gray-400); flex-shrink: 0; }
-  .osm-attribution { font-size: .68rem; color: var(--gray-400); margin-top: 6px; text-align: right; }
-  .osm-attribution a { color: var(--gray-400); }
 
   /* Log modal specifics */
   .log-modal { max-width: 480px; }
@@ -367,7 +428,7 @@
     display: none;
     position: fixed; inset: 0;
     background: rgba(0,0,0,.5);
-    z-index: 100;
+    z-index: 2500;
     align-items: center;
     justify-content: center;
     padding: 20px;
@@ -427,7 +488,7 @@
   .checkbox-group label { font-size: .875rem; font-weight: 400; color: var(--gray-800); cursor: pointer; }
 
   /* Toast */
-  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 3000; display: flex; flex-direction: column; gap: 8px; }
   .toast {
     background: var(--gray-800);
     color: white;
@@ -629,7 +690,7 @@
   <button class="tab active" id="tabMap"  onclick="switchTab('map')">🗺️ Map</button>
   <button class="tab"        id="tabList" onclick="switchTab('list')">📋 List</button>
   <div class="tab-spacer"></div>
-  <button class="btn btn-primary" onclick="openModal()" style="margin:8px 0">+ Add Trail</button>
+  <button class="btn btn-primary" onclick="openFinder()" style="margin:8px 0">+ Add Trail</button>
 </div>
 
 <!-- Map view -->
@@ -735,16 +796,6 @@
       <button class="modal-close" onclick="closeModal()">✕</button>
     </div>
     <div class="modal-body">
-      <div id="osmSearchSection" style="display:none">
-        <div class="osm-search-label">Search OpenStreetMap</div>
-        <div class="osm-search-row">
-          <input type="text" id="osmQuery" placeholder="Trail name in Colorado…" onkeydown="if(event.key==='Enter'){event.preventDefault();searchOsmTrails();}">
-          <button type="button" class="btn btn-primary" id="osmSearchBtn" onclick="searchOsmTrails()">Search</button>
-        </div>
-        <div class="osm-status" id="osmStatus"></div>
-        <div class="osm-results" id="osmResults" style="display:none"></div>
-        <div class="osm-attribution">Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
-      </div>
       <form id="trailForm" class="form-grid">
         <input type="hidden" id="fieldId">
         <div class="form-group full">
@@ -855,6 +906,28 @@
       <button class="btn" onclick="closeConfirm()">Cancel</button>
       <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
     </div>
+  </div>
+</div>
+
+<!-- Trail finder -->
+<div class="finder" id="finderOverlay">
+  <div class="fd-bar">
+    <button class="btn" onclick="closeFinder()">← Back</button>
+    <div class="fd-title">Find a trail</div>
+    <div class="fd-search">
+      <span class="fd-search-icon">🔍</span>
+      <input id="fdSearch" type="text" autocomplete="off" placeholder="Search trails or places — e.g. Diamond Lake, Nederland" oninput="fdSearchInput(this.value)" onfocus="fdSearchInput(this.value)">
+      <div class="fd-results" id="fdSearchResults" style="display:none"></div>
+    </div>
+    <button class="btn" id="fdHomeBtn" onclick="fdPickHome()">🏠 Set home</button>
+  </div>
+  <div class="fd-body">
+    <div class="fd-mapwrap">
+      <div id="fdMap"></div>
+      <div class="fd-status" id="fdStatus"></div>
+      <div class="fd-banner" id="fdBanner"></div>
+    </div>
+    <aside class="fd-panel" id="fdPanel"></aside>
   </div>
 </div>
 
@@ -1088,6 +1161,7 @@ function interpretConditions({ time, precipitation, snow_depth, temperature_2m }
 async function fetchTrailConditions(trail) {
   if (!trail.lat || !trail.lng) return;
   const key = trail.canonical_id || String(trail.id);
+  if (conditionsCache[key]) return;
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${trail.lat}&longitude=${trail.lng}&hourly=precipitation,snow_depth,temperature_2m&past_days=3&forecast_days=0&timezone=auto&timeformat=unixtime`;
     const data = await fetch(url).then(r => r.json());
@@ -1139,7 +1213,7 @@ function renderTable(data) {
       <td data-col="lake"  style="text-align:center">${t.has_lake ? '<span class="lake-yes" title="Has a lake">💧</span>' : '<span class="lake-no">—</span>'}</td>
       <td data-col="water" style="max-width:200px;white-space:normal;font-size:.8rem;color:var(--gray-600)">${esc(t.water_feature_details || '')}</td>
       <td data-col="coords">${t.lat && t.lng ? `<span class="coords">${t.lat.toFixed(4)}, ${t.lng.toFixed(4)}</span>` : '—'}</td>
-      <td data-col="link"  >${t.alltrails_link ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="trail-link">AllTrails ↗</a>` : '<span class="no-link">—</span>'}</td>
+      <td data-col="link"  >${t.alltrails_link ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="trail-link">AllTrails ↗</a>` : /^https?:\/\//i.test(t.source_url || '') ? `<a href="${esc(t.source_url)}" target="_blank" rel="noopener" class="trail-link" title="${esc(t.manager || 'Agency page')}">Agency ↗</a>` : '<span class="no-link">—</span>'}</td>
       <td>
         <div class="actions">
           <button class="btn-icon log" onclick="openLogModal(${t.id}, '${esc(t.trail_name)}')" title="Log a hike date">📅</button>
@@ -1180,174 +1254,880 @@ function openModal(trail = null) {
   document.getElementById('fieldNotes').value = trail?.notes ?? '';
   document.getElementById('fieldLake').checked = !!trail?.has_lake;
   document.getElementById('fieldCompleted').checked = !!trail?.completed;
-  // Show OSM search only for new trails
-  const osmSection = document.getElementById('osmSearchSection');
-  osmSection.style.display = trail ? 'none' : 'block';
-  if (!trail) {
-    document.getElementById('osmQuery').value = '';
-    document.getElementById('osmResults').style.display = 'none';
-    document.getElementById('osmStatus').textContent = '';
-    document.getElementById('osmStatus').className = 'osm-status';
-    osmSearchResults = [];
-  }
   // Reset mini-map UI on every open
   document.getElementById('miniMapContainer').style.display = 'none';
   document.getElementById('miniMapBtn').textContent = '🗺 Pick from Map';
   document.getElementById('modalOverlay').classList.add('open');
-  if (!trail) document.getElementById('osmQuery').focus();
-  else document.getElementById('fieldName').focus();
+  document.getElementById('fieldName').focus();
 }
 
-// --- OSM trail search ---
-let osmSearchResults = [];
+let pendingExtras = null;
 
-function osmDifficulty(tags) {
-  const scale = (tags.sac_scale || '').toLowerCase();
-  if (scale === 'hiking') return 'Easy';
-  if (scale === 'mountain_hiking') return 'Moderate';
-  if (scale.includes('demanding') || scale.includes('alpine')) return 'Hard';
-  const d = (tags.difficulty || tags.trail_difficulty || '').toLowerCase();
-  if (d === 'easy') return 'Easy';
-  if (d === 'moderate' || d === 'intermediate') return 'Moderate';
-  if (d === 'hard' || d === 'difficult' || d === 'strenuous') return 'Hard';
-  return '';
+// ═══════════════════════════════════════════════════════════════════════════
+// Trail Finder — browse official trail data on a map, click a trail, add it.
+// Sources (all public, CORS-enabled, no keys):
+//   COTREX (Colorado Parks & Wildlife)  trail lines + trailheads
+//   USGS GNIS (National Map)            nearest town, lakes, waterfalls
+//   Terrarium DEM tiles (AWS)           elevation → gain
+//   OSRM                                drive distance from your home
+// ═══════════════════════════════════════════════════════════════════════════
+const FD_COTREX = 'https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/ArcGIS/rest/services/CPWAdminData/FeatureServer';
+const FD_GNIS = 'https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer';
+const FD_MIN_ZOOM = 12;
+const FD_TRAIL_WHERE = "type IN ('Trail','Interpretive Trail') AND hiking <> 'no'";
+const FD_FIELDS = 'feature_id,name,trail_num,surface,type,hiking,dogs,min_elevat,max_elevat,length_mi_,manager,url,seasonalit';
+const FD_MI = 1609.344, FD_FT = 3.28084, FD_DEM_Z = 13;
+const FD = {
+  map: null, groupLayer: null, selLayer: null, thLayer: null,
+  seg: new Map(), covered: [], groups: [], sel: null, selSeq: 0, loadSeq: 0, abort: null,
+  trailheads: null, thPromise: null, home: null, pickingHome: false, open: false,
+};
+try { FD.home = JSON.parse(localStorage.getItem('hike_home') || 'null'); } catch { /* ignore */ }
+
+// ── Geometry helpers ───────────────────────────────────────────────────────
+const fdRad = d => d * Math.PI / 180;
+function fdDist(a, b) {
+  const dLat = fdRad(b[0] - a[0]), dLng = fdRad(b[1] - a[1]);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(fdRad(a[0])) * Math.cos(fdRad(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 12742017.6 * Math.asin(Math.sqrt(s));
 }
+function fdPathM(pts) { let m = 0; for (let i = 1; i < pts.length; i++) m += fdDist(pts[i - 1], pts[i]); return m; }
+const fdNorm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const fdClean = v => (typeof v === 'string' && v.trim()) ? v.trim() : '';
+const fdSafeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+const fdInt = n => Math.round(n).toLocaleString('en-US');
 
-function osmLengthMi(tags) {
-  const dist = tags.distance || tags.length || '';
-  const km = parseFloat(String(dist).replace(/[^0-9.]/g, ''));
-  if (isNaN(km) || km <= 0) return '';
-  return `~${(km * 0.621371).toFixed(1)} mi`;
-}
-
-const OVERPASS_MIRRORS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.openstreetmap.ru/api/interpreter',
-];
-
-async function overpassFetch(query) {
-  for (const url of OVERPASS_MIRRORS) {
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(10000),
-      });
-      if (res.ok) return await res.json();
-    } catch {}
-  }
-  return null;
-}
-
-async function nominatimSearch(q) {
-  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q + ' trail Colorado')}&format=json&limit=15&extratags=1`;
-  const data = await fetch(url, { signal: AbortSignal.timeout(8000) }).then(r => r.json());
-  return data.map(item => ({
-    tags: { name: item.display_name.split(',')[0].trim(), ...(item.extratags || {}) },
-    center: { lat: parseFloat(item.lat), lon: parseFloat(item.lon) },
-    _nominatim: true,
-    _type: item.type,
-  })).filter(el => el.tags.name);
-}
-
-async function searchOsmTrails() {
-  const q = document.getElementById('osmQuery').value.trim();
-  if (!q) return;
-  const btn = document.getElementById('osmSearchBtn');
-  const status = document.getElementById('osmStatus');
-  const results = document.getElementById('osmResults');
-  btn.disabled = true; btn.textContent = '…';
-  status.className = 'osm-status';
-  status.textContent = 'Searching…';
-  results.style.display = 'none';
-
-  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/"/g, '\\"');
-  const query = `[out:json][timeout:15][bbox:36.99,-109.05,41.00,-102.05];(way["highway"~"path|footway|track"]["name"~"${escaped}",i];relation["route"~"hiking|foot"]["name"~"${escaped}",i];);out center tags 25;`;
-
-  try {
-    const overpassData = await overpassFetch(query);
-    if (overpassData?.elements?.length) {
-      renderOsmResults(overpassData.elements);
-    } else {
-      // Overpass returned nothing or failed — try Nominatim
-      status.textContent = 'Trying Nominatim…';
-      const nomResults = await nominatimSearch(q);
-      renderOsmResults(nomResults);
+function fdResample(pts, step) {
+  const out = [{ ll: pts[0], d: 0 }];
+  let acc = 0, next = step;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], seg = fdDist(a, b);
+    if (!seg) continue;
+    while (acc + seg >= next) {
+      const t = (next - acc) / seg;
+      out.push({ ll: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d: next });
+      next += step;
     }
-  } catch (e) {
-    status.textContent = 'Search unavailable — use 🗺 Pick from Map or fill in manually below.';
-  } finally {
-    btn.disabled = false; btn.textContent = 'Search';
+    acc += seg;
   }
+  if (acc - out[out.length - 1].d > step * 0.3) out.push({ ll: pts[pts.length - 1], d: acc });
+  return out;
 }
 
-function renderOsmResults(elements) {
-  const status = document.getElementById('osmStatus');
-  const container = document.getElementById('osmResults');
-
-  // Dedupe by name, prefer named results
-  const seen = new Set();
-  const unique = elements.filter(el => {
-    const name = (el.tags?.name || '').trim();
-    if (!name) return false;
-    const key = name.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
+// ── Elevation (Terrarium DEM tiles, decoded in-browser) ────────────────────
+const fdTileData = new Map(), fdTilePromises = new Map();
+function fdTile(x, y) {
+  const key = `${x}/${y}`;
+  if (fdTilePromises.has(key)) return fdTilePromises.get(key);
+  const p = new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      fdTileData.set(key, ctx.getImageData(0, 0, 256, 256).data);
+      resolve();
+    };
+    img.onerror = () => { fdTilePromises.delete(key); reject(new Error('dem tile')); };
+    img.src = `https://elevation-tiles-prod.s3.amazonaws.com/terrarium/${FD_DEM_Z}/${x}/${y}.png`;
   });
+  fdTilePromises.set(key, p);
+  return p;
+}
+function fdGlobalPx(lat, lng) {
+  const n = 2 ** FD_DEM_Z * 256, r = fdRad(lat);
+  return [(lng + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n];
+}
+function fdPixel(x, y) {
+  const d = fdTileData.get(`${Math.floor(x / 256)}/${Math.floor(y / 256)}`);
+  const i = ((y & 255) * 256 + (x & 255)) * 4;
+  return d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768;
+}
+function fdElevAt(lat, lng) {
+  const [gx, gy] = fdGlobalPx(lat, lng);
+  const fx = gx - 0.5, fy = gy - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+  const top = fdPixel(x0, y0) * (1 - tx) + fdPixel(x0 + 1, y0) * tx;
+  const bot = fdPixel(x0, y0 + 1) * (1 - tx) + fdPixel(x0 + 1, y0 + 1) * tx;
+  return top * (1 - ty) + bot * ty;
+}
+async function fdElevations(lls) {
+  const need = new Set();
+  lls.forEach(([lat, lng]) => {
+    const [gx, gy] = fdGlobalPx(lat, lng);
+    for (const dx of [-1, 1]) for (const dy of [-1, 1]) need.add(`${Math.floor((gx + dx) / 256)}/${Math.floor((gy + dy) / 256)}`);
+  });
+  await Promise.all([...need].map(k => { const [x, y] = k.split('/').map(Number); return fdTile(x, y); }));
+  return lls.map(([lat, lng]) => fdElevAt(lat, lng));
+}
+// Coarser fallback (90 m DEM) if the tile host is unreachable.
+async function fdElevationsFallback(lls) {
+  const out = [];
+  for (let i = 0; i < lls.length; i += 100) {
+    const chunk = lls.slice(i, i + 100);
+    const qs = `latitude=${chunk.map(p => p[0].toFixed(5)).join(',')}&longitude=${chunk.map(p => p[1].toFixed(5)).join(',')}`;
+    const j = await fetch(`https://api.open-meteo.com/v1/elevation?${qs}`).then(r => r.json());
+    if (!j.elevation) throw new Error('elevation');
+    out.push(...j.elevation);
+  }
+  return out;
+}
+function fdSmooth(z, w = 1) {
+  return z.map((_, i) => {
+    let s = 0, c = 0;
+    for (let k = Math.max(0, i - w); k <= Math.min(z.length - 1, i + w); k++) { s += z[k]; c++; }
+    return s / c;
+  });
+}
+function fdClimb(z, thr = 3) {
+  let asc = 0, desc = 0, ref = z[0];
+  for (let i = 1; i < z.length; i++) {
+    const d = z[i] - ref;
+    if (d >= thr) { asc += d; ref = z[i]; }
+    else if (d <= -thr) { desc -= d; ref = z[i]; }
+  }
+  return { asc, desc };
+}
+// Same Easy/Moderate/Hard scale as the existing list (calibrated on the 45 seed trails).
+const fdRate = (mi, ft) => { const s = Math.sqrt(2 * ft * mi); return s < 33 ? 'Easy' : s < 174 ? 'Moderate' : 'Hard'; };
 
-  if (!unique.length) {
-    status.textContent = 'No trails found in Colorado. Try a different name or add manually below.';
-    container.style.display = 'none';
+// ── Segments → named trails ────────────────────────────────────────────────
+function fdParseFeature(f) {
+  const p = f.properties || {}, g = f.geometry;
+  if (!g) return null;
+  const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : null;
+  const name = fdClean(p.name);
+  if (!lines || !name) return null;
+  const parts = lines.map(l => l.map(c => [c[1], c[0]])).filter(l => l.length > 1);
+  if (!parts.length) return null;
+  return {
+    id: 'c' + p.feature_id, name, num: fdClean(p.trail_num), surface: fdClean(p.surface), dogs: fdClean(p.dogs),
+    manager: fdClean(p.manager), url: fdSafeUrl(fdClean(p.url)), season: fdClean(p.seasonalit), type: p.type,
+    mi: typeof p.length_mi_ === 'number' && p.length_mi_ > 0 ? p.length_mi_ : null, parts,
+  };
+}
+const fdSegEnds = s => s.ends || (s.ends = s.parts.flatMap(p => [p[0], p[p.length - 1]]));
+function fdSegsTouch(a, b) {
+  const ea = fdSegEnds(a), eb = fdSegEnds(b);
+  for (const p of ea) for (const q of eb) {
+    if (Math.abs(p[0] - q[0]) < 0.002 && Math.abs(p[1] - q[1]) < 0.003 && fdDist(p, q) <= 120) return true;
+  }
+  return false;
+}
+function fdMakeGroup(ss) {
+  const pts = ss.flatMap(s => s.parts.flat());
+  const mi = ss.reduce((t, s) => t + (s.mi ?? s.parts.reduce((m, p) => m + fdPathM(p), 0) / FD_MI), 0);
+  const minId = Math.min(...ss.map(s => Number(s.id.slice(1)) || 0));
+  const first = ss.find(s => s.manager) || ss[0];
+  return {
+    key: fdNorm(ss[0].name) + '|' + minId, name: ss[0].name, segs: ss, mi, bounds: L.latLngBounds(pts),
+    manager: first.manager, num: (ss.find(s => s.num) || {}).num || '', surface: (ss.find(s => s.surface) || {}).surface || '',
+    dogs: (ss.find(s => s.dogs) || {}).dogs || '', url: (ss.find(s => s.url) || {}).url || '',
+  };
+}
+function fdGroup(segs) {
+  const by = new Map();
+  segs.forEach(s => { const k = fdNorm(s.name); if (!by.has(k)) by.set(k, []); by.get(k).push(s); });
+  const groups = [];
+  by.forEach(list => {
+    const parent = list.map((_, i) => i);
+    const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      if (find(i) !== find(j) && fdSegsTouch(list[i], list[j])) parent[find(i)] = find(j);
+    }
+    const comp = new Map();
+    list.forEach((s, i) => { const r = find(i); if (!comp.has(r)) comp.set(r, []); comp.get(r).push(s); });
+    comp.forEach(ss => groups.push(fdMakeGroup(ss)));
+  });
+  return groups;
+}
+
+// Split lines where another trail's free end touches their interior (T-junctions).
+function fdSplitJunctions(lines, tol = 40) {
+  const touchesEnd = (e, i) => lines.some((m, j) => j !== i && (fdDist(e, m[0]) <= tol || fdDist(e, m[m.length - 1]) <= tol));
+  const cuts = new Map();
+  lines.forEach((l, i) => {
+    [l[0], l[l.length - 1]].forEach(e => {
+      if (touchesEnd(e, i)) return;
+      let best = null;
+      lines.forEach((m, j) => {
+        if (j === i) return;
+        for (let k = 1; k < m.length - 1; k++) { const d = fdDist(e, m[k]); if (d <= tol && (!best || d < best.d)) best = { j, k, d }; }
+      });
+      if (best) { if (!cuts.has(best.j)) cuts.set(best.j, new Set()); cuts.get(best.j).add(best.k); }
+    });
+  });
+  const out = [];
+  lines.forEach((l, i) => {
+    const c = cuts.get(i);
+    if (!c) { out.push(l); return; }
+    const idx = [0, ...[...c].sort((a, b) => a - b), l.length - 1];
+    for (let t = 1; t < idx.length; t++) out.push(l.slice(idx[t - 1], idx[t] + 1));
+  });
+  return out;
+}
+
+// Fallback: greedily chain pre-split pieces into one path (used for lollipops/loops with no second leaf).
+function fdChainPath(lines, startPts, ths) {
+  const TOL = 60;
+  const ends = l => [l[0], l[l.length - 1]];
+  const touching = (e, i) => lines.some((m, j) => j !== i && ends(m).some(f => fdDist(e, f) <= TOL));
+  const lens = lines.map(fdPathM);
+  const used = lines.map(() => false);
+  let start = -1, rev = false, best = -1;
+  (startPts || []).forEach(sp => {
+    lines.forEach((l, i) => ends(l).forEach((e, k) => {
+      if (fdDist(sp, e) <= 15 && !touching(e, i) && lens[i] > best) { best = lens[i]; start = i; rev = k === 1; }
+    }));
+  });
+  if (start < 0) {
+    lines.forEach((l, i) => { if ((!touching(l[0], i) || !touching(l[l.length - 1], i)) && lens[i] > best) { best = lens[i]; start = i; rev = !touching(l[l.length - 1], i) && touching(l[0], i); } });
+  }
+  if (start < 0) { lines.forEach((l, i) => { if (lens[i] > best) { best = lens[i]; start = i; rev = false; } }); }
+  let path = rev ? [...lines[start]].reverse() : [...lines[start]];
+  used[start] = true;
+  const leadsToTh = pt => !!(ths && ths.some(t => fdDist(pt, [t.lat, t.lng]) <= 700));
+  for (;;) {
+    const tail = path[path.length - 1];
+    const cands = [];
+    lines.forEach((l, j) => {
+      if (used[j]) return;
+      const d0 = fdDist(tail, l[0]), d1 = fdDist(tail, l[l.length - 1]);
+      if (Math.min(d0, d1) <= TOL) cands.push({ j, rev: d1 < d0, far: d1 < d0 ? l[0] : l[l.length - 1] });
+    });
+    if (!cands.length) break;
+    cands.sort((a, b) => (leadsToTh(b.far) - leadsToTh(a.far)) || (lens[b.j] - lens[a.j]));
+    const c = cands[0];
+    used[c.j] = true;
+    const seg = c.rev ? [...lines[c.j]].reverse() : lines[c.j];
+    path = path.concat(seg.slice(1));
+  }
+  const spurs = lines.filter((_, i) => !used[i]);
+  const lenM = fdPathM(path);
+  const loop = lenM > 800 && fdDist(path[0], path[path.length - 1]) <= Math.max(150, lenM * 0.03);
+  return { pts: path, spurs, spurM: spurs.reduce((t, l) => t + fdPathM(l), 0), lenM, loop, head: path[0], tail: path[path.length - 1] };
+}
+
+// Route through the trail network: shortest path from a start (trailhead) to the end of the trail the
+// user picked. Falls back to chaining for networks without a second leaf (e.g. lollipops).
+//   anchorPts — free ends of the picked trail   ths — trailheads   forced — user-chosen start [lat,lng]
+function fdBuildPath(rawLines, anchorPts, ths, forced) {
+  const TOL = 60;
+  const lines = fdSplitJunctions(rawLines);
+  const nodes = [];
+  const nodeOf = pt => { let i = nodes.findIndex(n => fdDist(n.pt, pt) <= TOL); if (i < 0) { nodes.push({ pt, deg: 0 }); i = nodes.length - 1; } return i; };
+  const edges = lines.map((l, i) => { const a = nodeOf(l[0]), b = nodeOf(l[l.length - 1]); nodes[a].deg++; nodes[b].deg++; return { i, a, b, len: fdPathM(l) }; });
+  const fallback = () => fdChainPath(lines, anchorPts, ths);
+  const anchors = nodes.map((n, i) => ({ n, i })).filter(x => (anchorPts || []).some(p => fdDist(p, x.n.pt) <= TOL));
+  if (!anchors.length) return fallback();
+  const E = (anchors.find(x => x.n.deg === 1) || anchors[0]).i;
+
+  const N = nodes.length, dist = Array(N).fill(Infinity), prev = Array(N).fill(null), done = Array(N).fill(false);
+  dist[E] = 0;
+  for (;;) {
+    let u = -1;
+    for (let k = 0; k < N; k++) if (!done[k] && dist[k] < Infinity && (u < 0 || dist[k] < dist[u])) u = k;
+    if (u < 0) break;
+    done[u] = true;
+    edges.forEach(ed => [[ed.a, ed.b], [ed.b, ed.a]].forEach(([x, y]) => {
+      if (x === u && dist[u] + ed.len < dist[y]) { dist[y] = dist[u] + ed.len; prev[y] = { from: u, edge: ed }; }
+    }));
+  }
+  const leaves = nodes.map((n, i) => ({ n, i })).filter(x => x.i !== E && x.n.deg === 1 && dist[x.i] < Infinity);
+  if (!leaves.length) return fallback();
+  const starts = leaves.map(x => { const th = ths ? fdNearest(x.n.pt, ths, 700) : null; return { node: x.i, pt: x.n.pt, distM: dist[x.i], th: th ? th.name : '' }; })
+    .sort((a, b) => a.distM - b.distM).slice(0, 8);
+  let pick = forced ? starts.find(s => fdDist(s.pt, forced) <= 80) : null;
+  if (!pick) {
+    const real = starts.filter(s => s.distM >= 150), pool = real.length ? real : starts;
+    const withTh = pool.filter(s => s.th);
+    pick = withTh.length ? withTh[0] : pool[pool.length - 1];
+  }
+  const pts = [], usedEdges = new Set();
+  for (let cur = pick.node; cur !== E;) {
+    const pr = prev[cur];
+    usedEdges.add(pr.edge.i);
+    const seg = pr.edge.a === cur ? lines[pr.edge.i] : [...lines[pr.edge.i]].reverse();
+    pts.push(...(pts.length ? seg.slice(1) : seg));
+    cur = pr.from;
+  }
+  const spurs = lines.filter((_, i) => !usedEdges.has(i));
+  const lenM = fdPathM(pts);
+  return { pts, spurs, spurM: spurs.reduce((t, l) => t + fdPathM(l), 0), lenM, loop: false, head: pts[0], tail: pts[pts.length - 1], starts, startPick: pick.pt, graph: true };
+}
+
+// ── Network ────────────────────────────────────────────────────────────────
+async function fdArc(url, params, signal) {
+  const qs = new URLSearchParams({ f: 'geojson', inSR: '4326', outSR: '4326', ...params });
+  const res = await fetch(`${url}/query?${qs}`, { signal });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  if (j.error) throw new Error(j.error.message || 'service error');
+  return j;
+}
+const fdMore = j => !!(j.exceededTransferLimit || (j.properties && j.properties.exceededTransferLimit));
+const fdEnv = b => `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+
+async function fdLoadTrailheads() {
+  if (FD.thPromise) return FD.thPromise;
+  FD.thPromise = (async () => {
+    const all = []; let offset = 0;
+    for (let i = 0; i < 4; i++) {
+      const j = await fdArc(`${FD_COTREX}/14`, { where: '1=1', outFields: 'name,alt_name,type,bathrooms,fee,water,manager', resultOffset: String(offset), resultRecordCount: '2000', orderByFields: 'FID' });
+      const feats = j.features || [];
+      feats.forEach(f => {
+        const c = f.geometry && f.geometry.coordinates, p = f.properties || {};
+        if (c) all.push({ lat: c[1], lng: c[0], name: fdClean(p.name) || fdClean(p.alt_name) || 'Trailhead', bathrooms: fdClean(p.bathrooms) === 'yes', fee: fdClean(p.fee) === 'yes', water: fdClean(p.water) === 'yes', manager: fdClean(p.manager) });
+      });
+      offset += feats.length;
+      if (!fdMore(j) || !feats.length) break;
+    }
+    FD.trailheads = all;
+    fdDrawTrailheads();
+    return all;
+  })().catch(e => { FD.thPromise = null; throw e; });
+  return FD.thPromise;
+}
+
+async function fdLoadView(force) {
+  if (!FD.map) return;
+  const z = FD.map.getZoom();
+  if (z < FD_MIN_ZOOM) { fdStatus('Zoom in to load trail lines', ''); fdClearTrails(); fdRenderPanel(); return; }
+  const b = FD.map.getBounds().pad(0.2);
+  const covered = FD.covered.some(c => c.zoom >= z - 1 && c.b.contains(b));
+  if (!force && covered) { fdRegroup(); return; }
+  const seq = ++FD.loadSeq;
+  if (FD.abort) FD.abort.abort();
+  FD.abort = new AbortController();
+  fdStatus('Loading trails…', 'busy');
+  try {
+    const off = (360 / (256 * 2 ** z)) * 1.2;
+    let offset = 0, truncated = false;
+    for (let page = 0; page < 4; page++) {
+      const j = await fdArc(`${FD_COTREX}/15`, {
+        where: FD_TRAIL_WHERE, geometry: fdEnv(b), geometryType: 'esriGeometryEnvelope', spatialRel: 'esriSpatialRelIntersects',
+        outFields: FD_FIELDS, maxAllowableOffset: String(off), geometryPrecision: '5',
+        resultOffset: String(offset), resultRecordCount: '2000', orderByFields: 'FID',
+      }, FD.abort.signal);
+      if (seq !== FD.loadSeq) return;
+      const feats = j.features || [];
+      feats.forEach(f => { const s = fdParseFeature(f); if (s && !(FD.seg.get(s.id) || {}).full) FD.seg.set(s.id, s); });
+      offset += feats.length;
+      if (!fdMore(j) || !feats.length) break;
+      if (page === 3) truncated = true;
+    }
+    if (!truncated) FD.covered.push({ b, zoom: z });
+    if (FD.seg.size > 12000) { const keep = FD.map.getBounds().pad(1); [...FD.seg].forEach(([k, s]) => { if (!keep.intersects(fdSegBounds(s))) FD.seg.delete(k); }); FD.covered = []; }
+    fdRegroup();
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    fdStatus('Couldn’t load trails — pan or zoom to retry', 'error');
+  }
+}
+const fdSegBounds = s => s.bb || (s.bb = L.latLngBounds(s.parts.flat()));
+function fdRegroup() {
+  const view = FD.map.getBounds().pad(0.25);
+  FD.groups = fdGroup([...FD.seg.values()].filter(s => view.intersects(fdSegBounds(s))));
+  fdRender();
+}
+
+// ── Map rendering ──────────────────────────────────────────────────────────
+function fdStatus(text, kind) {
+  const el = document.getElementById('fdStatus');
+  if (!el) return;
+  el.textContent = text; el.className = 'fd-status ' + (kind || '');
+  el.style.display = text ? 'block' : 'none';
+}
+function fdClearTrails() { if (FD.groupLayer) FD.groupLayer.clearLayers(); FD.groups = []; }
+function fdMatchList(name, bounds) {
+  const n = fdNorm(name), c = bounds.getCenter();
+  const reach = fdDist([c.lat, c.lng], [bounds.getNorth(), bounds.getEast()]) + 9000;
+  return (typeof allTrails !== 'undefined' ? allTrails : []).find(t => {
+    const tn = fdNorm(t.trail_name);
+    if (!tn) return false;
+    const hit = tn === n || (n.length >= 5 && tn.includes(n)) || (tn.length >= 5 && n.includes(tn));
+    if (!hit) return false;
+    return t.lat == null || t.lng == null || fdDist([t.lat, t.lng], [c.lat, c.lng]) < reach;
+  });
+}
+function fdRender() {
+  if (!FD.groupLayer) FD.groupLayer = L.layerGroup().addTo(FD.map);
+  FD.groupLayer.clearLayers();
+  FD.groups.forEach(g => {
+    g.inList = !!fdMatchList(g.name, g.bounds);
+    const base = { color: g.inList ? '#16a34a' : '#f97316', weight: 3.5, opacity: .95, lineCap: 'round', lineJoin: 'round' };
+    const line = L.polyline(g.segs.flatMap(s => s.parts), base);
+    line.bindTooltip(`<strong>${esc(g.name)}</strong><br>${g.mi.toFixed(1)} mi${g.manager ? ' · ' + esc(g.manager) : ''}${g.inList ? ' · ✓ in your list' : ''}`, { sticky: true, direction: 'top', opacity: .95 });
+    line.on('mouseover', () => line.setStyle({ weight: 7, color: '#fbbf24' }));
+    line.on('mouseout', () => line.setStyle(base));
+    line.on('click', e => {
+      L.DomEvent.stopPropagation(e);
+      if (FD.pickingHome) return;
+      const oe = e.originalEvent || {};
+      if (FD.sel && (FD.sel.extend || oe.shiftKey || oe.ctrlKey || oe.metaKey)) fdToggleGroup(g); else fdSelect(g);
+    });
+    line.addTo(FD.groupLayer);
+    g.layer = line; g.base = base;
+  });
+  fdStatus(`${FD.groups.length} trail${FD.groups.length === 1 ? '' : 's'} in view`, '');
+  fdDrawSelection();
+  if (!FD.sel) fdRenderPanel();
+}
+function fdDrawSelection() {
+  if (!FD.selLayer) FD.selLayer = L.layerGroup().addTo(FD.map);
+  FD.selLayer.clearLayers();
+  const sel = FD.sel;
+  if (!sel) return;
+  if (sel.path && sel.path.spurs.length) L.polyline(sel.path.spurs, { color: '#60a5fa', weight: 4, opacity: .8, dashArray: '2 9', lineCap: 'round', interactive: false }).addTo(FD.selLayer);
+  const lines = sel.path ? [sel.path.pts] : fdSelLines(sel);
+  L.polyline(lines, { color: '#fff', weight: 10, opacity: .95, interactive: false }).addTo(FD.selLayer);
+  L.polyline(lines, { color: '#2563eb', weight: 5.5, opacity: 1, interactive: false }).addTo(FD.selLayer);
+  if (sel.path) {
+    const s = sel.startPoint || sel.path.head, e = sel.endPoint || sel.path.tail;
+    if (!sel.path.loop) L.circleMarker(e, { radius: 7, color: '#fff', weight: 2.5, fillColor: '#dc2626', fillOpacity: 1, interactive: false }).addTo(FD.selLayer);
+    L.circleMarker(s, { radius: 8, color: '#fff', weight: 2.5, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(FD.selLayer);
+  }
+}
+function fdDrawTrailheads() {
+  if (!FD.map || !FD.trailheads) return;
+  if (!FD.thLayer) FD.thLayer = L.layerGroup().addTo(FD.map);
+  FD.thLayer.clearLayers();
+  FD.trailheads.forEach(t => {
+    const m = L.circleMarker([t.lat, t.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#0284c7', fillOpacity: .95 });
+    const am = [t.fee ? '💲 Fee' : '', t.bathrooms ? '🚻 Restrooms' : '', t.water ? '🚰 Water' : ''].filter(Boolean).join(' · ');
+    m.bindPopup(`<div style="padding:10px 12px;min-width:170px"><strong>${esc(t.name)}</strong>${t.manager ? `<div style="font-size:.75rem;color:#64748b">${esc(t.manager)}</div>` : ''}${am ? `<div style="font-size:.78rem;margin-top:4px">${am}</div>` : ''}<button class="btn" style="margin-top:8px;padding:4px 10px;font-size:.78rem" onclick="fdZoomTo(${t.lat},${t.lng})">Show trails here</button></div>`);
+    m.addTo(FD.thLayer);
+  });
+}
+function fdZoomTo(lat, lng) { FD.map.closePopup(); FD.map.setView([lat, lng], Math.max(FD.map.getZoom(), 14)); }
+
+// ── Selecting a trail & computing its details ──────────────────────────────
+function fdSelectKey(k) { const g = FD.groups.find(x => x.key === k); if (g) fdSelect(g, true); }
+function fdHover(k, on) {
+  const g = FD.groups.find(x => x.key === k);
+  if (g && g.layer) { g.layer.setStyle(on ? { weight: 7, color: '#fbbf24' } : g.base); if (on) g.layer.bringToFront(); }
+}
+function fdSelect(group, fit) {
+  const sel = FD.sel = {
+    token: ++FD.selSeq, groups: [group], name: group.name, lengthMi: group.mi, routeType: 'out-back', routeAuto: true, rev: 0, fail: {},
+    extend: false, added: !!fdMatchList(group.name, group.bounds),
+  };
+  if (fit) FD.map.fitBounds(group.bounds, { padding: [60, 60], maxZoom: 15 });
+  fdDrawSelection(); fdRenderPanel();
+  fdEnrich(sel);
+}
+function fdBack() { FD.sel = null; FD.selSeq++; fdDrawSelection(); fdRenderPanel(); }
+
+// A trail "group" = all COTREX pieces of one named trail. The selection is a route made of one or more groups.
+const fdSelLines = sel => sel.groups.flatMap(g => g.segs.flatMap(s => s.parts));
+const fdSameGroup = (a, b) => a.segs.some(s => b.segs.some(t => t.id === s.id));
+async function fdCompleteGroup(g) {
+  const ids = new Set(g.segs.map(s => s.id));
+  const nm = g.name.replace(/'/g, "''");
+  const j = await fdArc(`${FD_COTREX}/15`, { where: `name='${nm}' AND ${FD_TRAIL_WHERE}`, outFields: FD_FIELDS, geometryPrecision: '6', resultRecordCount: '2000' });
+  const segs = (j.features || []).map(fdParseFeature).filter(Boolean);
+  segs.forEach(s => { s.full = true; FD.seg.set(s.id, s); });
+  let best = null, hits = 0;
+  fdGroup(segs).forEach(c => { const h = c.segs.filter(s => ids.has(s.id)).length; if (h > hits) { hits = h; best = c; } });
+  if (best) best.inList = g.inList;
+  return best || g;
+}
+const fdNearest = (pt, list, max) => {
+  let best = null, bd = max;
+  list.forEach(t => { const d = fdDist(pt, [t.lat, t.lng]); if (d <= bd) { bd = d; best = t; } });
+  return best ? { ...best, dist: bd } : null;
+};
+
+async function fdEnrich(sel) {
+  try { const full = await fdCompleteGroup(sel.groups[0]); if (FD.sel === sel) sel.groups[0] = full; } catch { /* keep the partial geometry */ }
+  if (FD.sel === sel) fdRecompute(sel);
+}
+
+// (Re)compute everything that depends on the route's geometry.
+async function fdRecompute(sel) {
+  const rev = ++sel.rev;
+  const ok = () => FD.sel === sel && sel.rev === rev;
+  Object.assign(sel, { elev: null, town: null, water: null, drive: undefined, startTh: null, startAtTail: false, fail: {} });
+  let ths = null;
+  try { ths = await fdLoadTrailheads(); } catch { /* trailheads are optional */ }
+  if (!ok()) return;
+  // Free ends of the trail the user picked = where the route is anchored.
+  const first = sel.groups[0].segs.flatMap(sg => sg.parts);
+  const startPts = first.flatMap(l => [l[0], l[l.length - 1]]);
+  sel.path = fdBuildPath(fdSelLines(sel), startPts, ths, sel.forcedStart);
+  const official = sel.groups.reduce((t, g) => t + g.mi, 0);
+  sel.lengthMi = sel.path.spurs.length ? sel.path.lenM / FD_MI : official;
+  if (sel.routeAuto) sel.routeType = sel.path.loop ? 'loop' : 'out-back';
+  sel.startPoint = sel.path.head; sel.endPoint = sel.path.tail;
+
+  // A trailhead near one end decides which end is the start.
+  const h = ths ? fdNearest(sel.path.head, ths, 700) : null, t = ths && !sel.path.graph ? fdNearest(sel.path.tail, ths, 700) : null;
+  if (t && (!h || t.dist < h.dist)) { sel.startAtTail = true; sel.startTh = t; }
+  else if (h) sel.startTh = h;
+  sel.thKnown = !!(h || t);
+  fdOrient(sel);
+  fdRenderPanel();
+
+  const run = (name, fn) => fn(sel, ok).catch(() => { if (ok()) sel.fail[name] = true; }).finally(() => { if (ok()) fdRenderPanel(); });
+  run('elev', fdElevation); run('town', fdTown); run('water', fdWater); run('drive', fdDrive);
+}
+function fdOrient(sel) {
+  const p = sel.path;
+  sel.startPoint = sel.startAtTail ? p.tail : p.head;
+  sel.endPoint = sel.startAtTail ? p.head : p.tail;
+  if (sel.startTh) sel.startPoint = [sel.startTh.lat, sel.startTh.lng];
+  fdDrawSelection();
+}
+
+async function fdToggleGroup(g) {
+  const sel = FD.sel;
+  if (!sel) return;
+  const i = sel.groups.findIndex(x => fdSameGroup(x, g));
+  if (i === 0) { toast('That’s the trail you started with', ''); return; }
+  if (i > 0) sel.groups.splice(i, 1);
+  else {
+    let full = g;
+    try { full = await fdCompleteGroup(g); } catch { /* use what we have */ }
+    if (FD.sel !== sel) return;
+    sel.groups.push(full);
+  }
+  fdRecompute(sel);
+}
+function fdSetStart(i) {
+  const sel = FD.sel;
+  if (!sel || !sel.path || !sel.path.starts) return;
+  sel.forcedStart = sel.path.starts[i].pt;
+  fdRecompute(sel);
+}
+function fdRemovePart(i) { const sel = FD.sel; if (sel && i > 0) { sel.groups.splice(i, 1); fdRecompute(sel); } }
+function fdToggleExtend() {
+  const sel = FD.sel; if (!sel) return;
+  sel.extend = !sel.extend;
+  fdStatus(sel.extend ? 'Click connecting trails to add or remove them' : `${FD.groups.length} trails in view`, sel.extend ? 'busy' : '');
+  fdRenderPanel();
+}
+
+async function fdElevation(sel, ok) {
+  const p = sel.path;
+  let z, coarse = false;
+  try {
+    z = await fdElevations(fdResample(p.pts, 25).map(x => x.ll));
+  } catch {
+    coarse = true;
+    z = await fdElevationsFallback(fdResample(p.pts, Math.max(25, p.lenM / 99)).map(x => x.ll));
+  }
+  if (!ok()) return;
+  const sm = fdSmooth(z, coarse ? 0 : 1);
+  const main = fdClimb(sm, coarse ? 8 : 3);
+  sel.elev = { z: sm, S: main.asc + main.desc, min: Math.min(...sm), max: Math.max(...sm), coarse };
+  if (!sel.thKnown) { sel.startAtTail = sm[0] > sm[sm.length - 1]; fdOrient(sel); }
+}
+
+async function fdTown(sel, ok) {
+  const pt = sel.startPoint || sel.path.head;
+  const q = layer => fdArc(`${FD_GNIS}/${layer}`, {
+    where: '1=1', geometry: `${pt[1]},${pt[0]}`, geometryType: 'esriGeometryPoint', distance: '45000', units: 'esriSRUnit_Meter',
+    outFields: 'gaz_name,state_alpha', returnGeometry: 'true', f: 'json',
+  });
+  const [inc, pop] = await Promise.allSettled([q(1), q(3)]);
+  const cands = [];
+  const add = (r, w, strip) => {
+    if (r.status !== 'fulfilled') return;
+    (r.value.features || []).forEach(f => {
+      const c = f.geometry && f.geometry.points && f.geometry.points[0];
+      if (!c) return;
+      cands.push({ name: f.attributes.gaz_name.replace(strip, ''), st: f.attributes.state_alpha, score: fdDist(pt, [c[1], c[0]]) * w });
+    });
+  };
+  add(inc, 1, /^(Town|City|Village) of /);
+  add(pop, 3, /^$/);
+  if (!cands.length) throw new Error('no place');
+  cands.sort((a, b) => a.score - b.score);
+  if (ok()) sel.town = `${cands[0].name}, ${cands[0].st}`;
+}
+
+async function fdWater(sel, ok) {
+  const p = sel.path, b = L.latLngBounds(p.pts).pad(0.05);
+  const j = await fdArc(`${FD_GNIS}/7`, {
+    where: "gaz_featureclass IN ('Lake','Reservoir','Falls','Spring')", geometry: fdEnv(b.pad(0.15)), geometryType: 'esriGeometryEnvelope',
+    outFields: 'gaz_name,gaz_featureclass', returnGeometry: 'true', f: 'json',
+  });
+  const samples = fdResample(p.pts, 50);
+  const reach = { Lake: 700, Reservoir: 700, Falls: 400, Spring: 250 };
+  const seen = new Set(), hits = [];
+  (j.features || []).forEach(f => {
+    const g = f.geometry; if (!g) return;
+    const pt = [g.y, g.x], cls = f.attributes.gaz_featureclass, name = f.attributes.gaz_name;
+    if (seen.has(name)) return;
+    let bd = Infinity, at = 0;
+    samples.forEach(s => { const d = fdDist(pt, s.ll); if (d < bd) { bd = d; at = s.d; } });
+    if (bd <= reach[cls]) { seen.add(name); hits.push({ name, cls, at, end: fdDist(pt, sel.endPoint || p.tail) <= 500 }); }
+  });
+  hits.sort((a, c) => a.at - c.at);
+  const lakes = hits.filter(h => h.cls === 'Lake' || h.cls === 'Reservoir');
+  const others = hits.filter(h => h.cls === 'Falls' || h.cls === 'Spring');
+  const text = [...lakes.slice(0, 3).map(h => `${h.end ? 'Ends at' : 'Passes'} ${h.name}`), ...others.slice(0, 2).map(h => h.name)].join('; ');
+  if (ok()) sel.water = { hasLake: lakes.length > 0, text };
+}
+
+async function fdDrive(sel, ok) {
+  if (!FD.home) { sel.drive = null; return; }
+  const p = sel.startPoint || sel.path.head;
+  const j = await fetch(`https://router.project-osrm.org/route/v1/driving/${FD.home.lng},${FD.home.lat};${p[1]},${p[0]}?overview=false`).then(r => r.json());
+  if (j.code !== 'Ok' || !j.routes[0]) throw new Error('route');
+  if (ok()) sel.drive = { mi: j.routes[0].distance / FD_MI, min: j.routes[0].duration / 60 };
+}
+
+function fdDerive(sel) {
+  const rt = sel.routeType, lenMi = rt === 'out-back' ? sel.lengthMi * 2 : sel.lengthMi;
+  const out = { lenMi, gainFt: null, maxFt: null, minFt: null, diff: '', profile: null };
+  const e = sel.elev;
+  if (e) {
+    const n = e.z.length, net = sel.startAtTail ? e.z[0] - e.z[n - 1] : e.z[n - 1] - e.z[0];
+    const gM = rt === 'out-back' ? e.S : rt === 'loop' ? e.S / 2 : (e.S + net) / 2;
+    out.gainFt = Math.max(0, gM) * FD_FT; out.maxFt = e.max * FD_FT; out.minFt = e.min * FD_FT;
+    out.diff = fdRate(lenMi, out.gainFt);
+    out.profile = sel.startAtTail ? [...e.z].reverse() : e.z;
+  }
+  return out;
+}
+function fdSetRoute(t) { if (FD.sel) { FD.sel.routeType = t; FD.sel.routeAuto = false; fdRenderPanel(); } }
+
+// ── Adding to the list ─────────────────────────────────────────────────────
+function fdPayload(sel) {
+  const d = fdDerive(sel), p = sel.startPoint || sel.path.head;
+  return {
+    trail_name: (sel.name || '').trim() || sel.groups[0].name, nearest_town: sel.town || '', driving_dist: sel.drive ? `~${Math.round(sel.drive.mi)} mi` : '',
+    difficulty: d.diff, length: `~${d.lenMi.toFixed(1)} mi`, elevation_gain: d.gainFt != null ? `~${fdInt(Math.round(d.gainFt / 10) * 10)} ft` : '',
+    lat: +p[0].toFixed(5), lng: +p[1].toFixed(5), has_lake: sel.water && sel.water.hasLake ? 1 : 0,
+    water_feature_details: sel.water ? sel.water.text : '', alltrails_link: '', notes: '', completed: 0,
+  };
+}
+function fdExtras(sel) {
+  const g = sel.groups[0];
+  return {
+    route_trails: sel.groups.length > 1 ? sel.groups.map(x => x.name).join(' + ') : '',
+    source: 'COTREX', source_url: g.url, manager: g.manager, surface: g.surface, dogs: g.dogs, trail_num: g.num,
+    trailhead: sel.startTh ? sel.startTh.name : '', route_type: sel.routeType, finder_id: 'cotrex:' + g.key.split('|')[1],
+  };
+}
+function fdAdd(editFirst) {
+  const sel = FD.sel;
+  if (!sel || !sel.path) return;
+  const payload = fdPayload(sel), extras = fdExtras(sel);
+  if (editFirst) {
+    closeFinder();
+    openModal(payload);
+    document.getElementById('modalTitle').textContent = 'Review & Add Trail';
+    pendingExtras = extras;
     return;
   }
+  const stored = getStoredTrails();
+  stored.push({ ...payload, ...extras, id: nextId(), created_at: new Date().toISOString() });
+  saveStoredTrails(stored);
+  toast(`Added “${payload.trail_name}”`, 'success');
+  fetchAllTrails();
+  loadAllConditions();
+  sel.added = true;
+  fdRender();
+  fdRenderPanel();
+}
+function fdManual() { closeFinder(); openModal(); }
 
-  osmSearchResults = unique.slice(0, 12);
-  status.textContent = `${osmSearchResults.length} result${osmSearchResults.length !== 1 ? 's' : ''} — click one to fill the form`;
-  container.innerHTML = osmSearchResults.map((el, i) => {
-    const tags = el.tags || {};
-    const name = tags.name || '';
-    const diff = osmDifficulty(tags);
-    const len = osmLengthMi(tags);
-    const lat = el.center?.lat ?? el.lat;
-    const lng = el.center?.lon ?? el.lon;
-    const coords = lat ? `${lat.toFixed(3)}°N ${Math.abs(lng).toFixed(3)}°W` : '';
-    const meta = [coords, len].filter(Boolean).join(' · ');
-    const diffBadgeStr = diff ? `<span class="badge badge-${diff.toLowerCase()}" style="font-size:.65rem;padding:1px 6px">${diff}</span>` : '';
-    return `<div class="osm-result-item" onclick="selectOsmResult(${i})">
-      <div class="osm-result-body">
-        <div class="osm-result-name">${esc(name)}</div>
-        <div class="osm-result-meta">${esc(meta)} ${diffBadgeStr}</div>
-      </div>
-      <span class="osm-pick-icon">→</span>
-    </div>`;
-  }).join('');
-  container.style.display = 'block';
+// ── Home location (for drive distance) ─────────────────────────────────────
+function fdUpdateHomeBtn() {
+  const b = document.getElementById('fdHomeBtn');
+  if (b) { b.textContent = FD.home ? `🏠 ${FD.home.label}` : '🏠 Set home'; b.title = FD.home ? 'Change home location' : 'Set your home location to compute drive distances'; }
+}
+function fdPickHome() {
+  FD.pickingHome = true;
+  document.getElementById('fdMap').classList.add('picking');
+  const bn = document.getElementById('fdBanner');
+  bn.style.display = 'block';
+  bn.textContent = 'Click the map where you start your drives from (Esc to cancel)';
+}
+function fdEndPick() {
+  FD.pickingHome = false;
+  document.getElementById('fdMap').classList.remove('picking');
+  document.getElementById('fdBanner').style.display = 'none';
+}
+async function fdSetHome(lat, lng, label) {
+  const save = () => { try { localStorage.setItem('hike_home', JSON.stringify(FD.home)); } catch { /* ignore */ } fdUpdateHomeBtn(); };
+  FD.home = { lat: +lat.toFixed(5), lng: +lng.toFixed(5), label: label || 'Home' };
+  save();
+  const sel = FD.sel;
+  if (sel && sel.path) {
+    sel.drive = undefined; delete sel.fail.drive; fdRenderPanel();
+    const ok = () => FD.sel === sel;
+    fdDrive(sel, ok).catch(() => { if (ok()) sel.fail.drive = true; }).finally(() => { if (ok()) fdRenderPanel(); });
+  }
+  if (!label) {
+    try {
+      const j = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=12&lat=${lat}&lon=${lng}`).then(r => r.json());
+      const a = j.address || {};
+      FD.home.label = a.city || a.town || a.village || a.hamlet || a.suburb || a.county || 'Home';
+      save();
+    } catch { /* keep default label */ }
+  }
+  toast(`Home set to ${FD.home.label}`, 'success');
 }
 
-function selectOsmResult(i) {
-  const el = osmSearchResults[i];
-  if (!el) return;
-  const tags = el.tags || {};
-  const lat = el.center?.lat ?? el.lat ?? '';
-  const lng = el.center?.lon ?? el.lon ?? '';
-
-  document.getElementById('fieldName').value = tags.name || '';
-  document.getElementById('fieldDiff').value = osmDifficulty(tags);
-  document.getElementById('fieldLat').value = lat ? parseFloat(lat).toFixed(5) : '';
-  document.getElementById('fieldLng').value = lng ? parseFloat(lng).toFixed(5) : '';
-  document.getElementById('fieldLength').value = osmLengthMi(tags);
-  if (tags.website || tags['contact:website']) {
-    document.getElementById('fieldLink').value = tags.website || tags['contact:website'];
+// ── Search (trail names statewide + places) ────────────────────────────────
+let fdSearchTimer = null, fdSearchSeq = 0, fdSearchHits = { trails: [], places: [] };
+function fdSearchInput(v) {
+  clearTimeout(fdSearchTimer);
+  const q = v.trim(), box = document.getElementById('fdSearchResults');
+  if (q.length < 2) { box.style.display = 'none'; return; }
+  fdSearchTimer = setTimeout(() => fdSearch(q), 300);
+}
+async function fdSearch(q) {
+  const seq = ++fdSearchSeq, box = document.getElementById('fdSearchResults');
+  box.style.display = 'block';
+  box.innerHTML = '<div class="fd-res-note">Searching…</div>';
+  const safe = q.replace(/'/g, "''").replace(/[%_\\]/g, ' ').toUpperCase();
+  const [tr, pl] = await Promise.allSettled([
+    fdArc(`${FD_COTREX}/15`, { where: `UPPER(name) LIKE '%${safe}%' AND ${FD_TRAIL_WHERE}`, outFields: FD_FIELDS, maxAllowableOffset: '0.002', geometryPrecision: '4', resultRecordCount: '300' }),
+    fetch(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q, format: 'json', limit: '4', countrycodes: 'us', viewbox: '-109.06,41.0,-102.04,37.0', bounded: '1' })}`).then(r => r.json()),
+  ]);
+  if (seq !== fdSearchSeq) return;
+  const ql = q.toLowerCase();
+  const trails = tr.status === 'fulfilled'
+    ? fdGroup((tr.value.features || []).map(fdParseFeature).filter(Boolean))
+        .sort((a, b) => (fdNorm(b.name).startsWith(fdNorm(q)) - fdNorm(a.name).startsWith(fdNorm(q))) || b.mi - a.mi).slice(0, 8)
+    : [];
+  const places = pl.status === 'fulfilled' ? pl.value.slice(0, 4) : [];
+  fdSearchHits = { trails, places };
+  let h = '';
+  if (trails.length) {
+    h += '<div class="fd-res-h">Trails</div>' + trails.map((g, i) =>
+      `<div class="fd-res" onclick="fdPickTrail(${i})"><div><strong>${esc(g.name)}</strong><span>${esc(g.manager || 'Colorado')} · ${g.mi.toFixed(1)} mi</span></div></div>`).join('');
   }
+  if (places.length) {
+    h += '<div class="fd-res-h">Places</div>' + places.map((p, i) =>
+      `<div class="fd-res" onclick="fdPickPlace(${i})"><div><strong>${esc(p.display_name.split(',').slice(0, 2).join(','))}</strong><span>${esc(p.type || '')}</span></div><button class="fd-res-home" title="Use as my home" onclick="event.stopPropagation();fdPlaceHome(${i})">🏠</button></div>`).join('');
+  }
+  if (!h) h = `<div class="fd-res-note">${tr.status === 'rejected' && pl.status === 'rejected' ? 'Search unavailable right now.' : `No trails or places match “${esc(ql)}”.`}</div>`;
+  box.innerHTML = h;
+}
+function fdPickTrail(i) {
+  const g = fdSearchHits.trails[i]; if (!g) return;
+  document.getElementById('fdSearchResults').style.display = 'none';
+  g.segs.forEach(s => { if (!FD.seg.has(s.id)) FD.seg.set(s.id, s); });
+  FD.map.fitBounds(g.bounds, { padding: [60, 60], maxZoom: 15 });
+  fdSelect(g, false);
+}
+function fdPickPlace(i) {
+  const p = fdSearchHits.places[i]; if (!p) return;
+  document.getElementById('fdSearchResults').style.display = 'none';
+  FD.map.setView([+p.lat, +p.lon], 13);
+}
+function fdPlaceHome(i) {
+  const p = fdSearchHits.places[i]; if (!p) return;
+  document.getElementById('fdSearchResults').style.display = 'none';
+  fdSetHome(+p.lat, +p.lon, p.display_name.split(',')[0]);
+}
 
-  document.getElementById('osmResults').style.display = 'none';
-  const status = document.getElementById('osmStatus');
-  status.textContent = `✓ ${tags.name} selected — fill in the remaining details below`;
-  status.className = 'osm-status ok';
-  document.getElementById('fieldTown').focus();
+// ── Side panel ─────────────────────────────────────────────────────────────
+function fdListHtml() {
+  const manual = '<button class="btn fdp-manual" onclick="fdManual()">Enter a trail manually</button>';
+  if (!FD.map || FD.map.getZoom() < FD_MIN_ZOOM) {
+    return `<div class="fdp-empty"><div class="fdp-big">🗺️</div><h3>Browse Colorado trails</h3>
+      <p>Zoom in to load trail lines. The <span class="fdp-dot"></span> blue dots are trailheads — click one to jump there. You can also search a trail name or a place above.</p>${manual}</div>`;
+  }
+  const rows = [...FD.groups].sort((a, b) => b.mi - a.mi).slice(0, 80).map(g =>
+    `<div class="fdp-row" data-k="${esc(g.key)}" onclick="fdSelectKey(this.dataset.k)" onmouseenter="fdHover(this.dataset.k,true)" onmouseleave="fdHover(this.dataset.k,false)">
+      <div><strong>${esc(g.name)}</strong><span>${esc(g.manager || '')}</span></div><em>${g.mi.toFixed(1)} mi${g.inList ? ' ✓' : ''}</em></div>`).join('');
+  return `<div class="fdp-head"><h3>Trails in view</h3><span>${FD.groups.length}</span></div>
+    <p class="fdp-hint">Click a trail on the map — or pick one below — to see its details and add it. <strong style="color:#16a34a">Green</strong> trails are already in your list.</p>
+    <div class="fdp-list">${rows || '<div class="fdp-hint">No hiking trails in this view.</div>'}</div>${manual}`;
+}
+function fdProfileSvg(z) {
+  const W = 320, H = 64, min = Math.min(...z), max = Math.max(...z), rng = Math.max(1, max - min);
+  const pts = z.map((v, i) => `${(i / Math.max(1, z.length - 1) * W).toFixed(1)},${(H - 5 - (v - min) / rng * (H - 14)).toFixed(1)}`);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polygon points="0,${H} ${pts.join(' ')} ${W},${H}" fill="rgba(37,99,235,.14)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#2563eb" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function fdDetailHtml(sel) {
+  const d = fdDerive(sel), f = sel.fail, g = sel.groups[0];
+  const load = '<span class="fdp-load">calculating…</span>';
+  const cell = (label, val) => `<div class="fdp-cell"><label>${label}</label><div>${val}</div></div>`;
+  const th = sel.startTh;
+  const thTxt = !sel.path ? load : th
+    ? `${esc(th.name)}<small>${[th.fee ? '💲 fee' : '', th.bathrooms ? '🚻 restrooms' : '', th.water ? '🚰 water' : ''].filter(Boolean).join(' · ') || 'no amenities listed'}</small>`
+    : '<span class="fdp-muted">Not in COTREX — using trail end</span>';
+  let drive;
+  if (!FD.home) drive = '<button class="fdp-link" onclick="fdPickHome()">Set home location</button>';
+  else if (f.drive) drive = '—';
+  else drive = sel.drive ? `~${Math.round(sel.drive.mi)} mi<small>${Math.round(sel.drive.min)} min from ${esc(FD.home.label)}</small>` : load;
+  const rtBtn = (t, label) => `<button class="${sel.routeType === t ? 'on' : ''}" onclick="fdSetRoute('${t}')">${label}</button>`;
+  const sub = [g.manager, g.num ? `Trail #${esc(g.num)}` : '', g.surface, g.dogs ? `Dogs: ${esc(g.dogs)}` : ''].filter(Boolean).map(esc).join(' · ');
+  const srcLink = g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">Agency page ↗</a>` : '';
+  const atUrl = 'https://www.google.com/search?q=' + encodeURIComponent(`alltrails ${sel.name} Colorado`);
+  return `<button class="fdp-back" onclick="fdBack()">← All trails</button>
+    <input class="fdp-name" id="fdName" value="${esc(sel.name)}" maxlength="120" oninput="FD.sel.name=this.value" title="Edit the name before adding" aria-label="Trail name">
+    ${sub ? `<div class="fdp-sub">${sub}</div>` : ''}
+    <div class="fdp-grid">
+      ${cell('Length', `~${d.lenMi.toFixed(1)} mi<small>${sel.routeType === 'out-back' ? 'round trip' : sel.routeType === 'loop' ? 'loop' : 'one way'}</small>`)}
+      ${cell('Elevation gain', d.gainFt != null ? `~${fdInt(Math.round(d.gainFt / 10) * 10)} ft${sel.elev.coarse ? '<small>approximate</small>' : ''}` : f.elev ? '—' : load)}
+      ${cell('Difficulty', d.diff ? `${diffBadge(d.diff)}<small>estimated</small>` : f.elev ? '—' : load)}
+      ${cell('Drive', drive)}
+      ${cell('Nearest town', sel.town ? esc(sel.town) : f.town ? '—' : load)}
+      ${cell('Highest point', d.maxFt != null ? `${fdInt(d.maxFt)} ft` : f.elev ? '—' : load)}
+    </div>
+    ${cell('Trailhead', thTxt).replace('fdp-cell', 'fdp-cell fdp-wide')}
+    ${sel.path && sel.path.starts && sel.path.starts.length > 1 ? `<div class="fdp-route"><label>Start at</label><select class="fdp-start" onchange="fdSetStart(+this.value)">${sel.path.starts.map((st, i) => `<option value="${i}" ${fdDist(st.pt, sel.path.startPick) < 5 ? 'selected' : ''}>${esc(st.th || 'Trail end')} · ${(st.distM / FD_MI).toFixed(1)} mi</option>`).join('')}</select></div>` : ''}
+    <div class="fdp-route"><label>Route type</label><div class="fdp-seg">${rtBtn('out-back', 'Out &amp; back')}${rtBtn('loop', 'Loop')}${rtBtn('one-way', 'One way')}</div></div>
+    <div class="fdp-parts">
+      <label>Trails in this route</label>
+      <div class="fdp-chips">${sel.groups.map((x, i) => `<span class="fdp-chip">${esc(x.name)} · ${x.mi.toFixed(1)} mi${i ? `<button title="Remove" onclick="fdRemovePart(${i})">✕</button>` : ''}</span>`).join('')}</div>
+      <button class="btn fdp-extend ${sel.extend ? 'on' : ''}" onclick="fdToggleExtend()">${sel.extend ? '✓ Done connecting' : '＋ Connect another trail'}</button>
+      <div class="fdp-hint">${sel.extend ? 'Click trails on the map to add them to this route (click again to remove). Tip: hold Shift to add without this mode.' : 'Real hikes often chain several named trails — add the ones you walk.'}${sel.path && sel.path.spurs.length ? `<br><strong style="color:#b45309">${sel.path.spurs.length} connected piece${sel.path.spurs.length > 1 ? 's' : ''} (${(sel.path.spurM / FD_MI).toFixed(1)} mi) not on the walked route — not counted.</strong>` : ''}</div>
+    </div>
+    ${d.profile ? `<div class="fdp-profile">${fdProfileSvg(d.profile)}<div class="fdp-prof-l"><span>${fdInt(Math.min(...d.profile) * FD_FT)} ft</span><span>Elevation profile (one way)</span><span>${fdInt(Math.max(...d.profile) * FD_FT)} ft</span></div></div>` : ''}
+    ${cell('Water features', sel.water ? (esc(sel.water.text) || '<span class="fdp-muted">None found near the route</span>') : f.water ? '—' : load).replace('fdp-cell', 'fdp-cell fdp-wide')}
+    <div class="fdp-actions">
+      ${sel.added ? '<button class="btn fdp-done" disabled>✓ In your list</button>' : `<button class="btn btn-primary" ${sel.path ? '' : 'disabled'} onclick="fdAdd(false)">+ Add to my list</button><button class="btn" ${sel.path ? '' : 'disabled'} onclick="fdAdd(true)">Review &amp; edit</button>`}
+    </div>
+    <div class="fdp-links">${srcLink}<a href="${atUrl}" target="_blank" rel="noopener">Find on AllTrails ↗</a></div>
+    <div class="fdp-attrib">Trail data: Colorado Parks &amp; Wildlife (COTREX) · Places &amp; lakes: USGS GNIS · Terrain: Mapzen/AWS · Routing: OSRM. Length and gain are computed from the mapped route, so they may differ slightly from other apps.</div>`;
+}
+function fdRenderPanel() {
+  const el = document.getElementById('fdPanel');
+  if (!el) return;
+  const keep = document.activeElement && document.activeElement.id === 'fdName' ? document.activeElement.selectionStart : -1;
+  el.innerHTML = FD.sel ? fdDetailHtml(FD.sel) : fdListHtml();
+  if (keep >= 0) { const n = document.getElementById('fdName'); if (n) { n.focus(); n.setSelectionRange(keep, keep); } }
+}
+
+// ── Open / close ───────────────────────────────────────────────────────────
+function openFinder() {
+  const ov = document.getElementById('finderOverlay');
+  ov.style.display = 'flex'; FD.open = true;
+  document.body.style.overflow = 'hidden';
+  if (!FD.map) {
+    const mk = (u, o) => L.tileLayer(u, o);
+    const terrain = mk('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap, © OSM contributors' });
+    const sat = mk('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri' });
+    const street = mk('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
+    const pts = (typeof allTrails !== 'undefined' ? allTrails : []).filter(t => t.lat && t.lng);
+    const c = pts.length ? [pts.reduce((s, t) => s + t.lat, 0) / pts.length, pts.reduce((s, t) => s + t.lng, 0) / pts.length] : [39.95, -105.58];
+    FD.map = L.map('fdMap', { renderer: L.canvas({ tolerance: 8 }), zoomControl: true }).setView(c, 12);
+    terrain.addTo(FD.map);
+    L.control.layers({ Terrain: terrain, Satellite: sat, Street: street }, {}, { position: 'topright', collapsed: true }).addTo(FD.map);
+    FD.map.on('moveend', () => { clearTimeout(FD.moveT); FD.moveT = setTimeout(() => fdLoadView(false), 350); });
+    FD.map.on('click', e => { if (FD.pickingHome) { fdEndPick(); fdSetHome(e.latlng.lat, e.latlng.lng); } });
+    document.addEventListener('click', e => { if (!e.target.closest('.fd-search')) { const b = document.getElementById('fdSearchResults'); if (b) b.style.display = 'none'; } });
+    fdLoadTrailheads().catch(() => {});
+  }
+  fdUpdateHomeBtn();
+  setTimeout(() => { FD.map.invalidateSize(); fdLoadView(false); fdRenderPanel(); }, 30);
+}
+function closeFinder() {
+  if (FD.pickingHome) fdEndPick();
+  document.getElementById('finderOverlay').style.display = 'none';
+  document.body.style.overflow = '';
+  FD.open = false;
+  if (typeof map !== 'undefined' && map) setTimeout(() => map.invalidateSize(), 20);
 }
 
 // --- Mini-map picker ---
@@ -1406,7 +2186,7 @@ function openEdit(id) {
   if (trail) openModal(trail);
 }
 
-function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); pendingExtras = null; }
 function closeModalOnBg(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
 
 function saveTrail() {
@@ -1432,7 +2212,8 @@ function saveTrail() {
     const idx = stored.findIndex(t => t.id === Number(idStr));
     if (idx >= 0) stored[idx] = { ...stored[idx], ...payload, updated_at: new Date().toISOString() };
   } else {
-    stored.push({ ...payload, id: nextId(), created_at: new Date().toISOString() });
+    stored.push({ ...payload, ...(pendingExtras || {}), id: nextId(), created_at: new Date().toISOString() });
+    pendingExtras = null;
   }
   saveStoredTrails(stored);
   toast(idStr ? 'Trail updated!' : 'Trail added!', 'success');
@@ -1723,7 +2504,12 @@ document.addEventListener('click', () => {
 
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeModal(); closeConfirm(); closeLogModal(); }
+  if (e.key === 'Escape') {
+    if (FD.pickingHome) { fdEndPick(); return; }
+    const modalOpen = document.querySelector('.modal-overlay.open');
+    closeModal(); closeConfirm(); closeLogModal();
+    if (FD.open && !modalOpen) closeFinder();
+  }
 });
 
 initMap();
