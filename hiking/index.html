@@ -362,7 +362,7 @@
   .fdp-actions { display: flex; gap: 8px; margin: 14px 0 10px; }
   .fdp-actions .btn { flex: 1; padding: 10px 12px; font-weight: 600; }
   .fdp-done { background: var(--green-pale) !important; color: var(--green) !important; border-color: transparent !important; cursor: default; }
-  .fdp-links { display: flex; gap: 14px; font-size: .8rem; margin-bottom: 12px; }
+  .fdp-links { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .8rem; margin-bottom: 12px; }
   .fdp-links a { color: var(--blue); text-decoration: none; }
   .fdp-links a:hover { text-decoration: underline; }
   .fdp-name { width: 100%; font-size: 1.15rem; font-weight: 700; color: var(--gray-800); border: 1px solid transparent; border-radius: 8px; padding: 4px 6px; margin: 0 -6px; background: transparent; }
@@ -652,6 +652,26 @@
     font-size: .75rem; color: var(--blue); text-decoration: none;
   }
   .popup-alltrails:hover { text-decoration: underline; }
+  .popup-links { display: flex; justify-content: center; gap: 12px; padding: 0 12px 12px; font-size: .75rem; }
+  .popup-links a { color: var(--blue); text-decoration: none; }
+  .popup-links a:hover { text-decoration: underline; }
+
+  /* Trail name hover card */
+  .tn { cursor: pointer; border-bottom: 1px dotted var(--gray-400); }
+  .tn:hover, .tn:focus { color: var(--green); outline: none; border-bottom-color: var(--green); }
+  .tl-card { display: none; position: fixed; z-index: 2400; width: 270px; background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; box-shadow: 0 14px 36px rgba(0,0,0,.22); overflow: hidden; }
+  .tl-head { padding: 11px 14px 9px; border-bottom: 1px solid var(--gray-100); }
+  .tl-head strong { display: block; font-size: .9rem; color: var(--gray-800); }
+  .tl-head span { font-size: .72rem; color: var(--gray-500); }
+  .tl-grp { padding: 7px 14px 2px; font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-400); }
+  .tl-link { display: flex; align-items: center; gap: 10px; padding: 7px 14px; text-decoration: none; color: var(--gray-800); }
+  .tl-link:hover { background: var(--gray-50); }
+  .tl-ic { width: 20px; text-align: center; font-size: 1rem; }
+  .tl-txt { flex: 1; min-width: 0; }
+  .tl-txt b { display: block; font-size: .83rem; font-weight: 600; }
+  .tl-txt small { display: block; font-size: .7rem; color: var(--gray-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-go { color: var(--gray-400); font-size: .8rem; }
+  .tl-card > :last-child { padding-bottom: 6px; }
 
   @media (max-width: 768px) {
     header, .stats-bar, .toolbar, .tab-bar { padding-left: 16px; padding-right: 16px; }
@@ -1203,7 +1223,7 @@ function renderTable(data) {
       <td class="check-col">
         <input type="checkbox" class="complete-toggle" ${t.completed ? 'checked' : ''} onchange="toggleComplete(${t.id})" title="Mark as completed">
       </td>
-      <td><strong>${esc(t.trail_name)}</strong>${noteLine}${logChip}</td>
+      <td><strong class="tn" tabindex="0" data-id="${t.id}">${esc(t.trail_name)}</strong>${noteLine}${logChip}</td>
       <td data-col="town"  >${esc(t.nearest_town || '—')}</td>
       <td data-col="drive" >${esc(t.driving_dist || '—')}</td>
       <td>${diffBadge(t.difficulty)}</td>
@@ -2061,8 +2081,9 @@ function fdDetailHtml(sel) {
   else drive = sel.drive ? `~${Math.round(sel.drive.mi)} mi<small>${Math.round(sel.drive.min)} min from ${esc(FD.home.label)}</small>` : load;
   const rtBtn = (t, label) => `<button class="${sel.routeType === t ? 'on' : ''}" onclick="fdSetRoute('${t}')">${label}</button>`;
   const sub = [g.manager, g.num ? `Trail #${esc(g.num)}` : '', g.surface, g.dogs ? `Dogs: ${esc(g.dogs)}` : ''].filter(Boolean).map(esc).join(' · ');
-  const srcLink = g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">Agency page ↗</a>` : '';
-  const atUrl = 'https://www.google.com/search?q=' + encodeURIComponent(`alltrails ${sel.name} Colorado`);
+  const p0 = sel.startPoint || (sel.path && sel.path.head);
+  const linkSet = trailLinks({ trail_name: (sel.name || '').trim() || g.name, source_url: g.url, manager: g.manager, lat: p0 ? p0[0] : null, lng: p0 ? p0[1] : null });
+  const linksHtml = linkSet.filter(l => l.label !== 'Directions').map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('');
   return `<button class="fdp-back" onclick="fdBack()">← All trails</button>
     <input class="fdp-name" id="fdName" value="${esc(sel.name)}" maxlength="120" oninput="FD.sel.name=this.value" title="Edit the name before adding" aria-label="Trail name">
     ${sub ? `<div class="fdp-sub">${sub}</div>` : ''}
@@ -2088,7 +2109,7 @@ function fdDetailHtml(sel) {
     <div class="fdp-actions">
       ${sel.added ? '<button class="btn fdp-done" disabled>✓ In your list</button>' : `<button class="btn btn-primary" ${sel.path ? '' : 'disabled'} onclick="fdAdd(false)">+ Add to my list</button><button class="btn" ${sel.path ? '' : 'disabled'} onclick="fdAdd(true)">Review &amp; edit</button>`}
     </div>
-    <div class="fdp-links">${srcLink}<a href="${atUrl}" target="_blank" rel="noopener">Find on AllTrails ↗</a></div>
+    <div class="fdp-links">${linksHtml}</div>
     <div class="fdp-attrib">Trail data: Colorado Parks &amp; Wildlife (COTREX) · Places &amp; lakes: USGS GNIS · Terrain: Mapzen/AWS · Routing: OSRM. Length and gain are computed from the mapped route, so they may differ slightly from other apps.</div>`;
 }
 function fdRenderPanel() {
@@ -2378,9 +2399,9 @@ function updateMapMarkers(data) {
     const waterLine = t.water_feature_details
       ? `<div class="popup-water">${esc(t.water_feature_details)}</div>`
       : '';
-    const atLink = t.alltrails_link
-      ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="popup-alltrails">View on AllTrails ↗</a>`
-      : '';
+    const pl = trailLinks(t);
+    const pick = k => pl.find(l => l.label === k);
+    const atLink = `<div class="popup-links">${['COTREX', 'AllTrails', 'Hiking Project'].map(k => pick(k)).filter(Boolean).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>`;
 
     marker.bindPopup(`
       <div style="min-width:220px">
@@ -2464,6 +2485,58 @@ function closeCondDetail() {
 document.addEventListener('click', e => {
   if (!e.target.closest('#condDetailCard') && !e.target.closest('.cond-badge')) closeCondDetail();
 });
+
+// --- Trail links hover card ---
+function trailLinks(t) {
+  const name = String(t.trail_name || '').trim();
+  const q = encodeURIComponent(name), qc = encodeURIComponent(`${name} Colorado`);
+  const safe = u => /^https?:\/\//i.test(u || '') ? u : '';
+  const hasPt = typeof t.lat === 'number' && typeof t.lng === 'number';
+  const out = [{ g: 'Official', icon: '🌲', label: 'COTREX', sub: 'Colorado’s official trail database', url: `https://trails.colorado.gov/search?q=${q}` }];
+  if (safe(t.source_url)) out.push({ g: 'Official', icon: '🏛️', label: t.manager || 'Agency page', sub: 'Official trail page', url: t.source_url });
+  if (hasPt) out.push({ g: 'Official', icon: '🗺️', label: 'COTREX map', sub: 'Open the map at the trailhead', url: `https://trails.colorado.gov/map#14/${t.lat.toFixed(4)}/${t.lng.toFixed(4)}` });
+  const at = safe(t.alltrails_link);
+  out.push({ g: 'Reviews & routes', icon: '🥾', label: 'AllTrails', sub: at ? 'Your saved link' : 'Search for this trail', url: at || `https://www.alltrails.com/search?q=${qc}` });
+  out.push({ g: 'Reviews & routes', icon: '⛰️', label: 'Hiking Project', sub: 'Search for this trail', url: `https://www.hikingproject.com/search?q=${qc}` });
+  if (hasPt) out.push({ g: 'Getting there', icon: '📍', label: 'Directions', sub: 'Google Maps to the trailhead', url: `https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}` });
+  return out;
+}
+function trailLinksCardHtml(t) {
+  let last = '';
+  const rows = trailLinks(t).map(l => {
+    const head = l.g !== last ? `<div class="tl-grp">${l.g}</div>` : '';
+    last = l.g;
+    return `${head}<a class="tl-link" href="${esc(l.url)}" target="_blank" rel="noopener"><span class="tl-ic">${l.icon}</span><span class="tl-txt"><b>${esc(l.label)}</b><small>${esc(l.sub)}</small></span><span class="tl-go">↗</span></a>`;
+  }).join('');
+  return `<div class="tl-head"><strong>${esc(t.trail_name)}</strong><span>${esc(t.nearest_town || 'Colorado')}</span></div>${rows}`;
+}
+let tlTimer = null, tlShownAt = 0;
+function showTrailLinks(el) {
+  const t = allTrails.find(x => x.id === Number(el.dataset.id));
+  if (!t) return;
+  clearTimeout(tlTimer);
+  let card = document.getElementById('trailLinkCard');
+  if (!card) { card = document.createElement('div'); card.id = 'trailLinkCard'; card.className = 'tl-card'; document.body.appendChild(card); }
+  card.innerHTML = trailLinksCardHtml(t);
+  card.dataset.for = el.dataset.id;
+  card.style.display = 'block';
+  tlShownAt = Date.now();
+  const r = el.getBoundingClientRect(), h = card.offsetHeight, w = card.offsetWidth;
+  const below = r.bottom + 6 + h <= window.innerHeight - 8;
+  card.style.top = Math.max(8, below ? r.bottom + 6 : r.top - h - 6) + 'px';
+  card.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+}
+function hideTrailLinks() { const c = document.getElementById('trailLinkCard'); if (c) c.style.display = 'none'; }
+const tlInside = n => n && n.closest && (n.closest('.tn') || n.closest('#trailLinkCard'));
+document.addEventListener('mouseover', e => { if (tlInside(e.target)) { clearTimeout(tlTimer); const n = e.target.closest('.tn'); if (n) showTrailLinks(n); } });
+document.addEventListener('mouseout', e => { if (tlInside(e.target) && !tlInside(e.relatedTarget)) { clearTimeout(tlTimer); tlTimer = setTimeout(hideTrailLinks, 250); } });
+document.addEventListener('focusin', e => { const n = e.target.closest && e.target.closest('.tn'); if (n) showTrailLinks(n); });
+document.addEventListener('click', e => {
+  const n = e.target.closest && e.target.closest('.tn');
+  if (n) { const c = document.getElementById('trailLinkCard'); if (c && c.style.display === 'block' && c.dataset.for === n.dataset.id && e.detail === 0) hideTrailLinks(); else showTrailLinks(n); return; }
+  if (!tlInside(e.target)) hideTrailLinks();
+});
+window.addEventListener('scroll', () => { if (Date.now() - tlShownAt > 400) hideTrailLinks(); }, true);
 
 // --- Column picker ---
 const LS_COLS = 'hike_col_visibility';
