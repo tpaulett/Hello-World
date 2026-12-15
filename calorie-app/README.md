@@ -27,6 +27,8 @@ npm run build:web        # outputs static files to dist/
 npx expo start --web     # local development
 ```
 
+**Live:** https://calorie-tracker-kappa-nine.vercel.app (Vercel project `calorie-tracker`). Redeploy from `calorie-app/` with `npx vercel deploy --prod`.
+
 Any static host works. `vercel.json` is set up for Vercel: set the project's Root Directory to `calorie-app`, and add `EXPO_PUBLIC_USDA_API_KEY` as an environment variable.
 
 Notes:
