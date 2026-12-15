@@ -6,13 +6,17 @@ A food diary with three fast ways to log food:
 2. **Scan a barcode.** The phone camera reads the barcode and the app looks the product up in Open Food Facts.
 3. **Photograph a nutrition label.** The phone reads the text on-device with Google ML Kit, and the app fills in calories, protein, carbs, fat, fiber, sugar and sodium. You review the numbers before saving.
 
+4. **Apple Health.** The app reads the active calories you burn (workouts and steps) and adds them to your daily budget: Goal − Food + Exercise = Remaining. It also shows resting calories.
+5. **TDEE calculator.** Uses the Mifflin-St Jeor equation, your activity level and a target weekly rate to set calorie and macro goals. It can fill in weight, height, age and sex from Apple Health, and shows your measured average burn over the last 14 days.
+
 It also has a daily diary (Breakfast, Lunch, Dinner, Snacks), goals for calories and macros, a recent-foods list, Quick add, and day-by-day navigation. All data is stored on the device.
 
 ## Project layout
 
 ```
 src/app/(tabs)/index.tsx   Diary (today's totals, meals)
-src/app/(tabs)/goals.tsx   Daily goals
+src/app/(tabs)/goals.tsx   Daily goals, Apple Health toggle
+src/app/tdee.tsx           TDEE calculator
 src/app/add.tsx            Search + recent foods + scan buttons
 src/app/barcode.tsx        Barcode scanner (expo-camera)
 src/app/label.tsx          Label photo -> OCR -> parse
@@ -20,6 +24,8 @@ src/app/confirm.tsx        Review/edit servings and nutrients, then save
 src/lib/foodApi.ts         USDA + Open Food Facts clients
 src/lib/labelParser.ts     OCR text -> nutrients (unit tested)
 src/lib/ocr.ts             ML Kit text recognition wrapper
+src/lib/health.ts          Apple Health: calories burned, profile
+src/lib/tdee.ts            BMR/TDEE/macro math (unit tested)
 src/lib/store.tsx          Diary state, saved with AsyncStorage
 ```
 
@@ -28,7 +34,7 @@ src/lib/store.tsx          Diary state, saved with AsyncStorage
 ```bash
 npm install
 cp .env.example .env    # add a free USDA key: https://fdc.nal.usda.gov/api-key-signup
-npm test                # label parser tests
+npm test                # label parser + TDEE tests
 npm run typecheck
 ```
 
@@ -39,6 +45,26 @@ npx eas-cli@latest login
 npx eas-cli@latest build --profile development --platform ios   # installs on your registered iPhone
 npx expo start --dev-client
 ```
+
+## Install on your own iPhone (no App Store)
+
+Apple Health and label scanning need a real native build, so a web app saved to the home screen can't do them. You have two options:
+
+**Option A: Apple Developer account ($99/yr), no Mac needed (recommended)**
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest device:create            # open the link on your iPhone to register it
+npx eas-cli@latest build --profile preview --platform ios
+```
+
+When the build finishes (~20 min), open the install link or QR code on your iPhone. If iOS asks, turn on Settings → Privacy & Security → Developer Mode. The app keeps working for a year; rebuilding renews it. TestFlight is another option on this account (no App Store review for your own testing, builds last 90 days).
+
+**Option B: Free Apple ID + a Mac with Xcode**
+
+Plug in the iPhone, then run `npx expo run:ios --device`. Choose your Apple ID ("Personal Team") under Signing in Xcode if asked. Free signing expires after **7 days**, so you have to rebuild from the Mac each week.
+
+For day-to-day development, install a dev client once (`--profile development` instead of `preview`) and run `npx expo start --dev-client`. Code changes then reload instantly without rebuilding.
 
 ## Getting it on the App Store
 

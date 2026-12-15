@@ -1,14 +1,33 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, ui } from '../../components/theme';
+import { caloriesBurned, type Burned } from '../../lib/health';
 import { useStore } from '../../lib/store';
 import { MEAL_LABELS, MEALS, type Meal } from '../../lib/types';
 import { dateKey, formatDate, round, scale, shiftDate } from '../../lib/util';
 
 export default function DiaryScreen() {
-  const { entries, goals, removeEntry } = useStore();
+  const { entries, goals, removeEntry, healthSync } = useStore();
   const [date, setDate] = useState(dateKey());
+  const [burned, setBurned] = useState<Burned | null>(null);
+
+  // Re-read Apple Health whenever the screen is shown or the day changes.
+  useFocusEffect(
+    useCallback(() => {
+      if (!healthSync) {
+        setBurned(null);
+        return;
+      }
+      let live = true;
+      caloriesBurned(date)
+        .then((b) => live && setBurned(b))
+        .catch(() => live && setBurned(null));
+      return () => {
+        live = false;
+      };
+    }, [healthSync, date]),
+  );
 
   const day = useMemo(() => entries.filter((e) => e.date === date), [entries, date]);
   const totals = useMemo(
@@ -27,7 +46,8 @@ export default function DiaryScreen() {
       ),
     [day],
   );
-  const remaining = goals.calories - totals.calories;
+  const exercise = burned?.active ?? 0;
+  const remaining = goals.calories - totals.calories + exercise;
 
   const addFood = (meal: Meal) => router.push({ pathname: '/add', params: { meal, date } });
 
@@ -57,10 +77,21 @@ export default function DiaryScreen() {
           <Stat value={goals.calories} label="Goal" />
           <Text style={styles.op}>−</Text>
           <Stat value={totals.calories} label="Food" />
+          {healthSync && (
+            <>
+              <Text style={styles.op}>+</Text>
+              <Stat value={exercise} label="Exercise" />
+            </>
+          )}
           <Text style={styles.op}>=</Text>
           <Stat value={remaining} label="Remaining" color={remaining < 0 ? colors.danger : colors.primary} big />
         </View>
-        <Bar value={totals.calories} goal={goals.calories} color={colors.primary} />
+        <Bar value={totals.calories} goal={goals.calories + exercise} color={colors.primary} />
+        {burned && (
+          <Text style={[ui.muted, { marginTop: 8 }]}>
+            Apple Health: {round(burned.active)} active + {round(burned.resting)} resting = {round(burned.active + burned.resting)} kcal burned
+          </Text>
+        )}
         <View style={[ui.row, { marginTop: 14, gap: 12 }]}>
           <Macro label="Protein" value={totals.protein} goal={goals.protein} color={colors.protein} />
           <Macro label="Carbs" value={totals.carbs} goal={goals.carbs} color={colors.carbs} />

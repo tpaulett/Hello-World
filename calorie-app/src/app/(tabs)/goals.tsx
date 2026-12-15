@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { ui } from '../../components/theme';
+import { router } from 'expo-router';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { colors, ui } from '../../components/theme';
+import * as health from '../../lib/health';
 import { useStore } from '../../lib/store';
 import type { Goals } from '../../lib/types';
 
@@ -12,7 +14,7 @@ const FIELDS: { key: keyof Goals; label: string; unit: string }[] = [
 ];
 
 export default function GoalsScreen() {
-  const { goals, setGoals } = useStore();
+  const { goals, setGoals, healthSync, setHealthSync } = useStore();
   const [form, setForm] = useState<Record<keyof Goals, string>>(toForm(goals));
   useEffect(() => setForm(toForm(goals)), [goals]);
 
@@ -27,9 +29,45 @@ export default function GoalsScreen() {
     Alert.alert('Saved', 'Your daily goals were updated.');
   };
 
+  const toggleHealth = async (on: boolean) => {
+    if (!on) return setHealthSync(false);
+    if (!health.available()) {
+      return Alert.alert('Apple Health unavailable', 'Apple Health works in the installed iPhone app, not in Expo Go or on Android.');
+    }
+    try {
+      await health.connect();
+      setHealthSync(true);
+    } catch (e) {
+      Alert.alert('Could not connect', String((e as Error).message));
+    }
+  };
+
   return (
     <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled">
+        {Platform.OS === 'ios' && (
+          <View style={ui.card}>
+            <View style={[ui.row, { justifyContent: 'space-between' }]}>
+              <Text style={ui.h2}>Apple Health</Text>
+              <Switch value={healthSync} onValueChange={toggleHealth} trackColor={{ true: colors.primary }} />
+            </View>
+            <Text style={[ui.muted, { marginTop: 6 }]}>
+              Adds the active calories you burn (workouts, steps) to your daily budget. If Health shows 0, check Settings → Health →
+              Data Access & Devices → Calorie Tracker.
+            </Text>
+          </View>
+        )}
+
+        <Pressable style={ui.card} onPress={() => router.push('/tdee')}>
+          <View style={[ui.row, { justifyContent: 'space-between' }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={ui.h2}>TDEE calculator</Text>
+              <Text style={[ui.muted, { marginTop: 4 }]}>Work out your calorie and macro goals from your body and activity.</Text>
+            </View>
+            <Text style={{ color: colors.primary, fontSize: 24 }}>›</Text>
+          </View>
+        </Pressable>
+
         <View style={ui.card}>
           <Text style={ui.h2}>Daily goals</Text>
           {FIELDS.map((f) => (

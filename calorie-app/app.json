@@ -43,6 +43,14 @@
           "cameraPermission": "Calorie Tracker uses the camera to photograph nutrition labels.",
           "photosPermission": "Calorie Tracker reads nutrition label photos you choose from your library."
         }
+      ],
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "Calorie Tracker reads calories burned, weight, height, age and sex to calculate your calorie budget.",
+          "NSHealthUpdateUsageDescription": false,
+          "background": false
+        }
       ]
     ]
   }

@@ -19,6 +19,7 @@ export default function RootLayout() {
         <Stack.Screen name="barcode" options={{ title: 'Scan Barcode', presentation: 'fullScreenModal' }} />
         <Stack.Screen name="label" options={{ title: 'Scan Label' }} />
         <Stack.Screen name="confirm" options={{ title: 'Review' }} />
+        <Stack.Screen name="tdee" options={{ title: 'TDEE Calculator' }} />
       </Stack>
     </StoreProvider>
   );
