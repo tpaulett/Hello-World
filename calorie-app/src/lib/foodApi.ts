@@ -9,8 +9,19 @@
 import type { Food, Nutrients } from './types';
 
 const USDA_KEY = process.env.EXPO_PUBLIC_USDA_API_KEY || 'DEMO_KEY';
-const OFF_HEADERS = { 'User-Agent': 'CalorieTracker/1.0 (iOS app)' };
+// Browsers don't let pages set User-Agent, so only send it from the native app.
+const OFF_HEADERS: Record<string, string> =
+  typeof document === 'undefined' ? { 'User-Agent': 'CalorieTracker/1.0 (iOS app)' } : {};
 const OFF_FIELDS = 'code,product_name,brands,serving_size,nutriments';
+
+/** fetch with one retry on busy/overloaded responses (Open Food Facts search often returns 503). */
+async function fetchRetry(url: string, init: RequestInit = {}): Promise<Response> {
+  const res = await fetch(url, init);
+  if (res.status !== 429 && res.status < 500) return res;
+  await new Promise((r) => setTimeout(r, 1200));
+  if (init.signal?.aborted) return res;
+  return fetch(url, init);
+}
 
 // ---------- USDA ----------
 
@@ -71,7 +82,7 @@ async function searchUsda(query: string, signal?: AbortSignal): Promise<Food[]> 
   const url =
     `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${USDA_KEY}` +
     `&query=${encodeURIComponent(query)}&pageSize=15&dataType=Foundation,SR%20Legacy`;
-  const res = await fetch(url, { signal });
+  const res = await fetchRetry(url, { signal });
   if (!res.ok) throw new Error(`USDA ${res.status}`);
   const data = (await res.json()) as { foods?: UsdaFood[] };
   return (data.foods ?? []).map(fromUsda).filter((f) => f.nutrients.calories > 0);
@@ -124,7 +135,7 @@ async function searchOff(query: string, signal?: AbortSignal): Promise<Food[]> {
     `&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FIELDS}` +
     // Products sold in the US; drop this to search every country.
     `&tagtype_0=countries&tag_contains_0=contains&tag_0=united-states`;
-  const res = await fetch(url, { headers: OFF_HEADERS, signal });
+  const res = await fetchRetry(url, { headers: OFF_HEADERS, signal });
   if (!res.ok) throw new Error(`Open Food Facts ${res.status}`);
   const data = (await res.json()) as { products?: OffProduct[] };
   return (data.products ?? []).map(fromOff).filter((f): f is Food => f != null);
@@ -132,7 +143,7 @@ async function searchOff(query: string, signal?: AbortSignal): Promise<Food[]> {
 
 export async function lookupBarcode(code: string): Promise<Food | null> {
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`;
-  const res = await fetch(url, { headers: OFF_HEADERS });
+  const res = await fetchRetry(url, { headers: OFF_HEADERS });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Open Food Facts ${res.status}`);
   const data = (await res.json()) as { status?: number; product?: OffProduct };
@@ -162,7 +173,15 @@ export async function searchFoods(
     if (usda[i]) mixed.push(usda[i]);
     if (off[i]) mixed.push(off[i]);
   }
-  return { foods: mixed, errors };
+  // Open Food Facts often has the same product several times; keep the first.
+  const seen = new Set<string>();
+  const unique = mixed.filter((f) => {
+    const key = `${f.name.toLowerCase()}|${(f.brand ?? '').toLowerCase()}|${Math.round(f.nutrients.calories)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return { foods: unique, errors };
 }
 
 function titleCase(s: string): string {

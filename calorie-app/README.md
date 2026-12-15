@@ -11,6 +11,28 @@ A food diary with three fast ways to log food:
 
 It also has a daily diary (Breakfast, Lunch, Dinner, Snacks), goals for calories and macros, a recent-foods list, Quick add, and day-by-day navigation. All data is stored on the device.
 
+## Web app (works on iPhone with no Apple account)
+
+The same code builds as a web app. Open it in Safari, then tap Share → **Add to Home Screen** and it opens full-screen like a regular app.
+
+| Feature | Web app | Native iPhone app |
+|---|---|---|
+| Search, barcode scan, diary, goals, TDEE | ✅ | ✅ |
+| Label photo reading | ✅ Tesseract.js in the browser (first scan downloads ~4 MB) | ✅ Google ML Kit on-device |
+| Calories burned | Enter manually (tap **Exercise ✎**, copy the Move number from the Fitness app) | ✅ Read automatically from Apple Health |
+| Where data lives | In the browser on that device. Use Goals → **Backup** now and then | On the device |
+
+```bash
+npm run build:web        # outputs static files to dist/
+npx expo start --web     # local development
+```
+
+Any static host works. `vercel.json` is set up for Vercel: set the project's Root Directory to `calorie-app`, and add `EXPO_PUBLIC_USDA_API_KEY` as an environment variable.
+
+Notes:
+- Use the same home-screen icon every time. iPhone keeps home-screen web app data separate from Safari tabs.
+- Browsers can't read Apple Health. That's the only feature that needs the native app (and the $99 Apple account).
+
 ## Project layout
 
 ```
@@ -23,8 +45,10 @@ src/app/label.tsx          Label photo -> OCR -> parse
 src/app/confirm.tsx        Review/edit servings and nutrients, then save
 src/lib/foodApi.ts         USDA + Open Food Facts clients
 src/lib/labelParser.ts     OCR text -> nutrients (unit tested)
-src/lib/ocr.ts             ML Kit text recognition wrapper
-src/lib/health.ts          Apple Health: calories burned, profile
+src/lib/ocr.ts             ML Kit text recognition wrapper (native)
+src/lib/ocr.web.ts         Tesseract.js text recognition (web)
+src/lib/health.ts          Apple Health: calories burned, profile (native; health.web.ts is a stub)
+src/lib/dialog.ts          Alerts/prompts that also work in the browser
 src/lib/tdee.ts            BMR/TDEE/macro math (unit tested)
 src/lib/store.tsx          Diary state, saved with AsyncStorage
 ```

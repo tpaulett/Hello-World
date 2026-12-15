@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { notify } from '../lib/dialog';
 import { colors, ui } from '../components/theme';
 import * as health from '../lib/health';
 import { useStore } from '../lib/store';
@@ -75,11 +76,11 @@ export default function TdeeScreen() {
   };
 
   const fillFromHealth = async () => {
-    if (!health.available()) return Alert.alert('Apple Health unavailable', 'Apple Health needs the installed iPhone app (not Expo Go).');
+    if (!health.available()) return notify('Apple Health unavailable', 'Apple Health needs the installed iPhone app (not Expo Go).');
     await health.connect();
     const h = await health.profile();
     if (!h.weightKg && !h.heightCm && !h.birthDate && !h.sex) {
-      return Alert.alert('Nothing found', 'Apple Health had no weight, height, age or sex to share. Check Settings → Health → Data Access.');
+      return notify('Nothing found', 'Apple Health had no weight, height, age or sex to share. Check Settings → Health → Data Access.');
     }
     const cur = toProfile(form);
     const next: Profile = {
@@ -95,7 +96,7 @@ export default function TdeeScreen() {
   };
 
   const apply = () => {
-    if (!p || !result) return Alert.alert('Missing details', 'Enter your age, height and weight.');
+    if (!p || !result) return notify('Missing details', 'Enter your age, height and weight.');
     setProfile(p);
     setGoals({ calories: result.calories, protein: result.protein, carbs: result.carbs, fat: result.fat });
     router.back();

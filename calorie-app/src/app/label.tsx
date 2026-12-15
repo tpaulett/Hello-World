@@ -1,7 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { notify } from '../lib/dialog';
 import { colors, ui } from '../components/theme';
 import { parseNutritionLabel } from '../lib/labelParser';
 import { recognizeText } from '../lib/ocr';
@@ -20,7 +21,7 @@ export default function LabelScreen() {
   const pickImage = async (fromCamera: boolean) => {
     if (fromCamera) {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) return Alert.alert('Camera access needed', 'Enable camera access in Settings to scan labels.');
+      if (!perm.granted) return notify('Camera access needed', 'Enable camera access in Settings to scan labels.');
     }
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, allowsEditing: true };
     const res = fromCamera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
@@ -36,7 +37,7 @@ export default function LabelScreen() {
       const text = await recognizeText(uri);
       const parsed = parseNutritionLabel(text);
       if (parsed.calories == null && parsed.found.length < 2) {
-        Alert.alert(
+        notify(
           "Couldn't read the label",
           'Try again with the Nutrition Facts panel flat, well lit and filling the frame.',
         );
@@ -65,7 +66,7 @@ export default function LabelScreen() {
       });
       router.replace('/confirm');
     } catch (e) {
-      Alert.alert('Scan failed', String((e as Error).message));
+      notify('Scan failed', String((e as Error).message));
     } finally {
       setBusy(false);
     }

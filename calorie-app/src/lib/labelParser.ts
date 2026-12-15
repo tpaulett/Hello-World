@@ -59,7 +59,14 @@ function grabCalories(text: string): number | undefined {
 function grabServing(text: string): string | undefined {
   const m = text.match(/serving size[:\s]*([^\n]{1,40})/i);
   if (!m) return undefined;
-  return m[1].replace(/\s+/g, ' ').trim() || undefined;
+  return (
+    m[1]
+      .replace(/\s+/g, ' ')
+      // OCR often reads "2/3 cup" as "213 cup" and "(55g)" as "(559)".
+      .replace(/\b([1-9])[1lI|]([2-9]) (?=cups?|tbsp|tsp|oz|pieces?)/i, '$1/$2 ')
+      .replace(/\((\d+)\s?[9q]\)/, '($1g)')
+      .trim() || undefined
+  );
 }
 
 export function parseNutritionLabel(raw: string): ParsedLabel {

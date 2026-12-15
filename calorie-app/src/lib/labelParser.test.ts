@@ -71,3 +71,9 @@ test('returns empty result for unrelated text', () => {
   const r = parseNutritionLabel('hello world');
   assert.deepEqual(r.found, []);
 });
+
+test('repairs common OCR errors in the serving size', () => {
+  const r = parseNutritionLabel('Serving size 213 cup (559)\nCalories 230');
+  assert.equal(r.servingLabel, '2/3 cup (55g)');
+  assert.equal(parseNutritionLabel('Serving Size 1 bar (40 g)').servingLabel, '1 bar (40g)');
+});

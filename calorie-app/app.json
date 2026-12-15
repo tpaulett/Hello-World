@@ -26,7 +26,13 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single",
+      "name": "Calorie Tracker",
+      "shortName": "Calories",
+      "themeColor": "#1F8A5B",
+      "backgroundColor": "#F4F6F5"
     },
     "plugins": [
       "expo-router",

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { notify } from '../lib/dialog';
 import { colors, ui } from '../components/theme';
 import { useStore } from '../lib/store';
 import { MEAL_LABELS, MEALS, type Meal, type Nutrients } from '../lib/types';
@@ -47,10 +48,10 @@ export default function ConfirmScreen() {
   };
 
   const save = () => {
-    if (!name.trim()) return Alert.alert('Name required', 'Give this food a name.');
-    if (!Number.isFinite(count) || count <= 0) return Alert.alert('Check servings', 'Servings must be more than 0.');
+    if (!name.trim()) return notify('Name required', 'Give this food a name.');
+    if (!Number.isFinite(count) || count <= 0) return notify('Check servings', 'Servings must be more than 0.');
     const calories = val('calories');
-    if (calories == null) return Alert.alert('Calories required', 'Enter the calories per serving.');
+    if (calories == null) return notify('Calories required', 'Enter the calories per serving.');
     const nutrients: Nutrients = {
       calories,
       protein: val('protein') ?? 0,

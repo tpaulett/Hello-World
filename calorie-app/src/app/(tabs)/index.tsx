@@ -1,14 +1,18 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ask, askNumber } from '../../lib/dialog';
 import { colors, ui } from '../../components/theme';
 import { caloriesBurned, type Burned } from '../../lib/health';
 import { useStore } from '../../lib/store';
 import { MEAL_LABELS, MEALS, type Meal } from '../../lib/types';
 import { dateKey, formatDate, round, scale, shiftDate } from '../../lib/util';
 
+// iPhone Safari turns a long press into text selection, so the web uses a tap.
+const tapToRemove = Platform.OS === 'web';
+
 export default function DiaryScreen() {
-  const { entries, goals, removeEntry, healthSync } = useStore();
+  const { entries, goals, removeEntry, healthSync, exercise: exerciseLog, setExercise } = useStore();
   const [date, setDate] = useState(dateKey());
   const [burned, setBurned] = useState<Burned | null>(null);
 
@@ -46,16 +50,25 @@ export default function DiaryScreen() {
       ),
     [day],
   );
-  const exercise = burned?.active ?? 0;
+  const manualExercise = exerciseLog[date] ?? 0;
+  const fromHealth = healthSync && burned != null;
+  const exercise = fromHealth ? burned.active : manualExercise;
   const remaining = goals.calories - totals.calories + exercise;
 
   const addFood = (meal: Meal) => router.push({ pathname: '/add', params: { meal, date } });
 
-  const confirmDelete = (id: string, name: string) =>
-    Alert.alert('Remove entry?', name, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => removeEntry(id) },
-    ]);
+  const confirmDelete = async (id: string, name: string) => {
+    if (await ask('Remove entry?', name, 'Remove', 'Cancel', true)) removeEntry(id);
+  };
+
+  const editExercise = async () => {
+    const kcal = await askNumber(
+      'Exercise calories',
+      'Active calories burned. On iPhone, check the Move ring in the Fitness app.',
+      manualExercise || undefined,
+    );
+    if (kcal != null) setExercise(date, Math.round(kcal));
+  };
 
   return (
     <ScrollView style={ui.screen} contentContainerStyle={{ paddingBottom: 32 }}>
@@ -77,12 +90,10 @@ export default function DiaryScreen() {
           <Stat value={goals.calories} label="Goal" />
           <Text style={styles.op}>−</Text>
           <Stat value={totals.calories} label="Food" />
-          {healthSync && (
-            <>
-              <Text style={styles.op}>+</Text>
-              <Stat value={exercise} label="Exercise" />
-            </>
-          )}
+          <Text style={styles.op}>+</Text>
+          <Pressable onPress={fromHealth ? undefined : editExercise} hitSlop={8}>
+            <Stat value={exercise} label={fromHealth ? 'Exercise' : 'Exercise ✎'} />
+          </Pressable>
           <Text style={styles.op}>=</Text>
           <Stat value={remaining} label="Remaining" color={remaining < 0 ? colors.danger : colors.primary} big />
         </View>
@@ -109,7 +120,12 @@ export default function DiaryScreen() {
               <Text style={ui.muted}>{round(kcal)} kcal</Text>
             </View>
             {items.map((e) => (
-              <Pressable key={e.id} onLongPress={() => confirmDelete(e.id, e.food.name)} style={styles.entry}>
+              <Pressable
+                key={e.id}
+                onPress={tapToRemove ? () => confirmDelete(e.id, e.food.name) : undefined}
+                onLongPress={() => confirmDelete(e.id, e.food.name)}
+                style={styles.entry}
+              >
                 <View style={{ flex: 1 }}>
                   <Text style={styles.entryName} numberOfLines={1}>
                     {e.food.name}
@@ -127,7 +143,7 @@ export default function DiaryScreen() {
           </View>
         );
       })}
-      {day.length > 0 && <Text style={[ui.muted, { textAlign: 'center', marginTop: 16 }]}>Long-press an entry to remove it</Text>}
+      {day.length > 0 && <Text style={[ui.muted, { textAlign: 'center', marginTop: 16 }]}>{tapToRemove ? 'Tap' : 'Long-press'} an entry to remove it</Text>}
     </ScrollView>
   );
 }

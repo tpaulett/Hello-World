@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { ask, notify } from '../../lib/dialog';
 import { colors, ui } from '../../components/theme';
 import * as health from '../../lib/health';
 import { useStore } from '../../lib/store';
@@ -14,7 +15,7 @@ const FIELDS: { key: keyof Goals; label: string; unit: string }[] = [
 ];
 
 export default function GoalsScreen() {
-  const { goals, setGoals, healthSync, setHealthSync } = useStore();
+  const { goals, setGoals, healthSync, setHealthSync, exportData, importData, entries } = useStore();
   const [form, setForm] = useState<Record<keyof Goals, string>>(toForm(goals));
   useEffect(() => setForm(toForm(goals)), [goals]);
 
@@ -22,23 +23,23 @@ export default function GoalsScreen() {
     const next = {} as Goals;
     for (const f of FIELDS) {
       const v = Number(form[f.key]);
-      if (!Number.isFinite(v) || v <= 0) return Alert.alert('Check your goals', `${f.label} must be a positive number.`);
+      if (!Number.isFinite(v) || v <= 0) return notify('Check your goals', `${f.label} must be a positive number.`);
       next[f.key] = Math.round(v);
     }
     setGoals(next);
-    Alert.alert('Saved', 'Your daily goals were updated.');
+    notify('Saved', 'Your daily goals were updated.');
   };
 
   const toggleHealth = async (on: boolean) => {
     if (!on) return setHealthSync(false);
     if (!health.available()) {
-      return Alert.alert('Apple Health unavailable', 'Apple Health works in the installed iPhone app, not in Expo Go or on Android.');
+      return notify('Apple Health unavailable', 'Apple Health works in the installed iPhone app, not in Expo Go or on Android.');
     }
     try {
       await health.connect();
       setHealthSync(true);
     } catch (e) {
-      Alert.alert('Could not connect', String((e as Error).message));
+      notify('Could not connect', String((e as Error).message));
     }
   };
 
@@ -90,9 +91,66 @@ export default function GoalsScreen() {
             <Text style={ui.buttonText}>Save goals</Text>
           </Pressable>
         </View>
+
+        {Platform.OS === 'web' && (
+          <View style={ui.card}>
+            <Text style={ui.h2}>Backup</Text>
+            <Text style={[ui.muted, { marginTop: 6 }]}>
+              Your diary is stored only in this browser ({entries.length} entries). Save a backup now and then, e.g. to Files or
+              iCloud Drive, in case browser data gets cleared.
+            </Text>
+            <View style={[ui.row, { gap: 10, marginTop: 12 }]}>
+              <Pressable style={[ui.button, { flex: 1 }]} onPress={() => downloadBackup(exportData())}>
+                <Text style={ui.buttonText}>Save backup</Text>
+              </Pressable>
+              <Pressable
+                style={[ui.button, { flex: 1, backgroundColor: colors.primarySoft }]}
+                onPress={async () => {
+                  const text = await pickFile();
+                  if (text == null) return;
+                  if (!(await ask('Restore backup?', 'This replaces everything currently in the app.', 'Restore'))) return;
+                  try {
+                    importData(text);
+                    notify('Restored', 'Your backup was loaded.');
+                  } catch (e) {
+                    notify('Restore failed', String((e as Error).message));
+                  }
+                }}
+              >
+                <Text style={[ui.buttonText, { color: colors.primary }]}>Restore</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
+}
+
+function downloadBackup(json: string) {
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `calorie-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function pickFile(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) return resolve(null);
+      file.text().then(resolve, () => resolve(null));
+    };
+    input.click();
+  });
 }
 
 function toForm(g: Goals): Record<keyof Goals, string> {

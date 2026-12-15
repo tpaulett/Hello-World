@@ -1,7 +1,8 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ask, notify } from '../lib/dialog';
 import { colors, ui } from '../components/theme';
 import { lookupBarcode } from '../lib/foodApi';
 import { useStore } from '../lib/store';
@@ -43,12 +44,12 @@ export default function BarcodeScreen() {
         router.replace('/confirm');
         return;
       }
-      Alert.alert('Not found', `No product for barcode ${data}. Scan the nutrition label instead?`, [
-        { text: 'Scan again', onPress: () => (handled.current = false) },
-        { text: 'Scan label', onPress: () => router.replace({ pathname: '/label', params: { meal, date, barcode: data } }) },
-      ]);
+      const scanLabel = await ask('Not found', `No product for barcode ${data}. Scan the nutrition label instead?`, 'Scan label', 'Scan again');
+      if (scanLabel) router.replace({ pathname: '/label', params: { meal, date, barcode: data } });
+      else handled.current = false;
     } catch (e) {
-      Alert.alert('Lookup failed', String((e as Error).message), [{ text: 'OK', onPress: () => (handled.current = false) }]);
+      notify('Lookup failed', String((e as Error).message));
+      handled.current = false;
     } finally {
       setBusy(false);
     }

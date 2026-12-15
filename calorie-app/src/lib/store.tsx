@@ -16,6 +16,8 @@ type Persisted = {
   healthSync: boolean;
   /** Last TDEE calculator inputs. */
   profile?: Profile;
+  /** Manually entered exercise calories by date (used when Apple Health is off). */
+  exercise: Record<string, number>;
 };
 
 type Store = Persisted & {
@@ -25,6 +27,11 @@ type Store = Persisted & {
   setGoals: (g: Goals) => void;
   setHealthSync: (on: boolean) => void;
   setProfile: (p: Profile) => void;
+  setExercise: (date: string, kcal: number) => void;
+  /** JSON snapshot of everything, for backups. */
+  exportData: () => string;
+  /** Replaces all data with a backup. Throws on invalid input. */
+  importData: (json: string) => void;
   /** The food currently being reviewed on the confirm screen. */
   draft: Draft | null;
   setDraft: (d: Draft | null) => void;
@@ -33,7 +40,7 @@ type Store = Persisted & {
 const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<Persisted>({ entries: [], goals: DEFAULT_GOALS, recents: [], healthSync: false });
+  const [data, setData] = useState<Persisted>({ entries: [], goals: DEFAULT_GOALS, recents: [], healthSync: false, exercise: {} });
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
 
@@ -41,14 +48,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (raw) {
-          const saved = JSON.parse(raw) as Partial<Persisted>;
-          setData({
-            entries: saved.entries ?? [],
-            goals: { ...DEFAULT_GOALS, ...saved.goals },
-            recents: saved.recents ?? [],
-            healthSync: saved.healthSync ?? false,
-            profile: saved.profile,
-          });
+          setData(hydrate(JSON.parse(raw)));
         }
       })
       .catch((e) => console.warn('Failed to load diary', e))
@@ -74,12 +74,46 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setGoals = useCallback((goals: Goals) => setData((d) => ({ ...d, goals })), []);
   const setHealthSync = useCallback((healthSync: boolean) => setData((d) => ({ ...d, healthSync })), []);
   const setProfile = useCallback((profile: Profile) => setData((d) => ({ ...d, profile })), []);
+  const setExercise = useCallback(
+    (date: string, kcal: number) => setData((d) => ({ ...d, exercise: { ...d.exercise, [date]: kcal } })),
+    [],
+  );
+  const exportData = useCallback(() => JSON.stringify({ app: 'calorie-tracker', version: 1, ...data }), [data]);
+  const importData = useCallback((json: string) => {
+    const parsed = JSON.parse(json);
+    if (!parsed || !Array.isArray(parsed.entries)) throw new Error('This file is not a Calorie Tracker backup.');
+    setData(hydrate(parsed));
+  }, []);
 
   const value = useMemo(
-    () => ({ ...data, ready, addEntry, removeEntry, setGoals, setHealthSync, setProfile, draft, setDraft }),
-    [data, ready, addEntry, removeEntry, setGoals, setHealthSync, setProfile, draft],
+    () => ({
+      ...data,
+      ready,
+      addEntry,
+      removeEntry,
+      setGoals,
+      setHealthSync,
+      setProfile,
+      setExercise,
+      exportData,
+      importData,
+      draft,
+      setDraft,
+    }),
+    [data, ready, addEntry, removeEntry, setGoals, setHealthSync, setProfile, setExercise, exportData, importData, draft],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+function hydrate(saved: Partial<Persisted>): Persisted {
+  return {
+    entries: saved.entries ?? [],
+    goals: { ...DEFAULT_GOALS, ...saved.goals },
+    recents: saved.recents ?? [],
+    healthSync: saved.healthSync ?? false,
+    profile: saved.profile,
+    exercise: saved.exercise ?? {},
+  };
 }
 
 export function useStore(): Store {
