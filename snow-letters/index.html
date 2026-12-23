@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Letters from the sky</title>
+<meta name="claude:search" content="An interactive snowflake generator that hides a written message in the crystal. A person types a line, watches a simulated snow crystal grow, melts or breaks parts of it, and has the page read the words back from the picture alone. Night-blue page with one large white snowflake and red accents. Also called snowflake steganography, a secret message snowflake, or a Christmas card maker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--sky:#071430;--dusk:#12275a;--ice:#eef7ff;--mist:#a9c1e6;--red:#ff5147}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sky);color:var(--ice);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,output{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+h1{text-wrap:balance;font-size:clamp(34px,4.6vw,52px)}h2{font-size:clamp(26px,3vw,36px)}
+p{margin:0;max-width:62ch}a{color:inherit}
+main{max-width:1180px;box-sizing:content-box;margin:auto;padding:clamp(20px,3vw,40px) max(16px,3vw);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:center}
+.say{display:grid;gap:18px}
+#stage{position:relative;aspect-ratio:1;width:100%;max-width:min(100%,86vh);justify-self:center;touch-action:pan-y;cursor:crosshair}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+#stage.over{outline:3px dashed var(--red);outline-offset:-6px;border-radius:50%}
+#over{pointer-events:none}#pic{transition:opacity .5s}.reading #pic{opacity:.28}
+label{font-weight:600}
+textarea{width:100%;font:22px/1.35 "Young Serif",Georgia,serif;color:var(--sky);background:var(--ice);border:0;border-radius:6px;padding:14px 16px;resize:none;display:block;margin-top:8px}
+button{font:600 16px/1 "Instrument Sans",system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:1.5px solid #5f7fb8;background:none;color:var(--ice);cursor:pointer}
+button:hover{background:var(--dusk)}button.main{background:var(--red);border-color:var(--red);color:#1d0503}button.main:hover{background:#ff7168}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.room{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mist);margin-top:8px}
+.bar{height:4px;background:var(--dusk);margin-top:6px;border-radius:2px}.bar i{display:block;height:100%;background:var(--ice);border-radius:2px}.full i{background:var(--red)}
+output{display:block;font-size:clamp(24px,2.6vw,32px);min-height:2.3em;overflow-wrap:anywhere;line-height:1.2}
+output.yes{color:var(--red)}
+#note{color:var(--mist);font-size:15px;min-height:3.1em}
+.band{background:var(--dusk);padding:clamp(28px,4vw,60px) max(16px,3vw)}.band.b{background:var(--ice);color:var(--sky)}
+.in{max-width:1180px;margin:auto;display:grid;gap:24px}
+#strip{padding-bottom:0;margin-bottom:10px;display:flex;align-items:end;height:84px;gap:2px}#strip i{flex:1;background:var(--ice);height:calc(16% + 28%*var(--s));background:#6f8cc4}#strip i.read{background:var(--red)}#strip i.head{box-shadow:0 6px 0 var(--dusk),0 9px 0 var(--ice)}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.four canvas{width:100%;display:block}.four b{display:block;margin-top:6px}.four span{color:var(--mist);font-size:15px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 56px}
+@media(max-width:760px){main,.two{grid-template-columns:minmax(0,1fr)}.four{grid-template-columns:repeat(2,minmax(0,1fr))}#stage{order:-1;max-width:min(100%,60vh)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main>
+ <div class="say">
+  <h1>Letters from the sky</h1>
+  <p>Write a line. A snow crystal grows with your words as its weather. Then break it, and read it back from what is left.</p>
+  <div><label for="msg">Your message</label>
+   <textarea id="msg" rows="2" maxlength="120" spellcheck="false">the cat knocked over the tree again</textarea>
+   <div class="bar" id="bar"><i></i></div>
+   <div class="room"><span id="room"></span><span>small letters, digits, . , ! ? ' - &amp; :</span></div></div>
+  <div class="row"><button id="grow" class="main">Let it snow</button><button id="again">Another flake, same words</button></div>
+  <div class="row"><button id="snap">Snap off three arms</button><button id="grit">Blizzard</button><button id="mend">Mend</button></div>
+  <div class="row"><button id="read" class="main">Read the crystal</button><button id="save" hidden>Save picture</button><button id="open">Open a picture</button><input id="file" type="file" accept="image/*" hidden></div>
+  <div><output id="out" aria-live="polite"></output><p id="note"></p></div>
+ </div>
+ <div id="stage"><canvas id="pic" width="1600" height="1600" role="img" aria-label="Snow crystal grown from the message. Drag across it to melt parts away."></canvas><canvas id="over" width="800" height="800"></canvas></div>
+</main>
+<section class="band"><div class="in">
+ <h2>The forecast is the message</h2>
+ <p>Your words become a run of four kinds of weather. The weather turns every time the arms grow four cells longer, so the flake carries its own clock. Underlined bars are the opening: which flake this is, and a checksum that tells a true reading from a guess.</p>
+ <div id="strip" role="img" aria-label="Sequence of weather for this crystal"></div>
+ <div class="four" id="four"></div>
+</div></section>
+<section class="band b"><div class="in">
+ <h2>Reading means growing it again</h2>
+ <div class="two">
+  <p>There is no hidden data in the file. The reader gets pixels and the laws of growth. From a single frozen cell it tries all four weathers for the next ring, keeps the one whose ice best matches the picture, and carries on outward. The red crystal you see is that attempt.</p>
+  <p>All twelve half-arms lived through the same weather, so each one holds the whole letter. That is why a single surviving arm is usually enough. Melt the centre, though, and the reader has nowhere to begin.</p>
+  <p>Growth follows the lattice model of Janko Gravner and David Griffeath (2008): vapour diffuses, freezes at the edge, and partly melts back. Real crystals record their fall in the same way, though nobody can steer the cloud.</p>
+  <p>The physicist Ukichiro Nakaya, who grew the first snow crystals in a laboratory, called them letters sent from heaven. This is a curiosity and not a cipher: anyone with this page can read your flake.</p>
+ </div>
+</div></section>
+<script src="crystal.js"></script><script src="codec.js"></script><script src="letter.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), pic = $('pic'), over = $('over');
+const pc = pic.getContext('2d', { willReadFrequently: true }), oc = over.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let salt = 0, job = 0, whole = null, name = '', downloads = null;
+
+const pause = () => new Promise(r => setTimeout(r, 0));
+// Which lattice site lies under each pixel, worked out once per scale.
+let siteMap = { key: '' };
+function sites(size, tip) {
+  const key = size + ':' + tip;
+  if (siteMap.key === key) return siteMap.at;
+  const L = lattice(LATTICE), at = new Int32Array(size * size), px = REACH * size / 2 / tip, mid = (size - 1) / 2, H = Math.sqrt(3) / 2;
+  for (let y = 0, o = 0; y < size; y++) for (let x = 0; x < size; x++, o++) {
+    const fr = (y - mid) / px / H, fq = (x - mid) / px - fr / 2, t = -fq - fr;
+    let q = Math.round(fq), r = Math.round(fr); const s = Math.round(t);
+    const dq = Math.abs(q - fq), dr = Math.abs(r - fr), ds = Math.abs(s - t);
+    if (dq > dr && dq > ds) q = -r - s; else if (dr > ds) r = -q - s;
+    at[o] = L.id(q, r);
+  }
+  siteMap = { key, at }; return at;
+}
+function glaze(x, tip, red) {                       // quick view while growing
+  const at = sites(800, tip), im = oc.createImageData(800, 800), d = im.data;
+  for (let i = 0, o = 0; i < at.length; i++, o += 4) if (x.a[at[i]]) {
+    const v = bright(x.c[at[i]]);
+    if (red) { d[o] = 255; d[o+1] = 40 + 190 * v * v; d[o+2] = 40 + 170 * v * v; d[o+3] = 90 + 165 * v; }
+    else { d[o] = 7 + 248 * v * v; d[o+1] = green(v); d[o+2] = 48 + 207 * Math.min(1, v * 1.25); d[o+3] = 255; }
+  }
+  oc.putImageData(im, 0, 0);
+}
+function sky() { pc.fillStyle = `rgb(${SKY})`; pc.fillRect(0, 0, pic.width, pic.height); }
+function strip(sym, head) { $('strip').innerHTML = sym.map((s, i) => `<i style="--s:${s}" class="${head && i < HEAD ? 'head' : ''}"></i>`).join(''); }
+function busy(on) { for (const id of ['read', 'save', 'snap', 'grit', 'mend']) $(id).disabled = on; }
+function say(text, note, ok) { $('out').textContent = text; $('out').className = ok ? 'yes' : ''; $('note').textContent = note; }
+
+function measure() {
+  const text = clean($('msg').value), e = encode(text, salt), used = HEAD + (text ? compress(text).length : 0);
+  const part = Math.min(1, used / MAX_SYMBOLS);
+  $('bar').firstChild.style.width = part * 100 + '%'; $('bar').className = e.fits ? 'bar' : 'bar full';
+  $('room').textContent = e.fits ? `${Math.round(part * 100)}% of the crystal used` : 'Too long for one crystal. Trim a few words.';
+  $('grow').disabled = $('again').disabled = !e.fits || !text;
+  return { text, e };
+}
+
+async function grow() {
+  const { text, e } = measure(); if (!e.fits || !text) return;
+  const me = ++job, tip = e.symbols.length * RING;
+  busy(true); $('stage').classList.remove('reading');
+  pic.width = pic.height = 1600; sky(); oc.clearRect(0, 0, 800, 800); strip(e.symbols, true);
+  say('', 'Growing.');
+  const x = seedCrystal(); let t = performance.now();
+  for (const s of e.symbols) {
+    growRing(x, s);
+    if (performance.now() - t > 30) { if (!calm) glaze(x, tip); await pause(); if (me !== job) return; t = performance.now(); }
+  }
+  const im = pc.createImageData(1600, 1600); paint(x, tip, 1600, im.data); pc.putImageData(im, 0, 0);
+  oc.clearRect(0, 0, 800, 800); whole = im; name = 'snow-letter'; busy(false);
+  say('', 'Drag across the crystal to melt it, or break it with the buttons. Then read it.');
+}
+
+async function readIt() {
+  const me = ++job; busy(true); $('stage').classList.add('reading'); oc.clearRect(0, 0, 800, 800);
+  const bars = $('strip').children, img = pc.getImageData(0, 0, pic.width, pic.height);   // pixels are all it gets
+  for (const b of bars) b.className = b.className.replace(' read', '').replace('read', '');
+  say('', 'Finding the scale of the crystal.');
+  const it = read(img); let r, t = performance.now(), last = null, shown = 0;
+  while (!(r = it.next()).done) {
+    if (r.value.stage === 'ring') last = r.value;
+    if (performance.now() - t < 24) continue;
+    if (last && last.rings !== shown) {
+      shown = last.rings; if (!calm) glaze(last.crystal, last.n * RING, true);
+      say(last.text, `Ring ${last.rings} of ${last.n}.`);
+      if (bars.length === last.n) for (let i = 0; i < bars.length; i++) bars[i].classList.toggle('read', i < last.rings);
+    }
+    await pause(); if (me !== job) return; t = performance.now();
+  }
+  const v = r.value; busy(false);
+  if (v.ok) {
+    glaze(v.crystal, v.n * RING, true); strip(v.symbols, true);
+    for (const b of $('strip').children) b.classList.add('read');
+    say(v.text, 'Checksum matches. The red crystal was regrown from the picture alone.', true);
+  } else { $('stage').classList.remove('reading'); oc.clearRect(0, 0, 800, 800);
+    say('Unreadable', 'No weather explains this picture well enough. Too much is missing near the centre, or it is not one of these crystals.'); }
+}
+
+function touched() { ++job; busy(false); $('stage').classList.remove('reading'); oc.clearRect(0, 0, 800, 800); say('', 'Damaged. See whether it can still be read.'); }
+function snap() {
+  touched(); const n = pic.width, c = n / 2, a = Math.floor(Math.random() * 6) * Math.PI / 3 - Math.PI / 6;
+  pc.fillStyle = `rgb(${SKY})`; pc.beginPath(); pc.arc(c, c, n, a, a + Math.PI); pc.arc(c, c, n * .045, a + Math.PI, a, true); pc.fill();
+}
+function grit() {
+  touched(); const im = pc.getImageData(0, 0, pic.width, pic.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const g = 45 * (Math.random() + Math.random() + Math.random() + Math.random() - 2) / .577; d[i] += g; d[i+1] += g; d[i+2] += g; }
+  pc.putImageData(im, 0, 0);
+}
+let from = null;
+const spot = ev => { const b = pic.getBoundingClientRect(), k = pic.width / b.width; return [(ev.clientX - b.left) * k, (ev.clientY - b.top) * k]; };
+function melt(ev) {
+  const p = spot(ev); pc.strokeStyle = `rgb(${SKY})`; pc.lineWidth = pic.width * .06; pc.lineCap = 'round';
+  pc.beginPath(); pc.moveTo(...from); pc.lineTo(p[0] + .1, p[1]); pc.stroke(); from = p;
+}
+$('stage').onpointerdown = ev => { if (!whole || $('mend').disabled) return; touched(); from = spot(ev); $('stage').setPointerCapture(ev.pointerId); melt(ev); };
+$('stage').onpointermove = ev => { if (from) melt(ev); };
+$('stage').onpointerup = $('stage').onpointercancel = () => { from = null; };
+
+async function openPicture(file) {
+  if (!file) return;
+  let b; try { b = await createImageBitmap(file); } catch { say('', 'That file could not be opened as a picture.'); return; }
+  ++job; const n = Math.max(b.width, b.height), k = Math.min(1, 1600 / n), s = Math.max(1, Math.round(n * k));
+  pic.width = pic.height = s; sky(); pc.drawImage(b, (s - b.width * k) / 2, (s - b.height * k) / 2, b.width * k, b.height * k);
+  whole = pc.getImageData(0, 0, s, s); oc.clearRect(0, 0, 800, 800); strip([]); busy(false); readIt();
+}
+$('open').onclick = () => $('file').click();
+$('file').onchange = ev => { openPicture(ev.target.files[0]); ev.target.value = ''; };
+addEventListener('dragover', ev => { ev.preventDefault(); $('stage').classList.add('over'); });
+addEventListener('dragleave', () => $('stage').classList.remove('over'));
+addEventListener('drop', ev => { ev.preventDefault(); $('stage').classList.remove('over'); openPicture(ev.dataTransfer.files[0]); });
+addEventListener('paste', ev => { const f = [...ev.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) { ev.preventDefault(); openPicture(f); } });
+
+$('save').onclick = () => pic.toBlob(async data => {
+  try { await downloads.save({ filename: name + '.png', data }); } catch { say('', 'The picture was not saved.'); }
+});
+window.claude?.use?.('downloads').then(d => { if (d) { downloads = d; $('save').hidden = false; } }).catch(() => {});
+
+$('msg').oninput = () => { measure(); window.claude?.hot?.snapshot?.(() => ({ text: $('msg').value, salt })); };
+$('msg').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); grow(); } };
+$('grow').onclick = grow;
+$('again').onclick = () => { salt = (salt + 1) % 16; grow(); };
+$('snap').onclick = snap; $('grit').onclick = grit; $('read').onclick = readIt;
+$('mend').onclick = () => { touched(); pc.putImageData(whole, 0, 0); say('', 'Whole again.'); };
+
+const LOOK = ['Quick to freeze: thin ferns', 'Steady: broad branches', 'Slow: flat sectors', 'Slower still: solid plates'];
+async function samples() {
+  $('four').innerHTML = WEATHER.map((w, i) => `<div><canvas width="360" height="360"></canvas><b>${w.name[0].toUpperCase() + w.name.slice(1)}</b><span>${LOOK[i]}</span></div>`).join('');
+  const cs = $('four').querySelectorAll('canvas');
+  for (let i = 0; i < 4; i++) {
+    const x = seedCrystal(); for (let k = 0; k < 20; k++) growRing(x, i);
+    const g = cs[i].getContext('2d'), im = g.createImageData(360, 360); paint(x, 80, 360, im.data);
+    for (let o = 0; o < im.data.length; o += 4) if (im.data[o] === SKY[0]) im.data[o + 3] = 0;
+    g.putImageData(im, 0, 0); await pause();
+  }
+}
+async function start(d) { if (d?.text) { $('msg').value = d.text; salt = d.salt | 0; } await grow(); samples(); }
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+}
+</script></body></html>
