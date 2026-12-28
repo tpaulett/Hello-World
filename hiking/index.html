@@ -2646,7 +2646,8 @@ function bkMerge(local, inc, alloc) {
     let changed = false;
     if (t.completed && !m.completed) { m.completed = 1; changed = true; }
     if (t.has_lake && !m.has_lake) { m.has_lake = 1; changed = true; }
-    if (t.notes && !(m.notes || '').includes(t.notes)) { m.notes = m.notes ? `${m.notes}\n${t.notes}` : t.notes; changed = true; }
+    const a = m.notes || '', b = t.notes || '';
+    if (b && b !== a && !a.includes(b)) { m.notes = !a || b.includes(a) ? b : `${a}\n${b}`; changed = true; }
     Object.keys(t).forEach(k => { if (!['id', 'created_at', 'notes'].includes(k) && (m[k] == null || m[k] === '') && t[k] != null && t[k] !== '') { m[k] = t[k]; changed = true; } });
     if (changed) updated++;
     idMap.set(t.id, m.id);
