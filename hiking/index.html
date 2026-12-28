@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2d6a4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>Colorado Hiking Trails</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -682,13 +688,20 @@
   .log-extra-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
   .log-extra-grid label { font-size: .72rem; }
 
+  .sync-pill.offline { background: rgba(231,111,81,.35); border-color: rgba(252,165,165,.6); }
+  #installPwaBtn { display: none; background: rgba(255,255,255,.24); }
+
   @media (max-width: 768px) {
-    header, .stats-bar, .toolbar, .tab-bar { padding-left: 16px; padding-right: 16px; }
+    header { flex-wrap: wrap; padding: 14px 16px; gap: 10px; }
+    .header-right { margin-left: 0; width: 100%; }
+    .stats-bar, .toolbar, .tab-bar { padding-left: 16px; padding-right: 16px; }
     .table-wrap { margin: 12px 16px; }
     .form-grid, .journal-cols, .log-extra-grid { grid-template-columns: 1fr; }
-    .stats-bar { gap: 16px; }
-    #trailMap { height: calc(100vh - 180px); min-height: 320px; }
-    .tab { padding: 12px 14px; font-size: .82rem; }
+    .stats-bar { gap: 14px; padding-top: 10px; padding-bottom: 10px; }
+    #trailMap { height: calc(100vh - 210px); min-height: 320px; }
+    .map-search-bar { top: 8px; }
+    .map-search-bar input { min-width: 120px; }
+    .tab { padding: 12px 12px; font-size: .82rem; }
     #journalView { padding: 16px; }
   }
 </style>
@@ -703,6 +716,8 @@
   </div>
   <div class="header-right">
     <span class="sync-pill" id="syncPill" title="Storage mode">💾 Local Mode</span>
+    <span class="sync-pill offline" id="offlinePill" style="display:none" title="No network connection — cached data active">📡 Offline</span>
+    <button class="btn-ghost-light" id="installPwaBtn" onclick="installPwa()" title="Install as mobile/desktop app">📲 Install</button>
     <button class="btn-ghost-light" onclick="exportData('json')" title="Download JSON backup">⬇ Backup</button>
     <button class="btn-ghost-light" onclick="exportData('csv')" title="Download CSV spreadsheet">📄 CSV</button>
     <button class="btn-ghost-light" onclick="document.getElementById('importFile').click()" title="Restore from JSON backup">⬆ Restore</button>
@@ -1428,7 +1443,16 @@ function interpretConditions(data) {
   return { key, label, emoji, stats, forecast, bestDay };
 }
 
+const LS_WEATHER = 'hiking_weather_cache';
+function restoreWeatherCache() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_WEATHER) || '{}');
+    if (saved && typeof saved === 'object') Object.assign(conditionsCache, saved);
+  } catch {}
+}
+
 async function loadAllConditions() {
+  restoreWeatherCache();
   const withCoords = allTrails.filter(t => t.lat && t.lng);
   const CHUNK = 25;
   for (let i = 0; i < withCoords.length; i += CHUNK) {
@@ -1447,8 +1471,9 @@ async function loadAllConditions() {
         const el = document.getElementById(`cond-${key}`);
         if (el) el.outerHTML = condBadgeHtml(key, conditionsCache[key]);
       });
-    } catch (e) { /* network error */ }
+    } catch (e) { /* network error — keep cached conditions */ }
   }
+  try { localStorage.setItem(LS_WEATHER, JSON.stringify(conditionsCache)); } catch {}
   applyMapFilter();
 }
 
@@ -2226,8 +2251,37 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeModal(); closeConfirm(); closeLogModal(); closeCondDetail(); }
 });
 
+// ── PWA & Offline Status ──────────────────────────────────────────────────────
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById('installPwaBtn');
+  if (btn) btn.style.display = 'inline-block';
+});
+async function installPwa() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  const btn = document.getElementById('installPwaBtn');
+  if (btn) btn.style.display = 'none';
+}
+function updateOnlineStatus() {
+  const pill = document.getElementById('offlinePill');
+  if (pill) pill.style.display = navigator.onLine ? 'none' : 'inline-flex';
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
 // ── Boot ──────────────────────────────────────────────────────────────────────
 (async function boot() {
+  updateOnlineStatus();
   initMap();
   await detectStorageMode();
   if (storageMode === 'local') syncCanonicalTrailsLocal();

@@ -1,0 +1,19 @@
+{
+  "name": "Colorado Hiking Trails",
+  "short_name": "CO Trails",
+  "description": "Track, plan, and explore Colorado alpine lake & mountain hikes offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#2d6a4f",
+  "background_color": "#f1f5f9",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
