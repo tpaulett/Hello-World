@@ -5,8 +5,9 @@ const path = require('path');
 const app = express();
 const db = new Database('hiking.db');
 
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'hiking', 'index.html')));
 
 // Schema
 db.exec(`
@@ -26,6 +27,10 @@ db.exec(`
     completed INTEGER DEFAULT 0,
     notes TEXT,
     canonical_id TEXT,
+    road_access TEXT,
+    permit_info TEXT,
+    dog_friendly INTEGER DEFAULT 1,
+    gpx_data TEXT,
     created_at TEXT DEFAULT (datetime('now')),
     updated_at TEXT DEFAULT (datetime('now'))
   );
@@ -34,13 +39,28 @@ db.exec(`
     trail_id INTEGER NOT NULL REFERENCES trails(id) ON DELETE CASCADE,
     hiked_date TEXT NOT NULL,
     note TEXT,
+    duration_mins INTEGER,
+    rating INTEGER,
+    observed_condition TEXT,
     created_at TEXT DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS idx_hike_logs_trail ON hike_logs(trail_id);
 `);
 
-// Migration: add canonical_id to databases created before this column existed
-try { db.exec('ALTER TABLE trails ADD COLUMN canonical_id TEXT'); } catch(e) {}
+// Migrations for existing databases
+const migrations = [
+  'ALTER TABLE trails ADD COLUMN canonical_id TEXT',
+  'ALTER TABLE trails ADD COLUMN road_access TEXT',
+  'ALTER TABLE trails ADD COLUMN permit_info TEXT',
+  'ALTER TABLE trails ADD COLUMN dog_friendly INTEGER DEFAULT 1',
+  'ALTER TABLE trails ADD COLUMN gpx_data TEXT',
+  'ALTER TABLE hike_logs ADD COLUMN duration_mins INTEGER',
+  'ALTER TABLE hike_logs ADD COLUMN rating INTEGER',
+  'ALTER TABLE hike_logs ADD COLUMN observed_condition TEXT',
+];
+for (const sql of migrations) {
+  try { db.exec(sql); } catch (e) {}
+}
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_trails_canonical ON trails(canonical_id) WHERE canonical_id IS NOT NULL');
 
 // Canonical trail list — the source of truth.
@@ -123,12 +143,17 @@ console.log(`Canonical sync complete — ${synced} of ${CANONICAL_TRAILS.length}
 
 // --- API Routes ---
 
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, mode: 'sqlite' });
+});
+
 app.get('/api/trails', (req, res) => {
   const { search, difficulty, has_lake, completed } = req.query;
   let sql = `
     SELECT t.*,
       COUNT(l.id) as log_count,
-      MAX(l.hiked_date) as last_hiked
+      MAX(l.hiked_date) as last_hiked,
+      ROUND(AVG(l.rating), 1) as avg_rating
     FROM trails t
     LEFT JOIN hike_logs l ON l.trail_id = t.id
     WHERE 1=1`;
@@ -155,14 +180,19 @@ app.get('/api/trails/:id', (req, res) => {
 
 app.post('/api/trails', (req, res) => {
   const { trail_name, nearest_town, driving_dist, has_lake, water_feature_details,
-          difficulty, length, elevation_gain, lat, lng, alltrails_link, notes } = req.body;
+          difficulty, length, elevation_gain, lat, lng, alltrails_link, notes,
+          road_access, permit_info, dog_friendly, gpx_data, completed } = req.body;
   if (!trail_name) return res.status(400).json({ error: 'trail_name is required' });
   const result = db.prepare(`
     INSERT INTO trails (trail_name, nearest_town, driving_dist, has_lake, water_feature_details,
-      difficulty, length, elevation_gain, lat, lng, alltrails_link, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      difficulty, length, elevation_gain, lat, lng, alltrails_link, completed, notes,
+      road_access, permit_info, dog_friendly, gpx_data)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(trail_name, nearest_town, driving_dist, has_lake ? 1 : 0, water_feature_details,
-         difficulty, length, elevation_gain, lat, lng, alltrails_link, notes);
+         difficulty || null, length, elevation_gain, lat ?? null, lng ?? null, alltrails_link,
+         completed ? 1 : 0, notes, road_access || null, permit_info || null,
+         dog_friendly === undefined ? 1 : (dog_friendly ? 1 : 0),
+         gpx_data ? (typeof gpx_data === 'string' ? gpx_data : JSON.stringify(gpx_data)) : null);
   res.status(201).json(db.prepare('SELECT * FROM trails WHERE id = ?').get(result.lastInsertRowid));
 });
 
@@ -170,9 +200,17 @@ app.put('/api/trails/:id', (req, res) => {
   const trail = db.prepare('SELECT * FROM trails WHERE id = ?').get(req.params.id);
   if (!trail) return res.status(404).json({ error: 'Not found' });
   const fields = ['trail_name','nearest_town','driving_dist','has_lake','water_feature_details',
-                  'difficulty','length','elevation_gain','lat','lng','alltrails_link','completed','notes'];
+                  'difficulty','length','elevation_gain','lat','lng','alltrails_link','completed','notes',
+                  'road_access','permit_info','dog_friendly','gpx_data'];
   const updates = {};
-  fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
+  fields.forEach(f => {
+    if (req.body[f] !== undefined) {
+      let val = req.body[f];
+      if (f === 'gpx_data' && val && typeof val !== 'string') val = JSON.stringify(val);
+      if (f === 'difficulty' && val === '') val = null;
+      updates[f] = val;
+    }
+  });
   if (Object.keys(updates).length === 0) return res.json(trail);
 
   const setClauses = Object.keys(updates).map(k => `${k} = ?`).join(', ');
@@ -198,19 +236,39 @@ app.patch('/api/trails/:id/complete', (req, res) => {
 });
 
 // Hike log routes
+app.get('/api/logs', (req, res) => {
+  const logs = db.prepare(`
+    SELECT l.*, t.trail_name, t.nearest_town, t.length, t.elevation_gain, t.difficulty
+    FROM hike_logs l
+    JOIN trails t ON t.id = l.trail_id
+    ORDER BY l.hiked_date DESC, l.id DESC
+  `).all();
+  res.json(logs);
+});
+
 app.get('/api/trails/:id/logs', (req, res) => {
   const trail = db.prepare('SELECT id FROM trails WHERE id = ?').get(req.params.id);
   if (!trail) return res.status(404).json({ error: 'Not found' });
-  const logs = db.prepare('SELECT * FROM hike_logs WHERE trail_id = ? ORDER BY hiked_date DESC').all(req.params.id);
+  const logs = db.prepare('SELECT * FROM hike_logs WHERE trail_id = ? ORDER BY hiked_date DESC, id DESC').all(req.params.id);
   res.json(logs);
 });
 
 app.post('/api/trails/:id/logs', (req, res) => {
   const trail = db.prepare('SELECT id FROM trails WHERE id = ?').get(req.params.id);
   if (!trail) return res.status(404).json({ error: 'Not found' });
-  const { hiked_date, note } = req.body;
+  const { hiked_date, note, duration_mins, rating, observed_condition } = req.body;
   if (!hiked_date) return res.status(400).json({ error: 'hiked_date is required' });
-  const result = db.prepare('INSERT INTO hike_logs (trail_id, hiked_date, note) VALUES (?, ?, ?)').run(req.params.id, hiked_date, note || null);
+  const result = db.prepare(`
+    INSERT INTO hike_logs (trail_id, hiked_date, note, duration_mins, rating, observed_condition)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    req.params.id,
+    hiked_date,
+    note || null,
+    duration_mins ? Number(duration_mins) : null,
+    rating ? Number(rating) : null,
+    observed_condition || null
+  );
   // auto-mark trail completed on first log
   db.prepare(`UPDATE trails SET completed = 1, updated_at = datetime('now') WHERE id = ?`).run(req.params.id);
   res.status(201).json(db.prepare('SELECT * FROM hike_logs WHERE id = ?').get(result.lastInsertRowid));
@@ -220,6 +278,81 @@ app.delete('/api/logs/:id', (req, res) => {
   const result = db.prepare('DELETE FROM hike_logs WHERE id = ?').run(req.params.id);
   if (result.changes === 0) return res.status(404).json({ error: 'Not found' });
   res.status(204).end();
+});
+
+app.get('/api/export', (req, res) => {
+  const trails = db.prepare('SELECT * FROM trails ORDER BY trail_name ASC').all();
+  const logs = db.prepare('SELECT * FROM hike_logs ORDER BY hiked_date DESC').all();
+  res.json({ version: 1, exported_at: new Date().toISOString(), trails, logs });
+});
+
+app.post('/api/import', (req, res) => {
+  const { trails = [], logs = [] } = req.body || {};
+  if (!Array.isArray(trails) || !Array.isArray(logs)) {
+    return res.status(400).json({ error: 'Invalid import payload' });
+  }
+  const idMap = new Map();
+  const findByCanon = db.prepare('SELECT id FROM trails WHERE canonical_id = ?');
+  const findByName = db.prepare('SELECT id FROM trails WHERE trail_name = ?');
+  const updateTrail = db.prepare(`
+    UPDATE trails SET nearest_town=?, driving_dist=?, has_lake=?, water_feature_details=?,
+      difficulty=?, length=?, elevation_gain=?, lat=?, lng=?, alltrails_link=?, completed=?, notes=?,
+      road_access=?, permit_info=?, dog_friendly=?, gpx_data=?, updated_at=datetime('now')
+    WHERE id=?
+  `);
+  const insertTrail = db.prepare(`
+    INSERT INTO trails (canonical_id, trail_name, nearest_town, driving_dist, has_lake, water_feature_details,
+      difficulty, length, elevation_gain, lat, lng, alltrails_link, completed, notes,
+      road_access, permit_info, dog_friendly, gpx_data)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const checkLog = db.prepare('SELECT id FROM hike_logs WHERE trail_id=? AND hiked_date=? AND IFNULL(note,"")=IFNULL(?,"")');
+  const insertLog = db.prepare(`
+    INSERT INTO hike_logs (trail_id, hiked_date, note, duration_mins, rating, observed_condition)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+
+  db.transaction(() => {
+    for (const t of trails) {
+      if (!t.trail_name) continue;
+      let existing = t.canonical_id ? findByCanon.get(t.canonical_id) : null;
+      if (!existing) existing = findByName.get(t.trail_name);
+      const gpxStr = t.gpx_data ? (typeof t.gpx_data === 'string' ? t.gpx_data : JSON.stringify(t.gpx_data)) : null;
+      if (existing) {
+        updateTrail.run(
+          t.nearest_town || null, t.driving_dist || null, t.has_lake ? 1 : 0, t.water_feature_details || null,
+          t.difficulty || null, t.length || null, t.elevation_gain || null, t.lat ?? null, t.lng ?? null,
+          t.alltrails_link || null, t.completed ? 1 : 0, t.notes || null,
+          t.road_access || null, t.permit_info || null, t.dog_friendly === 0 ? 0 : 1, gpxStr,
+          existing.id
+        );
+        if (t.id !== undefined) idMap.set(t.id, existing.id);
+      } else {
+        const resIns = insertTrail.run(
+          t.canonical_id || null, t.trail_name, t.nearest_town || null, t.driving_dist || null,
+          t.has_lake ? 1 : 0, t.water_feature_details || null, t.difficulty || null, t.length || null,
+          t.elevation_gain || null, t.lat ?? null, t.lng ?? null, t.alltrails_link || null,
+          t.completed ? 1 : 0, t.notes || null, t.road_access || null, t.permit_info || null,
+          t.dog_friendly === 0 ? 0 : 1, gpxStr
+        );
+        if (t.id !== undefined) idMap.set(t.id, Number(resIns.lastInsertRowid));
+      }
+    }
+    for (const l of logs) {
+      const targetTrailId = idMap.get(l.trail_id) || l.trail_id;
+      if (!targetTrailId || !l.hiked_date) continue;
+      const dup = checkLog.get(targetTrailId, l.hiked_date, l.note || null);
+      if (!dup) {
+        insertLog.run(
+          targetTrailId, l.hiked_date, l.note || null,
+          l.duration_mins ? Number(l.duration_mins) : null,
+          l.rating ? Number(l.rating) : null,
+          l.observed_condition || null
+        );
+      }
+    }
+  })();
+  res.json({ ok: true, importedTrails: trails.length, importedLogs: logs.length });
 });
 
 app.get('/api/stats', (req, res) => {
