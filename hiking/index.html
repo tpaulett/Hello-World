@@ -383,6 +383,28 @@
     .fd-title { display: none; }
   }
 
+  /* Backup & restore */
+  .bk-btn { position: relative; margin: 8px 8px 8px 0; }
+  .bk-btn.warn::after { content: ''; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; border: 2px solid #fff; animation: fdpulse 1.6s infinite; }
+  .bk-modal { max-width: 520px; }
+  .bk-sec { margin-bottom: 18px; }
+  .bk-sec h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); margin-bottom: 8px; }
+  .bk-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .bk-stats > div { background: var(--gray-50); border-radius: 10px; padding: 8px 10px; text-align: center; }
+  .bk-stats b { display: block; font-size: 1.05rem; color: var(--gray-800); }
+  .bk-stats span { font-size: .66rem; text-transform: uppercase; letter-spacing: .4px; color: var(--gray-500); }
+  .bk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bk-note { font-size: .78rem; margin-top: 10px; line-height: 1.45; }
+  .bk-ok { color: #15803d; } .bk-warn { color: #b45309; } .bk-muted { color: var(--gray-500); font-size: .78rem; }
+  .bk-drop { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 22px 12px; border: 2px dashed var(--gray-300, #cbd5e1); border-radius: 12px; cursor: pointer; text-align: center; color: var(--gray-600); font-size: .85rem; transition: all .15s; }
+  .bk-drop:hover, .bk-drop.over { border-color: var(--green); background: var(--green-pale); color: var(--green); }
+  .bk-preview { border: 1px solid var(--gray-200); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: .88rem; }
+  .bk-radio { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .bk-radio input { margin-top: 4px; accent-color: var(--green); }
+  .bk-radio small { display: block; color: var(--gray-500); font-size: .75rem; margin-top: 1px; }
+  .bk-plan { background: #eff6ff; color: #1e3a8a; border-radius: 8px; padding: 8px 11px; font-size: .8rem; }
+  .bk-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .85rem; background: var(--gray-50); border-radius: 10px; padding: 10px 14px; }
+
   /* Log modal specifics */
   .log-modal { max-width: 480px; }
   .log-trail-name { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--gray-800); }
@@ -710,6 +732,7 @@
   <button class="tab active" id="tabMap"  onclick="switchTab('map')">🗺️ Map</button>
   <button class="tab"        id="tabList" onclick="switchTab('list')">📋 List</button>
   <div class="tab-spacer"></div>
+  <button class="btn bk-btn" id="bkBtn" onclick="openBackup()" title="Backup &amp; restore">💾 Backup</button>
   <button class="btn btn-primary" onclick="openFinder()" style="margin:8px 0">+ Add Trail</button>
 </div>
 
@@ -889,6 +912,14 @@
   </div>
 </div>
 
+<!-- Backup & restore modal -->
+<div class="modal-overlay" id="bkOverlay" onclick="if(event.target===this)closeBackup()">
+  <div class="modal bk-modal">
+    <div class="modal-header"><h2>💾 Backup &amp; restore</h2><button class="modal-close" onclick="closeBackup()">✕</button></div>
+    <div class="modal-body" id="bkBody"></div>
+  </div>
+</div>
+
 <!-- Log Hike Modal -->
 <div class="modal-overlay" id="logOverlay" onclick="closeLogOnBg(event)">
   <div class="modal log-modal">
@@ -1031,8 +1062,8 @@ function nextId() {
 }
 function getStoredTrails() { return JSON.parse(localStorage.getItem(LS_TRAILS) || '[]'); }
 function getStoredLogs()   { return JSON.parse(localStorage.getItem(LS_LOGS)   || '[]'); }
-function saveStoredTrails(t) { localStorage.setItem(LS_TRAILS, JSON.stringify(t)); }
-function saveStoredLogs(l)   { localStorage.setItem(LS_LOGS,   JSON.stringify(l)); }
+function saveStoredTrails(t) { localStorage.setItem(LS_TRAILS, JSON.stringify(t)); bkTouch(); }
+function saveStoredLogs(l)   { localStorage.setItem(LS_LOGS,   JSON.stringify(l)); bkTouch(); }
 
 // Idempotent seed: runs on every page load.
 // Pass 1 — backfill canonical_id onto existing rows matched by name.
@@ -1233,7 +1264,7 @@ function renderTable(data) {
       <td data-col="lake"  style="text-align:center">${t.has_lake ? '<span class="lake-yes" title="Has a lake">💧</span>' : '<span class="lake-no">—</span>'}</td>
       <td data-col="water" style="max-width:200px;white-space:normal;font-size:.8rem;color:var(--gray-600)">${esc(t.water_feature_details || '')}</td>
       <td data-col="coords">${t.lat && t.lng ? `<span class="coords">${t.lat.toFixed(4)}, ${t.lng.toFixed(4)}</span>` : '—'}</td>
-      <td data-col="link"  >${t.alltrails_link ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="trail-link">AllTrails ↗</a>` : /^https?:\/\//i.test(t.source_url || '') ? `<a href="${esc(t.source_url)}" target="_blank" rel="noopener" class="trail-link" title="${esc(t.manager || 'Agency page')}">Agency ↗</a>` : '<span class="no-link">—</span>'}</td>
+      <td data-col="link"  >${/^https?:\/\//i.test(t.alltrails_link || '') ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="trail-link">AllTrails ↗</a>` : /^https?:\/\//i.test(t.source_url || '') ? `<a href="${esc(t.source_url)}" target="_blank" rel="noopener" class="trail-link" title="${esc(t.manager || 'Agency page')}">Agency ↗</a>` : '<span class="no-link">—</span>'}</td>
       <td>
         <div class="actions">
           <button class="btn-icon log" onclick="openLogModal(${t.id}, '${esc(t.trail_name)}')" title="Log a hike date">📅</button>
@@ -2538,6 +2569,245 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('scroll', () => { if (Date.now() - tlShownAt > 400) hideTrailLinks(); }, true);
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Backup & restore — all data lives in this browser, so make it portable.
+// ═══════════════════════════════════════════════════════════════════════════
+const BK_LAST = 'hike_last_backup', BK_CHANGES = 'hike_changes', BK_UNDO = 'hike_undo';
+const BK = { quiet: true, incoming: null, fileName: '' };
+const BK_TRAIL_FIELDS = ['canonical_id', 'trail_name', 'nearest_town', 'driving_dist', 'difficulty', 'length', 'elevation_gain', 'lat', 'lng', 'has_lake', 'water_feature_details', 'alltrails_link', 'notes', 'completed', 'created_at', 'updated_at', 'source', 'source_url', 'manager', 'surface', 'dogs', 'trail_num', 'trailhead', 'route_type', 'route_trails', 'finder_id'];
+const bkNorm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const bkChanges = () => parseInt(localStorage.getItem(BK_CHANGES) || '0', 10) || 0;
+function bkTouch() {
+  if (BK.quiet) return;
+  try { localStorage.setItem(BK_CHANGES, String(bkChanges() + 1)); } catch { /* ignore */ }
+  bkRefreshBadge();
+}
+function bkAgo(iso) {
+  if (!iso) return 'never';
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  if (m < 1440) return `${Math.floor(m / 60)} h ago`;
+  const d = Math.floor(m / 1440);
+  return d === 1 ? 'yesterday' : `${d} days ago`;
+}
+function bkSnapshot() {
+  const j = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  return { trails: getStoredTrails(), logs: getStoredLogs(), seq: parseInt(localStorage.getItem(LS_SEQ) || '0', 10) || 0, home: j('hike_home'), columns: j(LS_COLS) };
+}
+
+// Validate + sanitize an untrusted backup. Returns { ok, error?, data? }.
+function bkValidate(raw) {
+  let o;
+  try { o = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return { ok: false, error: 'That file isn’t valid JSON.' }; }
+  if (!o || o.app !== 'colorado-hiking-trails' || !o.data) return { ok: false, error: 'That doesn’t look like a backup from this app.' };
+  if (o.format !== 1) return { ok: false, error: `This backup is a newer format (v${o.format}). Update the app and try again.` };
+  const d = o.data;
+  if (!Array.isArray(d.trails) || !Array.isArray(d.logs)) return { ok: false, error: 'The backup is missing its trails or hike log.' };
+  if (d.trails.length > 5000 || d.logs.length > 50000) return { ok: false, error: 'The backup is unexpectedly large.' };
+  const str = (v, n = 500) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+  const url = v => (/^https?:\/\//i.test(String(v || '')) ? String(v).slice(0, 1000) : '');
+  const seenIds = new Set(), trails = [];
+  for (const t of d.trails) {
+    if (!t || typeof t !== 'object' || !Number.isInteger(t.id) || t.id < 1 || seenIds.has(t.id) || !str(t.trail_name).trim()) continue;
+    seenIds.add(t.id);
+    const c = { id: t.id };
+    BK_TRAIL_FIELDS.forEach(k => { if (t[k] !== undefined) c[k] = t[k]; });
+    ['canonical_id', 'trail_name', 'nearest_town', 'driving_dist', 'length', 'elevation_gain', 'water_feature_details', 'created_at', 'updated_at', 'source', 'manager', 'surface', 'dogs', 'trail_num', 'trailhead', 'route_type', 'route_trails', 'finder_id'].forEach(k => { if (k in c) c[k] = str(c[k]); });
+    c.notes = str(c.notes, 5000); c.alltrails_link = url(c.alltrails_link); c.source_url = url(c.source_url);
+    c.lat = num(c.lat); c.lng = num(c.lng);
+    c.difficulty = ['Easy', 'Moderate', 'Hard'].includes(c.difficulty) ? c.difficulty : '';
+    c.has_lake = c.has_lake ? 1 : 0; c.completed = c.completed ? 1 : 0;
+    trails.push(c);
+  }
+  const logSeen = new Set(), logs = [];
+  for (const l of d.logs) {
+    if (!l || !Number.isInteger(l.id) || !Number.isInteger(l.trail_id) || !seenIds.has(l.trail_id) || !/^\d{4}-\d{2}-\d{2}$/.test(String(l.hiked_date)) || logSeen.has(l.id)) continue;
+    logSeen.add(l.id);
+    logs.push({ id: l.id, trail_id: l.trail_id, hiked_date: l.hiked_date, note: typeof l.note === 'string' && l.note ? l.note.slice(0, 500) : null, created_at: str(l.created_at, 40) });
+  }
+  const skipped = (d.trails.length - trails.length) + (d.logs.length - logs.length);
+  const home = d.home && num(d.home.lat) != null && num(d.home.lng) != null ? { lat: d.home.lat, lng: d.home.lng, label: str(d.home.label, 60) || 'Home' } : null;
+  const columns = Array.isArray(d.columns) ? d.columns.filter(c => typeof c === 'string').slice(0, 20) : null;
+  return { ok: true, data: { trails, logs, seq: Number.isInteger(d.seq) ? d.seq : 0, home, columns }, exportedAt: str(o.exportedAt, 40), skipped };
+}
+
+// Merge a backup into local data. Trails match across devices by seed id, finder id, or name+place.
+function bkMerge(local, inc, alloc) {
+  const trails = local.trails.map(t => ({ ...t })), logs = local.logs.map(l => ({ ...l }));
+  const idMap = new Map();
+  let added = 0, updated = 0, logsAdded = 0;
+  const near = (a, b) => a.lat == null || a.lng == null || b.lat == null || b.lng == null || Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 85) < 3;
+  const find = t => trails.find(x => (t.canonical_id && x.canonical_id === t.canonical_id) || (t.finder_id && x.finder_id === t.finder_id) || (bkNorm(x.trail_name) === bkNorm(t.trail_name) && near(x, t)));
+  inc.trails.forEach(t => {
+    const m = find(t);
+    if (!m) { const n = { ...t, id: alloc() }; trails.push(n); idMap.set(t.id, n.id); added++; return; }
+    let changed = false;
+    if (t.completed && !m.completed) { m.completed = 1; changed = true; }
+    if (t.has_lake && !m.has_lake) { m.has_lake = 1; changed = true; }
+    if (t.notes && !(m.notes || '').includes(t.notes)) { m.notes = m.notes ? `${m.notes}\n${t.notes}` : t.notes; changed = true; }
+    Object.keys(t).forEach(k => { if (!['id', 'created_at', 'notes'].includes(k) && (m[k] == null || m[k] === '') && t[k] != null && t[k] !== '') { m[k] = t[k]; changed = true; } });
+    if (changed) updated++;
+    idMap.set(t.id, m.id);
+  });
+  const seen = new Set(logs.map(l => `${l.trail_id}|${l.hiked_date}|${l.note || ''}`));
+  inc.logs.forEach(l => {
+    const tid = idMap.get(l.trail_id);
+    const k = `${tid}|${l.hiked_date}|${l.note || ''}`;
+    if (tid == null || seen.has(k)) return;
+    seen.add(k); logs.push({ ...l, id: alloc(), trail_id: tid }); logsAdded++;
+  });
+  const hiked = new Set(logs.map(l => l.trail_id));
+  trails.forEach(t => { if (hiked.has(t.id)) t.completed = 1; });
+  return { trails, logs, added, updated, logsAdded };
+}
+
+// ── Export ─────────────────────────────────────────────────────────────────
+function bkBuildFile() {
+  const s = bkSnapshot();
+  const body = { app: 'colorado-hiking-trails', format: 1, exportedAt: new Date().toISOString(), counts: { trails: s.trails.length, logs: s.logs.length }, data: s };
+  const name = `colorado-hikes-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  return new File([JSON.stringify(body, null, 2)], name, { type: 'application/json' });
+}
+function bkMarkBackedUp() {
+  try { localStorage.setItem(BK_LAST, new Date().toISOString()); localStorage.setItem(BK_CHANGES, '0'); } catch { /* ignore */ }
+  bkRefreshBadge(); bkRender();
+}
+function bkDownload() {
+  const f = bkBuildFile(), url = URL.createObjectURL(f), a = document.createElement('a');
+  a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  bkMarkBackedUp();
+  toast(`Backup saved (${f.name})`, 'success');
+}
+async function bkShare() {
+  const f = bkBuildFile();
+  try { await navigator.share({ files: [f], title: 'Colorado hiking backup' }); bkMarkBackedUp(); toast('Backup shared', 'success'); }
+  catch (e) { if (e.name !== 'AbortError') toast('Couldn’t share — try Download instead', 'error'); }
+}
+
+// ── Restore ────────────────────────────────────────────────────────────────
+async function bkChooseFile(file) {
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) { toast('That file is too large to be a backup', 'error'); return; }
+  const r = bkValidate(await file.text());
+  if (!r.ok) { BK.incoming = null; toast(r.error, 'error'); bkRender(); return; }
+  BK.incoming = r; BK.fileName = file.name;
+  bkRender();
+}
+function bkPlan(mode) {
+  const inc = BK.incoming.data, cur = bkSnapshot();
+  if (mode === 'replace') return { text: `Replaces your ${cur.trails.length} trails and ${cur.logs.length} hike logs with ${inc.trails.length} trails and ${inc.logs.length} hike logs.` };
+  let n = cur.seq;
+  const m = bkMerge(cur, inc, () => ++n);
+  return { merged: m, text: `Adds ${m.added} trail${m.added === 1 ? '' : 's'}, updates ${m.updated}, and adds ${m.logsAdded} hike log${m.logsAdded === 1 ? '' : 's'}. Nothing you have now is removed.` };
+}
+function bkApply() {
+  const mode = (document.querySelector('input[name=bkMode]:checked') || {}).value || 'merge';
+  const cur = bkSnapshot(), inc = BK.incoming.data;
+  try { localStorage.setItem(BK_UNDO, JSON.stringify({ at: new Date().toISOString(), ...cur })); }
+  catch { toast('Not enough browser storage for a safety copy — download a backup first.', 'error'); return; }
+  BK.quiet = true;
+  try {
+    if (mode === 'replace') {
+      saveStoredTrails(inc.trails); saveStoredLogs(inc.logs);
+      localStorage.setItem(LS_SEQ, String(Math.max(inc.seq, ...inc.trails.map(t => t.id), ...inc.logs.map(l => l.id), 0)));
+      if (inc.home) localStorage.setItem('hike_home', JSON.stringify(inc.home));
+      if (inc.columns) localStorage.setItem(LS_COLS, JSON.stringify(inc.columns));
+    } else {
+      const m = bkMerge(cur, inc, nextId);
+      saveStoredTrails(m.trails); saveStoredLogs(m.logs);
+      if (inc.home && !cur.home) localStorage.setItem('hike_home', JSON.stringify(inc.home));
+    }
+    try { FD.home = JSON.parse(localStorage.getItem('hike_home') || 'null'); } catch { /* ignore */ }
+    syncCanonicalTrails();
+  } finally { BK.quiet = false; }
+  if (mode === 'merge') bkTouch(); else { try { localStorage.setItem(BK_CHANGES, '0'); } catch { /* ignore */ } }
+  BK.incoming = null;
+  applyColVisibility(); fetchAllTrails(); loadAllConditions();
+  bkRefreshBadge(); bkRender();
+  toast(mode === 'replace' ? 'Backup restored' : 'Backup merged into your list', 'success');
+}
+function bkUndo() {
+  let u; try { u = JSON.parse(localStorage.getItem(BK_UNDO) || 'null'); } catch { u = null; }
+  if (!u) return;
+  BK.quiet = true;
+  saveStoredTrails(u.trails); saveStoredLogs(u.logs); localStorage.setItem(LS_SEQ, String(u.seq));
+  if (u.home) localStorage.setItem('hike_home', JSON.stringify(u.home)); else localStorage.removeItem('hike_home');
+  if (u.columns) localStorage.setItem(LS_COLS, JSON.stringify(u.columns)); else localStorage.removeItem(LS_COLS);
+  BK.quiet = false;
+  try { FD.home = JSON.parse(localStorage.getItem('hike_home') || 'null'); } catch { /* ignore */ }
+  localStorage.removeItem(BK_UNDO);
+  bkTouch(); applyColVisibility(); fetchAllTrails(); bkRender();
+  toast('Restore undone', 'success');
+}
+
+// ── UI ─────────────────────────────────────────────────────────────────────
+function bkState() {
+  const last = localStorage.getItem(BK_LAST), ch = bkChanges();
+  const stale = !last || (Date.now() - new Date(last).getTime()) > 14 * 86400000;
+  const userData = getStoredLogs().length > 0 || getStoredTrails().some(t => !t.canonical_id);
+  if (ch > 0 && userData) return stale || ch >= 5 ? 'warn' : 'ok';
+  return !last && userData ? 'warn' : 'ok';
+}
+function bkRefreshBadge() {
+  const b = document.getElementById('bkBtn');
+  if (!b) return;
+  const st = bkState();
+  b.classList.toggle('warn', st === 'warn');
+  b.title = st === 'warn' ? 'You have changes that aren’t backed up yet' : 'Backup & restore';
+}
+async function bkPersistStatus(ask) {
+  if (!navigator.storage || !navigator.storage.persisted) return null;
+  try { let p = await navigator.storage.persisted(); if (!p && ask && navigator.storage.persist) p = await navigator.storage.persist(); return p; } catch { return null; }
+}
+function openBackup() {
+  document.getElementById('bkOverlay').classList.add('open');
+  BK.incoming = null;
+  bkRender();
+  bkPersistStatus(true).then(p => { const el = document.getElementById('bkPersist'); if (el) el.innerHTML = bkPersistHtml(p); });
+}
+function closeBackup() { document.getElementById('bkOverlay').classList.remove('open'); BK.incoming = null; }
+function bkPersistHtml(p) {
+  if (p === true) return '<span class="bk-ok">✓ Browser storage is protected from automatic clearing.</span>';
+  if (p === false) return '<span class="bk-warn">Your browser may clear this data if the site goes unused (Safari does after about a week). Keep a backup file.</span>';
+  return '<span class="bk-muted">Storage protection status isn’t available in this browser.</span>';
+}
+function bkRender() {
+  const body = document.getElementById('bkBody');
+  if (!body) return;
+  const trails = getStoredTrails(), logs = getStoredLogs(), last = localStorage.getItem(BK_LAST), ch = bkChanges();
+  let undo = null; try { undo = JSON.parse(localStorage.getItem(BK_UNDO) || 'null'); } catch { /* ignore */ }
+  const canShare = !!(navigator.canShare && navigator.share && (() => { try { return navigator.canShare({ files: [new File(['x'], 'x.json', { type: 'application/json' })] }); } catch { return false; } })());
+  let restore;
+  if (BK.incoming) {
+    const inc = BK.incoming, mode = (document.querySelector('input[name=bkMode]:checked') || {}).value || 'merge';
+    const when = inc.exportedAt ? new Date(inc.exportedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'unknown date';
+    restore = `<div class="bk-preview">
+      <div><strong>${esc(BK.fileName)}</strong><br><span class="bk-muted">Saved ${esc(when)} · ${inc.data.trails.length} trails · ${inc.data.logs.length} hike logs${inc.skipped ? ` · ${inc.skipped} invalid entries skipped` : ''}</span></div>
+      <label class="bk-radio"><input type="radio" name="bkMode" value="merge" ${mode === 'merge' ? 'checked' : ''} onchange="bkRender()"> <span><b>Merge into my list</b> (recommended)<small>Keeps everything here and adds what’s new in the backup — use this to combine devices.</small></span></label>
+      <label class="bk-radio"><input type="radio" name="bkMode" value="replace" ${mode === 'replace' ? 'checked' : ''} onchange="bkRender()"> <span><b>Replace everything on this device</b><small>Makes this device match the backup exactly.</small></span></label>
+      <div class="bk-plan">${esc(bkPlan(mode).text)}</div>
+      <div class="bk-actions"><button class="btn btn-primary" onclick="bkApply()">Restore</button><button class="btn" onclick="BK.incoming=null;bkRender()">Cancel</button></div>
+    </div>`;
+  } else {
+    restore = `<label class="bk-drop" id="bkDrop" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');bkChooseFile(event.dataTransfer.files[0])">
+      <input type="file" id="bkFile" accept="application/json,.json" onchange="bkChooseFile(this.files[0]);this.value=''" hidden>
+      <b>Choose a backup file</b><span>or drop it here</span></label>`;
+  }
+  body.innerHTML = `
+    <div class="bk-sec">
+      <div class="bk-stats"><div><b>${trails.length}</b><span>trails</span></div><div><b>${logs.length}</b><span>hike logs</span></div>
+        <div><b>${esc(bkAgo(last))}</b><span>last backup</span></div><div><b class="${ch ? 'bk-warn' : ''}">${ch}</b><span>change${ch === 1 ? '' : 's'} since</span></div></div>
+      <div class="bk-actions"><button class="btn btn-primary" onclick="bkDownload()">⬇ Download backup</button>${canShare ? '<button class="btn" onclick="bkShare()">Share / save to Files…</button>' : ''}</div>
+      <p class="bk-note" id="bkPersist">${bkPersistHtml(null)}</p>
+    </div>
+    <div class="bk-sec"><h3>Restore or combine devices</h3>${restore}</div>
+    ${undo ? `<div class="bk-sec bk-undo"><span>Last restore was ${esc(bkAgo(undo.at))}.</span><button class="btn" onclick="bkUndo()">Undo it</button></div>` : ''}`;
+  bkPersistStatus(false).then(p => { const el = document.getElementById('bkPersist'); if (el) el.innerHTML = bkPersistHtml(p); });
+}
+
 // --- Column picker ---
 const LS_COLS = 'hike_col_visibility';
 const ALL_COLS = ['town','drive','cond','length','elev','lake','water','coords','link'];
@@ -2580,7 +2850,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (FD.pickingHome) { fdEndPick(); return; }
     const modalOpen = document.querySelector('.modal-overlay.open');
-    closeModal(); closeConfirm(); closeLogModal();
+    closeModal(); closeConfirm(); closeLogModal(); closeBackup();
     if (FD.open && !modalOpen) closeFinder();
   }
 });
@@ -2591,6 +2861,8 @@ fetchAllTrails();
 applyColVisibility();
 loadAllConditions();
 switchTab('map');
+BK.quiet = false;
+bkRefreshBadge();
 </script>
 </body>
 </html>
