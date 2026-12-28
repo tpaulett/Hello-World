@@ -559,18 +559,137 @@
   }
   .popup-log-btn:hover { background: #1b4332; }
   .popup-alltrails {
-    display: block; text-align: center; padding-bottom: 12px;
+    display: inline-block; padding: 0 8px 12px;
     font-size: .75rem; color: var(--blue); text-decoration: none;
   }
   .popup-alltrails:hover { text-decoration: underline; }
+  .popup-links { text-align: center; }
+  .popup-meta { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 6px; font-size: .72rem; color: var(--gray-600); }
+  .popup-meta span { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; }
+  .popup-forecast { font-size: .75rem; color: var(--green); font-weight: 600; padding: 0 16px 6px; }
+  .popup-elev-wrap { padding: 4px 16px 8px; }
+
+  /* Header sync pill & actions */
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sync-pill {
+    font-size: .74rem; font-weight: 600; padding: 4px 10px; border-radius: 99px;
+    background: rgba(255,255,255,.16); color: white; border: 1px solid rgba(255,255,255,.28);
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .sync-pill.api { background: rgba(82,183,136,.28); border-color: rgba(183,228,199,.5); }
+  .btn-ghost-light {
+    background: rgba(255,255,255,.14); color: white; border: 1px solid rgba(255,255,255,.28);
+    padding: 6px 11px; border-radius: 6px; font-size: .78rem; font-weight: 600; cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-ghost-light:hover { background: rgba(255,255,255,.25); }
+
+  /* Map floating controls */
+  .map-search-bar { width: min(760px, 94vw); flex-wrap: wrap; }
+  .map-action-btn {
+    border: none; background: var(--green-pale); color: var(--green); font-weight: 600;
+    font-size: .78rem; padding: 10px 12px; cursor: pointer; flex-shrink: 0;
+    transition: background .15s;
+  }
+  .map-action-btn:hover { background: #b7e4c7; }
+
+  /* 7-day forecast strip in conditions detail card */
+  .cond-detail-card { max-width: 340px; min-width: 280px; }
+  .cdc-forecast-title {
+    font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+    color: var(--gray-400); margin: 10px 0 6px;
+  }
+  .cdc-best-day {
+    background: var(--green-pale); color: var(--green); border-radius: 6px;
+    padding: 6px 9px; font-size: .76rem; font-weight: 600; margin-bottom: 8px;
+  }
+  .cdc-forecast-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center;
+  }
+  .cdc-fday {
+    background: var(--gray-50); border: 1px solid var(--gray-100); border-radius: 6px;
+    padding: 5px 2px; font-size: .68rem;
+  }
+  .cdc-fday.best { border-color: var(--green-light); background: #f0fdf4; }
+  .cdc-fday.warn { border-color: #fca5a5; background: #fff1f1; }
+  .cdc-fday-name { font-weight: 700; color: var(--gray-600); }
+  .cdc-fday-icon { font-size: .95rem; margin: 2px 0; }
+  .cdc-fday-temp { font-weight: 600; color: var(--gray-800); }
+  .cdc-fday-pop  { color: var(--blue); font-size: .64rem; }
+
+  /* Trailhead metadata & GPX */
+  .meta-pill {
+    display: inline-flex; align-items: center; gap: 3px; font-size: .7rem; font-weight: 600;
+    padding: 2px 6px; border-radius: 4px; background: var(--gray-100); color: var(--gray-600);
+    margin-right: 3px;
+  }
+  .meta-pill.warn { background: #fef3c7; color: #92400e; }
+  .meta-pill.gpx  { background: #e0e7ff; color: #3730a3; cursor: pointer; }
+  .gpx-drop {
+    border: 1px dashed var(--gray-400); border-radius: 6px; padding: 10px 12px;
+    background: var(--gray-50); display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; font-size: .8rem; color: var(--gray-600);
+  }
+  .elev-chart-box {
+    margin-top: 8px; background: var(--gray-50); border: 1px solid var(--gray-200);
+    border-radius: 8px; padding: 8px 10px;
+  }
+  .elev-chart-label { font-size: .72rem; color: var(--gray-600); font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; }
+
+  /* Journal & Stats View */
+  #journalView { padding: 20px 32px 48px; max-width: 1180px; margin: 0 auto; }
+  .progress-card {
+    background: white; border-radius: 10px; padding: 18px 22px; box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .progress-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .progress-head h3 { font-size: 1rem; font-weight: 700; }
+  .progress-head span { font-size: .88rem; font-weight: 700; color: var(--green); }
+  .progress-track { height: 12px; background: var(--gray-100); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--green-light), var(--green)); border-radius: 99px; transition: width .35s ease; }
+
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 14px; margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: white; border-radius: 10px; padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .kpi-val { font-size: 1.55rem; font-weight: 800; color: var(--green); }
+  .kpi-lbl { font-size: .76rem; color: var(--gray-600); text-transform: uppercase; letter-spacing: .5px; margin-top: 4px; }
+
+  .journal-cols { display: grid; grid-template-columns: 1fr 1.6fr; gap: 18px; align-items: start; }
+  .chart-card, .feed-card {
+    background: white; border-radius: 10px; padding: 18px 20px; box-shadow: var(--shadow);
+  }
+  .chart-card h3, .feed-card h3 { font-size: .95rem; font-weight: 700; margin-bottom: 14px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: .82rem; }
+  .bar-label { width: 76px; color: var(--gray-600); font-weight: 600; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 10px; background: var(--gray-100); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--green-light); border-radius: 99px; }
+  .bar-val { width: 38px; text-align: right; font-weight: 700; color: var(--gray-800); }
+
+  .feed-item {
+    border-bottom: 1px solid var(--gray-100); padding: 11px 0;
+    display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;
+  }
+  .feed-item:last-child { border-bottom: none; }
+  .feed-trail { font-weight: 700; font-size: .9rem; color: var(--gray-800); }
+  .feed-meta { font-size: .78rem; color: var(--gray-600); margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .feed-note { font-size: .82rem; color: var(--gray-600); margin-top: 4px; font-style: italic; }
+
+  /* Enriched log modal row */
+  .log-extra-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .log-extra-grid label { font-size: .72rem; }
 
   @media (max-width: 768px) {
     header, .stats-bar, .toolbar, .tab-bar { padding-left: 16px; padding-right: 16px; }
     .table-wrap { margin: 12px 16px; }
-    .form-grid { grid-template-columns: 1fr; }
+    .form-grid, .journal-cols, .log-extra-grid { grid-template-columns: 1fr; }
     .stats-bar { gap: 16px; }
     #trailMap { height: calc(100vh - 180px); min-height: 320px; }
     .tab { padding: 12px 14px; font-size: .82rem; }
+    #journalView { padding: 16px; }
   }
 </style>
 </head>
@@ -581,6 +700,13 @@
   <div>
     <h1>Colorado Hiking Trails</h1>
     <p>Track, plan, and explore your hikes</p>
+  </div>
+  <div class="header-right">
+    <span class="sync-pill" id="syncPill" title="Storage mode">💾 Local Mode</span>
+    <button class="btn-ghost-light" onclick="exportData('json')" title="Download JSON backup">⬇ Backup</button>
+    <button class="btn-ghost-light" onclick="exportData('csv')" title="Download CSV spreadsheet">📄 CSV</button>
+    <button class="btn-ghost-light" onclick="document.getElementById('importFile').click()" title="Restore from JSON backup">⬆ Restore</button>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
   </div>
 </header>
 
@@ -598,8 +724,9 @@
 
 <!-- Tab bar -->
 <div class="tab-bar">
-  <button class="tab active" id="tabMap"  onclick="switchTab('map')">🗺️ Map</button>
-  <button class="tab"        id="tabList" onclick="switchTab('list')">📋 List</button>
+  <button class="tab active" id="tabMap"     onclick="switchTab('map')">🗺️ Map</button>
+  <button class="tab"        id="tabList"    onclick="switchTab('list')">📋 List</button>
+  <button class="tab"        id="tabJournal" onclick="switchTab('journal')">📓 Journal &amp; Stats</button>
   <div class="tab-spacer"></div>
   <button class="btn btn-primary" onclick="openModal()" style="margin:8px 0">+ Add Trail</button>
 </div>
@@ -617,11 +744,19 @@
       <option value="Hard">Hard</option>
     </select>
     <div class="msb-sep"></div>
+    <select id="mapFilterCond" onchange="applyMapFilter()">
+      <option value="">Any cond.</option>
+      <option value="dry">Dry / Damp</option>
+      <option value="snowfree">Snow-free</option>
+    </select>
+    <div class="msb-sep"></div>
     <select id="mapFilterDone" onchange="applyMapFilter()">
       <option value="">All</option>
       <option value="0">Not done</option>
       <option value="1">Completed</option>
     </select>
+    <div class="msb-sep"></div>
+    <button class="map-action-btn" onclick="pickRandomHike()" title="Pick a random trail from current pins">🎲 Pick</button>
   </div>
   <div id="trailMap"></div>
   <div class="map-pin-count" id="mapPinCount"></div>
@@ -641,6 +776,24 @@
       <option value="Moderate">Moderate</option>
       <option value="Hard">Hard</option>
     </select>
+    <span class="filter-label">Max Len:</span>
+    <select id="filterMaxLen" onchange="applyFilters()">
+      <option value="">Any</option>
+      <option value="3">≤ 3 mi</option>
+      <option value="5">≤ 5 mi</option>
+      <option value="8">≤ 8 mi</option>
+    </select>
+    <span class="filter-label">Cond:</span>
+    <select id="filterCond" onchange="applyFilters()">
+      <option value="">All</option>
+      <option value="dry">Dry / Damp</option>
+      <option value="snowfree">Snow-free</option>
+    </select>
+    <span class="filter-label">Road:</span>
+    <select id="filterRoad" onchange="applyFilters()">
+      <option value="">All</option>
+      <option value="2WD">2WD OK</option>
+    </select>
     <span class="filter-label">Lake:</span>
     <select id="filterLake" onchange="applyFilters()">
       <option value="">All</option>
@@ -653,6 +806,17 @@
       <option value="1">Completed</option>
       <option value="0">Not Yet</option>
     </select>
+    <span class="filter-label">Near:</span>
+    <select id="originSelect" onchange="onOriginChange()">
+      <option value="">Default (Front Range)</option>
+      <option value="geo">📍 My Location</option>
+      <option value="39.7392,-104.9903">Denver, CO</option>
+      <option value="40.0150,-105.2705">Boulder, CO</option>
+      <option value="39.6061,-106.4309">Minturn / Vail</option>
+      <option value="39.1911,-106.8175">Aspen, CO</option>
+      <option value="37.8119,-107.6645">Silverton / San Juans</option>
+    </select>
+    <button class="btn" onclick="pickRandomHike()" title="Pick a random trail from filtered list">🎲 Pick</button>
     <div class="toolbar-spacer"></div>
     <div class="col-picker-wrap">
       <button class="col-picker-btn" onclick="toggleColPanel(event)" title="Show/hide columns">
@@ -660,14 +824,14 @@
       </button>
       <div class="col-picker-panel" id="colPickerPanel">
         <label class="col-picker-item"><input type="checkbox" data-col="town"   onchange="toggleCol('town')"  > Nearest Town</label>
-        <label class="col-picker-item"><input type="checkbox" data-col="drive"  onchange="toggleCol('drive')" > Drive</label>
+        <label class="col-picker-item"><input type="checkbox" data-col="drive"  onchange="toggleCol('drive')" > Distance</label>
         <label class="col-picker-item"><input type="checkbox" data-col="cond"   onchange="toggleCol('cond')"  > Conditions</label>
         <label class="col-picker-item"><input type="checkbox" data-col="length" onchange="toggleCol('length')"> Length</label>
         <label class="col-picker-item"><input type="checkbox" data-col="elev"   onchange="toggleCol('elev')"  > Elev. Gain</label>
         <label class="col-picker-item"><input type="checkbox" data-col="lake"   onchange="toggleCol('lake')"  > Lake?</label>
         <label class="col-picker-item"><input type="checkbox" data-col="water"  onchange="toggleCol('water')" > Water Feature</label>
         <label class="col-picker-item"><input type="checkbox" data-col="coords" onchange="toggleCol('coords')"> Coords</label>
-        <label class="col-picker-item"><input type="checkbox" data-col="link"   onchange="toggleCol('link')"  > Link</label>
+        <label class="col-picker-item"><input type="checkbox" data-col="link"   onchange="toggleCol('link')"  > Links</label>
       </div>
     </div>
   </div>
@@ -678,7 +842,7 @@
           <th class="check-col" title="Completed"></th>
           <th onclick="sortBy('trail_name')">Trail Name <span class="sort-icon">↕</span></th>
           <th data-col="town"   onclick="sortBy('nearest_town')">Nearest Town <span class="sort-icon">↕</span></th>
-          <th data-col="drive"  onclick="sortBy('driving_dist')">Drive <span class="sort-icon">↕</span></th>
+          <th data-col="drive"  onclick="sortBy('driving_dist')">Distance <span class="sort-icon">↕</span></th>
           <th onclick="sortBy('difficulty')">Difficulty <span class="sort-icon">↕</span></th>
           <th data-col="cond"   style="cursor:default">Conditions</th>
           <th data-col="length" onclick="sortBy('length')">Length <span class="sort-icon">↕</span></th>
@@ -686,7 +850,7 @@
           <th data-col="lake">Lake?</th>
           <th data-col="water">Water Feature</th>
           <th data-col="coords">Coords</th>
-          <th data-col="link">Link</th>
+          <th data-col="link">Links</th>
           <th style="cursor:default">Actions</th>
         </tr>
       </thead>
@@ -695,6 +859,36 @@
     <div class="empty-state" id="emptyState" style="display:none">
       <div class="empty-icon">🗺️</div>
       <p>No trails match your filters.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Journal & Stats view -->
+<div id="journalView" style="display:none">
+  <div class="progress-card">
+    <div class="progress-head">
+      <h3>Colorado Trail Completion</h3>
+      <span id="journalProgressText">0 / 0 trails (0%)</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="journalProgressFill" style="width:0%"></div></div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-val" id="kpiHikes">0</div><div class="kpi-lbl">Total Hikes Logged</div></div>
+    <div class="kpi-card"><div class="kpi-val" id="kpiMiles">0 mi</div><div class="kpi-lbl">Est. Miles Hiked</div></div>
+    <div class="kpi-card"><div class="kpi-val" id="kpiElev">0 ft</div><div class="kpi-lbl">Est. Elev. Gained</div></div>
+    <div class="kpi-card"><div class="kpi-val" id="kpiHours">0 hrs</div><div class="kpi-lbl">Time on Trail</div></div>
+    <div class="kpi-card"><div class="kpi-val" id="kpiRating">—</div><div class="kpi-lbl">Avg Rating</div></div>
+  </div>
+  <div class="journal-cols">
+    <div class="chart-card">
+      <h3>Completed by Difficulty</h3>
+      <div id="journalDiffChart"></div>
+      <h3 style="margin-top:20px">Hikes by Month</h3>
+      <div id="journalMonthChart"></div>
+    </div>
+    <div class="feed-card">
+      <h3>Recent Hike Journal</h3>
+      <div id="journalFeed"></div>
     </div>
   </div>
 </div>
@@ -709,6 +903,7 @@
     <div class="modal-body">
       <form id="trailForm" class="form-grid">
         <input type="hidden" id="fieldId">
+        <input type="hidden" id="fieldGpxJson">
         <div class="form-group full">
           <label for="fieldName">Trail Name *</label>
           <input type="text" id="fieldName" required placeholder="e.g. Diamond Lake">
@@ -739,12 +934,25 @@
           <input type="text" id="fieldElev" placeholder="e.g. ~1,220 ft">
         </div>
         <div class="form-group">
+          <label for="fieldRoad">Road Access</label>
+          <select class="form-select" id="fieldRoad">
+            <option value="">Unknown / Any</option>
+            <option value="2WD">2WD Paved / Gravel</option>
+            <option value="AWD">AWD Recommended</option>
+            <option value="4WD">4WD / High Clearance</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label for="fieldLat">Latitude</label>
           <input type="number" id="fieldLat" step="0.0001" placeholder="e.g. 39.9602">
         </div>
         <div class="form-group">
           <label for="fieldLng">Longitude</label>
           <input type="number" id="fieldLng" step="0.0001" placeholder="e.g. -105.6322">
+        </div>
+        <div class="form-group full">
+          <label for="fieldPermit">Permit / Shuttle / Parking Info</label>
+          <input type="text" id="fieldPermit" placeholder="e.g. Timed entry permit May–Oct; Hessie shuttle">
         </div>
         <div class="form-group full">
           <label for="fieldWater">Water Feature Details</label>
@@ -755,12 +963,26 @@
           <input type="text" id="fieldLink" placeholder="https://www.alltrails.com/trail/…">
         </div>
         <div class="form-group full">
+          <label>GPX Route Track (optional)</label>
+          <div class="gpx-drop">
+            <span id="gpxStatus">No GPX route attached</span>
+            <div>
+              <button type="button" class="btn" onclick="document.getElementById('fieldGpxFile').click()">Attach .gpx</button>
+              <button type="button" class="btn btn-danger" id="gpxClearBtn" style="display:none" onclick="clearGpxInModal()">Clear</button>
+              <input type="file" id="fieldGpxFile" accept=".gpx,application/gpx+xml" style="display:none" onchange="handleGpxUpload(event)">
+            </div>
+          </div>
+          <div id="modalElevPreview"></div>
+        </div>
+        <div class="form-group full">
           <label for="fieldNotes">Personal Notes</label>
           <textarea id="fieldNotes" placeholder="Parking tips, best season, what you thought…"></textarea>
         </div>
         <div class="form-group full checkbox-group">
           <input type="checkbox" id="fieldLake">
           <label for="fieldLake">Has a lake</label>
+          <input type="checkbox" id="fieldDog" style="margin-left:20px" checked>
+          <label for="fieldDog">Dog friendly</label>
           <input type="checkbox" id="fieldCompleted" style="margin-left:20px">
           <label for="fieldCompleted">Completed</label>
         </div>
@@ -788,6 +1010,34 @@
           <input type="date" id="logDate">
         </div>
         <button class="btn btn-primary" onclick="submitLog()" style="white-space:nowrap;height:36px">+ Log Hike</button>
+      </div>
+      <div class="log-extra-grid">
+        <div class="form-group">
+          <label for="logDuration">Duration (mins)</label>
+          <input type="number" id="logDuration" min="5" max="2000" placeholder="e.g. 165">
+        </div>
+        <div class="form-group">
+          <label for="logRating">Rating</label>
+          <select class="form-select" id="logRating">
+            <option value="">—</option>
+            <option value="5">★★★★★ (5)</option>
+            <option value="4">★★★★☆ (4)</option>
+            <option value="3">★★★☆☆ (3)</option>
+            <option value="2">★★☆☆☆ (2)</option>
+            <option value="1">★☆☆☆☆ (1)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="logCondition">Observed Cond.</label>
+          <select class="form-select" id="logCondition">
+            <option value="">—</option>
+            <option value="Dry">☀️ Dry</option>
+            <option value="Damp">💧 Damp</option>
+            <option value="Muddy">🟤 Muddy</option>
+            <option value="Snowy">❄️ Snowy</option>
+            <option value="Icy">🧊 Icy</option>
+          </select>
+        </div>
       </div>
       <div class="log-note-row">
         <input type="text" id="logNote" placeholder="Optional note (conditions, who you went with…)" maxlength="200">
@@ -825,6 +1075,7 @@
   <div class="cdc-body">
     <div class="cdc-cond" id="cdcBadge"></div>
     <div id="cdcStats"></div>
+    <div id="cdcForecast"></div>
   </div>
   <div class="cdc-footer">
     <a class="cdc-nws-link" id="cdcLink" target="_blank" rel="noopener">View NWS Point Forecast ↗</a>
@@ -881,10 +1132,12 @@ const CANONICAL_TRAILS = [
   { canonical_id: 'rice-lake',                  trail_name: 'Rice Lake',                    nearest_town: 'Dunton, CO',        driving_dist: '~345 mi', has_lake: 1, water_feature_details: 'Extreme solitude in high alpine.',                               difficulty: 'Moderate', length: '~5.0 mi',  elevation_gain: '~1,200 ft', lat: 37.8612, lng: -108.0312, alltrails_link: '' },
 ];
 
-// ── localStorage data layer ───────────────────────────────────────────────────
+// ── Storage Adapter (API-first with localStorage fallback) ─────────────────────
 const LS_TRAILS = 'hiking_trails';
 const LS_LOGS   = 'hiking_logs';
 const LS_SEQ    = 'hiking_seq';
+
+let storageMode = 'local'; // 'api' or 'local'
 
 function nextId() {
   const n = (parseInt(localStorage.getItem(LS_SEQ) || '0') + 1);
@@ -896,10 +1149,7 @@ function getStoredLogs()   { return JSON.parse(localStorage.getItem(LS_LOGS)   |
 function saveStoredTrails(t) { localStorage.setItem(LS_TRAILS, JSON.stringify(t)); }
 function saveStoredLogs(l)   { localStorage.setItem(LS_LOGS,   JSON.stringify(l)); }
 
-// Idempotent seed: runs on every page load.
-// Pass 1 — backfill canonical_id onto existing rows matched by name.
-// Pass 2 — insert any canonical trail that has no row yet.
-function syncCanonicalTrails() {
+function syncCanonicalTrailsLocal() {
   const stored = getStoredTrails();
   let changed = false;
   for (const canon of CANONICAL_TRAILS) {
@@ -909,36 +1159,77 @@ function syncCanonicalTrails() {
       byName.canonical_id = canon.canonical_id;
       changed = true;
     } else {
-      stored.push({ ...canon, id: nextId(), completed: 0, notes: '', created_at: new Date().toISOString() });
+      stored.push({ ...canon, id: nextId(), completed: 0, notes: '', dog_friendly: 1, created_at: new Date().toISOString() });
       changed = true;
     }
   }
   if (changed) saveStoredTrails(stored);
 }
 
-// Return all trails with log_count + last_hiked computed, sorted by name.
-function getTrailsWithStats() {
+function getLocalTrailsWithStats() {
   const trails = getStoredTrails();
   const logs   = getStoredLogs();
   return trails.map(t => {
     const tl = logs.filter(l => l.trail_id === t.id);
     const dates = tl.map(l => l.hiked_date).sort().reverse();
-    return { ...t, log_count: tl.length, last_hiked: dates[0] || null };
+    const ratings = tl.map(l => l.rating).filter(Boolean);
+    const avg_rating = ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null;
+    return { ...t, log_count: tl.length, last_hiked: dates[0] || null, avg_rating };
   }).sort((a, b) => a.trail_name.localeCompare(b.trail_name));
+}
+
+async function detectStorageMode() {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1200);
+    const res = await fetch('/api/health', { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.ok) storageMode = 'api';
+    }
+  } catch { storageMode = 'local'; }
+  const pill = document.getElementById('syncPill');
+  if (pill) {
+    if (storageMode === 'api') {
+      pill.textContent = '🟢 SQLite Synced';
+      pill.classList.add('api');
+    } else {
+      pill.textContent = '💾 Local Mode';
+      pill.classList.remove('api');
+    }
+  }
 }
 
 // ── App state ─────────────────────────────────────────────────────────────────
 let allTrails = [];
+let allLogs   = [];
 let trails    = [];
 let sortCol = 'trail_name';
 let sortDir = 1;
 let deleteTargetId = null;
+let originCoords = null; // { lat, lng, label }
 
-function fetchAllTrails() {
-  allTrails = getTrailsWithStats();
+async function fetchAllTrails() {
+  if (storageMode === 'api') {
+    const [tRes, lRes] = await Promise.all([fetch('/api/trails'), fetch('/api/logs')]);
+    allTrails = await tRes.json();
+    allLogs   = await lRes.json();
+  } else {
+    allTrails = getLocalTrailsWithStats();
+    const tMap = new Map(allTrails.map(t => [t.id, t]));
+    allLogs = getStoredLogs()
+      .map(l => {
+        const t = tMap.get(l.trail_id);
+        return t ? { ...l, trail_name: t.trail_name, nearest_town: t.nearest_town, length: t.length, elevation_gain: t.elevation_gain, difficulty: t.difficulty } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.hiked_date.localeCompare(a.hiked_date) || b.id - a.id);
+  }
   updateStats();
   applyFilters();
   applyMapFilter();
+  if (document.getElementById('journalView').style.display !== 'none') renderJournal();
 }
 
 function updateStats() {
@@ -950,20 +1241,85 @@ function updateStats() {
   document.getElementById('statHard').textContent      = allTrails.filter(t => t.difficulty === 'Hard').length;
 }
 
-// Pure client-side: filter allTrails → trails → re-render table.
-// Map is not touched here; it always shows the complete set.
+// ── Proximity & Numeric Parsers ───────────────────────────────────────────────
+function parseNum(v) {
+  const n = parseFloat(String(v ?? '').replace(/,/g, '').replace(/[^0-9.]/g, ''));
+  return isNaN(n) ? null : n;
+}
+
+function haversineMiles(lat1, lng1, lat2, lng2) {
+  const R = 3958.8;
+  const toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getDisplayDist(trail) {
+  if (originCoords && trail.lat && trail.lng) {
+    const mi = Math.round(haversineMiles(originCoords.lat, originCoords.lng, trail.lat, trail.lng));
+    return `${mi} mi (air)`;
+  }
+  return trail.driving_dist || '—';
+}
+
+function onOriginChange() {
+  const val = document.getElementById('originSelect').value;
+  if (!val) {
+    originCoords = null;
+    applyFilters();
+    return;
+  }
+  if (val === 'geo') {
+    if (!navigator.geolocation) { toast('Geolocation not supported', 'error'); document.getElementById('originSelect').value = ''; return; }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        originCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'My Location' };
+        sortCol = 'driving_dist'; sortDir = 1;
+        applyFilters();
+        toast('Sorted by distance from your location', 'success');
+      },
+      () => { toast('Could not get your location', 'error'); document.getElementById('originSelect').value = ''; }
+    );
+    return;
+  }
+  const [lat, lng] = val.split(',').map(Number);
+  originCoords = { lat, lng };
+  sortCol = 'driving_dist'; sortDir = 1;
+  applyFilters();
+}
+
+function matchesCondFilter(trail, filterVal) {
+  if (!filterVal) return true;
+  const c = conditionsCache[trail.canonical_id || String(trail.id)];
+  if (!c) return true;
+  if (filterVal === 'dry') return c.key === 'dry' || c.key === 'damp';
+  if (filterVal === 'snowfree') return c.key !== 'snowy' && c.key !== 'icy';
+  return true;
+}
+
 function applyFilters() {
   const search = document.getElementById('searchInput').value.trim().toLowerCase();
   const diff   = document.getElementById('filterDiff').value;
+  const maxLen = parseFloat(document.getElementById('filterMaxLen').value) || null;
+  const cond   = document.getElementById('filterCond').value;
+  const road   = document.getElementById('filterRoad').value;
   const lake   = document.getElementById('filterLake').value;
   const done   = document.getElementById('filterDone').value;
 
   trails = allTrails.filter(t => {
     if (search) {
-      const hay = `${t.trail_name} ${t.nearest_town || ''} ${t.water_feature_details || ''}`.toLowerCase();
+      const hay = `${t.trail_name} ${t.nearest_town || ''} ${t.water_feature_details || ''} ${t.permit_info || ''}`.toLowerCase();
       if (!hay.includes(search)) return false;
     }
     if (diff && t.difficulty !== diff) return false;
+    if (maxLen !== null) {
+      const len = parseNum(t.length);
+      if (len === null || len > maxLen) return false;
+    }
+    if (!matchesCondFilter(t, cond)) return false;
+    if (road === '2WD' && t.road_access && t.road_access !== '2WD') return false;
     if (lake !== '' && t.has_lake !== Number(lake)) return false;
     if (done !== '' && t.completed !== Number(done)) return false;
     return true;
@@ -979,16 +1335,13 @@ function sortBy(col) {
 }
 
 function sortVal(trail, col) {
-  const v = trail[col];
-  if (col === 'driving_dist' || col === 'length') {
-    // e.g. "~8.0 mi" → 8.0, "~0.5 mi" → 0.5
-    const n = parseFloat(String(v).replace(/[^0-9.]/g, ''));
-    return isNaN(n) ? Infinity : n;
+  if (col === 'driving_dist' && originCoords && trail.lat && trail.lng) {
+    return haversineMiles(originCoords.lat, originCoords.lng, trail.lat, trail.lng);
   }
-  if (col === 'elevation_gain') {
-    // e.g. "~1,900 ft" → 1900
-    const n = parseFloat(String(v).replace(/,/g, '').replace(/[^0-9.]/g, ''));
-    return isNaN(n) ? Infinity : n;
+  const v = trail[col];
+  if (col === 'driving_dist' || col === 'length' || col === 'elevation_gain') {
+    const n = parseNum(v);
+    return n === null ? Infinity : n;
   }
   return typeof v === 'number' ? v : (v ?? '');
 }
@@ -1002,10 +1355,20 @@ function sortAndRender() {
   renderTable(sorted);
 }
 
-// --- Trail Conditions (Open-Meteo weather proxy) ---
+// ── Batched Open-Meteo 7-Day Forecast & Trail Conditions ──────────────────────
 const conditionsCache = {};
+const WMO_ICON = code => {
+  if (code === 0) return '☀️';
+  if (code <= 3)  return '⛅';
+  if (code <= 48) return '🌫️';
+  if (code <= 67 || (code >= 80 && code <= 82)) return '🌧️';
+  if (code <= 77 || (code >= 85 && code <= 86)) return '❄️';
+  if (code >= 95) return '⛈️';
+  return '🌤️';
+};
 
-function interpretConditions({ time, precipitation, snow_depth, temperature_2m }) {
+function interpretConditions(data) {
+  const { time, precipitation, snow_depth, temperature_2m } = data.hourly;
   const now = Date.now() / 1000;
   const h24 = now - 86400;
   const h72 = now - 86400 * 3;
@@ -1031,36 +1394,149 @@ function interpretConditions({ time, precipitation, snow_depth, temperature_2m }
     maxTempF: maxTemp === -Infinity ? null : Math.round(maxTemp * 9/5 + 32),
   };
   let key, label, emoji;
-  if (maxSnow > 0.1)          { key = 'snowy'; label = 'Snowy'; emoji = '❄️'; }
-  else if (minTemp < 0 && p72 > 1) { key = 'icy'; label = 'Icy'; emoji = '🧊'; }
-  else if (p24 > 8)           { key = 'muddy'; label = 'Muddy'; emoji = '🟤'; }
-  else if (p24 > 2)           { key = 'wet';   label = 'Wet';   emoji = '🌧️'; }
-  else if (p72 > 5)           { key = 'damp';  label = 'Damp';  emoji = '💧'; }
-  else                        { key = 'dry';   label = 'Dry';   emoji = '☀️'; }
-  return { key, label, emoji, stats };
-}
+  if (maxSnow > 0.1)               { key = 'snowy'; label = 'Snowy'; emoji = '❄️'; }
+  else if (minTemp < 0 && p72 > 1) { key = 'icy';   label = 'Icy';   emoji = '🧊'; }
+  else if (p24 > 8)                { key = 'muddy'; label = 'Muddy'; emoji = '🟤'; }
+  else if (p24 > 2)                { key = 'wet';   label = 'Wet';   emoji = '🌧️'; }
+  else if (p72 > 5)                { key = 'damp';  label = 'Damp';  emoji = '💧'; }
+  else                             { key = 'dry';   label = 'Dry';   emoji = '☀️'; }
 
-async function fetchTrailConditions(trail) {
-  if (!trail.lat || !trail.lng) return;
-  const key = trail.canonical_id || String(trail.id);
-  try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${trail.lat}&longitude=${trail.lng}&hourly=precipitation,snow_depth,temperature_2m&past_days=3&forecast_days=0&timezone=auto&timeformat=unixtime`;
-    const data = await fetch(url).then(r => r.json());
-    conditionsCache[key] = interpretConditions(data.hourly);
-    const el = document.getElementById(`cond-${key}`);
-    if (el) {
-      const c = conditionsCache[key];
-      el.outerHTML = condBadgeHtml(key, c);
+  // Parse 7-day forecast (skip past_days=3)
+  const forecast = [];
+  let bestDay = null;
+  if (data.daily?.time) {
+    const d = data.daily;
+    const todayStart = Math.floor(Date.now() / 86400000) * 86400 - 43200;
+    for (let i = 0; i < d.time.length; i++) {
+      if (d.time[i] < todayStart) continue;
+      if (forecast.length >= 7) break;
+      const dt = new Date(d.time[i] * 1000);
+      const dayName = dt.toLocaleDateString('en-US', { weekday: 'short' });
+      const hiF = Math.round((d.temperature_2m_max[i] ?? 0) * 9/5 + 32);
+      const loF = Math.round((d.temperature_2m_min[i] ?? 0) * 9/5 + 32);
+      const pop = d.precipitation_probability_max?.[i] ?? 0;
+      const wind = Math.round((d.wind_gusts_10m_max?.[i] ?? 0) * 0.621371); // mph
+      const code = d.weather_code?.[i] ?? 0;
+      const warn = wind >= 30 || pop >= 60 || code >= 95;
+      // Score: lower is better
+      const score = pop + (wind > 20 ? (wind - 20) * 1.5 : 0) + (code >= 95 ? 50 : 0);
+      const item = { dayName, hiF, loF, pop, wind, icon: WMO_ICON(code), warn, score };
+      forecast.push(item);
+      if (!bestDay || item.score < bestDay.score) bestDay = item;
     }
-  } catch (e) { /* network error — leave spinner in place */ }
+  }
+  return { key, label, emoji, stats, forecast, bestDay };
 }
 
 async function loadAllConditions() {
-  const trails = allTrails.filter(t => t.lat && t.lng);
-  await Promise.allSettled(trails.map(fetchTrailConditions));
+  const withCoords = allTrails.filter(t => t.lat && t.lng);
+  const CHUNK = 25;
+  for (let i = 0; i < withCoords.length; i += CHUNK) {
+    const batch = withCoords.slice(i, i + CHUNK);
+    const lats = batch.map(t => t.lat).join(',');
+    const lngs = batch.map(t => t.lng).join(',');
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}&hourly=precipitation,snow_depth,temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max&past_days=3&forecast_days=7&timezone=auto&timeformat=unixtime`;
+      const raw = await fetch(url).then(r => r.json());
+      const list = Array.isArray(raw) ? raw : [raw];
+      batch.forEach((t, idx) => {
+        const res = list[idx];
+        if (!res?.hourly) return;
+        const key = t.canonical_id || String(t.id);
+        conditionsCache[key] = interpretConditions(res);
+        const el = document.getElementById(`cond-${key}`);
+        if (el) el.outerHTML = condBadgeHtml(key, conditionsCache[key]);
+      });
+    } catch (e) { /* network error */ }
+  }
   applyMapFilter();
 }
 
+// ── GPX Parser & Elevation Profile SVG ────────────────────────────────────────
+function parseGpxPoints(xmlText) {
+  const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+  const pts = Array.from(doc.querySelectorAll('trkpt, rtept'));
+  if (!pts.length) return null;
+  const raw = pts.map(p => {
+    const lat = parseFloat(p.getAttribute('lat'));
+    const lng = parseFloat(p.getAttribute('lon'));
+    const eleEl = p.querySelector('ele');
+    const eleFt = eleEl ? Math.round(parseFloat(eleEl.textContent) * 3.28084) : null;
+    return [lat, lng, eleFt];
+  }).filter(([la, ln]) => !isNaN(la) && !isNaN(ln));
+  if (!raw.length) return null;
+
+  // Compute total distance & gain before downsampling
+  let totalMi = 0, gainFt = 0;
+  for (let i = 1; i < raw.length; i++) {
+    totalMi += haversineMiles(raw[i - 1][0], raw[i - 1][1], raw[i][0], raw[i][1]);
+    if (raw[i][2] !== null && raw[i - 1][2] !== null && raw[i][2] > raw[i - 1][2]) {
+      gainFt += (raw[i][2] - raw[i - 1][2]);
+    }
+  }
+  // Downsample to <= 220 points
+  const step = Math.max(1, Math.ceil(raw.length / 220));
+  const sampled = raw.filter((_, idx) => idx % step === 0 || idx === raw.length - 1);
+  return { points: sampled, totalMi: Math.round(totalMi * 10) / 10, gainFt: Math.round(gainFt) };
+}
+
+function getGpxPoints(trail) {
+  if (!trail?.gpx_data) return null;
+  try {
+    const parsed = typeof trail.gpx_data === 'string' ? JSON.parse(trail.gpx_data) : trail.gpx_data;
+    return Array.isArray(parsed) && parsed.length >= 2 ? parsed : null;
+  } catch { return null; }
+}
+
+function renderElevationSvg(points, width = 220, height = 56) {
+  const eles = points.map(p => p[2]).filter(e => e !== null && e !== undefined);
+  if (eles.length < 2) return '';
+  const minE = Math.min(...eles);
+  const maxE = Math.max(...eles);
+  const span = Math.max(1, maxE - minE);
+  const coords = points.map((p, i) => {
+    const x = (i / (points.length - 1)) * width;
+    const y = height - 4 - (((p[2] ?? minE) - minE) / span) * (height - 10);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  return `
+    <div class="elev-chart-box">
+      <div class="elev-chart-label"><span>Elevation Profile</span><span>${minE.toLocaleString()}–${maxE.toLocaleString()} ft</span></div>
+      <svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" style="display:block">
+        <polyline fill="none" stroke="#2d6a4f" stroke-width="2" points="${coords}"/>
+      </svg>
+    </div>`;
+}
+
+function handleGpxUpload(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const res = parseGpxPoints(reader.result);
+    if (!res) { toast('Could not parse GPX track points', 'error'); return; }
+    document.getElementById('fieldGpxJson').value = JSON.stringify(res.points);
+    document.getElementById('gpxStatus').textContent = `GPX loaded (${res.points.length} pts, ~${res.totalMi} mi)`;
+    document.getElementById('gpxClearBtn').style.display = 'inline-block';
+    document.getElementById('modalElevPreview').innerHTML = renderElevationSvg(res.points, 360, 64);
+    if (!document.getElementById('fieldLat').value) document.getElementById('fieldLat').value = res.points[0][0].toFixed(4);
+    if (!document.getElementById('fieldLng').value) document.getElementById('fieldLng').value = res.points[0][1].toFixed(4);
+    if (!document.getElementById('fieldLength').value && res.totalMi) document.getElementById('fieldLength').value = `~${res.totalMi} mi`;
+    if (!document.getElementById('fieldElev').value && res.gainFt) document.getElementById('fieldElev').value = `~${res.gainFt.toLocaleString()} ft`;
+    toast('GPX route attached!', 'success');
+  };
+  reader.readAsText(file);
+}
+
+function clearGpxInModal() {
+  document.getElementById('fieldGpxJson').value = '';
+  document.getElementById('fieldGpxFile').value = '';
+  document.getElementById('gpxStatus').textContent = 'No GPX route attached';
+  document.getElementById('gpxClearBtn').style.display = 'none';
+  document.getElementById('modalElevPreview').innerHTML = '';
+}
+
+// ── Table Rendering ───────────────────────────────────────────────────────────
 function diffBadge(d) {
   if (!d) return '';
   const cls = { Easy: 'badge-easy', Moderate: 'badge-moderate', Hard: 'badge-hard' };
@@ -1074,19 +1550,33 @@ function renderTable(data) {
   empty.style.display = 'none';
   tbody.innerHTML = data.map(t => {
     const logChip = t.log_count > 0
-      ? `<div class="log-chip">📅 <span class="log-count">${t.log_count}×</span> ${fmtDate(t.last_hiked)}</div>`
+      ? `<div class="log-chip">📅 <span class="log-count">${t.log_count}×</span> ${fmtDate(t.last_hiked)}${t.avg_rating ? ` · ★${t.avg_rating}` : ''}</div>`
       : '';
+    const metaPills = [
+      t.road_access ? `<span class="meta-pill ${t.road_access === '4WD' ? 'warn' : ''}">${esc(t.road_access)}</span>` : '',
+      t.permit_info ? `<span class="meta-pill warn" title="${esc(t.permit_info)}">🎟️ Permit</span>` : '',
+      t.dog_friendly === 0 ? `<span class="meta-pill">🚫🐕</span>` : '',
+      getGpxPoints(t) ? `<span class="meta-pill gpx" onclick="focusTrailOnMap(${t.id})" title="View GPX route on map">〰 GPX</span>` : '',
+    ].filter(Boolean).join('');
     const noteLine = t.notes
       ? `<br><small style="color:var(--gray-400)">${esc(t.notes.slice(0,60))}${t.notes.length>60?'…':''}</small>`
       : '';
+    const dirLink = (t.lat && t.lng)
+      ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}" target="_blank" rel="noopener" class="trail-link">Directions ↗</a>`
+      : '';
+    const atLink = t.alltrails_link
+      ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="trail-link">AllTrails ↗</a>`
+      : '';
+    const linksHtml = [dirLink, atLink].filter(Boolean).join(' · ') || '<span class="no-link">—</span>';
+
     return `
     <tr class="${t.completed ? 'completed-row' : ''}" data-id="${t.id}">
       <td class="check-col">
         <input type="checkbox" class="complete-toggle" ${t.completed ? 'checked' : ''} onchange="toggleComplete(${t.id})" title="Mark as completed">
       </td>
-      <td><strong>${esc(t.trail_name)}</strong>${noteLine}${logChip}</td>
+      <td><strong>${esc(t.trail_name)}</strong> ${metaPills}${noteLine}${logChip}</td>
       <td data-col="town"  >${esc(t.nearest_town || '—')}</td>
-      <td data-col="drive" >${esc(t.driving_dist || '—')}</td>
+      <td data-col="drive" >${esc(getDisplayDist(t))}</td>
       <td>${diffBadge(t.difficulty)}</td>
       <td data-col="cond"  >${(() => { const k = t.canonical_id || String(t.id); const c = conditionsCache[k]; return c ? condBadgeHtml(k, c) : (t.lat && t.lng ? `<span class="cond-loading" id="cond-${k}">···</span>` : '—'); })()}</td>
       <td data-col="length">${esc(t.length || '—')}</td>
@@ -1094,12 +1584,12 @@ function renderTable(data) {
       <td data-col="lake"  style="text-align:center">${t.has_lake ? '<span class="lake-yes" title="Has a lake">💧</span>' : '<span class="lake-no">—</span>'}</td>
       <td data-col="water" style="max-width:200px;white-space:normal;font-size:.8rem;color:var(--gray-600)">${esc(t.water_feature_details || '')}</td>
       <td data-col="coords">${t.lat && t.lng ? `<span class="coords">${t.lat.toFixed(4)}, ${t.lng.toFixed(4)}</span>` : '—'}</td>
-      <td data-col="link"  >${t.alltrails_link ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="trail-link">AllTrails ↗</a>` : '<span class="no-link">—</span>'}</td>
+      <td data-col="link"  >${linksHtml}</td>
       <td>
         <div class="actions">
-          <button class="btn-icon log" onclick="openLogModal(${t.id}, '${esc(t.trail_name)}')" title="Log a hike date">📅</button>
+          <button class="btn-icon log" onclick="openLogModal(${t.id}, ${JSON.stringify(t.trail_name).replace(/"/g,'&quot;')})" title="Log a hike date">📅</button>
           <button class="btn-icon edit" onclick="openEdit(${t.id})" title="Edit">✏️</button>
-          <button class="btn-icon del" onclick="openDeleteConfirm(${t.id}, '${esc(t.trail_name)}')" title="Delete">🗑️</button>
+          <button class="btn-icon del" onclick="openDeleteConfirm(${t.id}, ${JSON.stringify(t.trail_name).replace(/"/g,'&quot;')})" title="Delete">🗑️</button>
         </div>
       </td>
     </tr>`;
@@ -1111,12 +1601,17 @@ function esc(str) {
   return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-function toggleComplete(id) {
-  const stored = getStoredTrails();
-  const t = stored.find(t => t.id === id);
-  if (t) t.completed = t.completed ? 0 : 1;
-  saveStoredTrails(stored);
-  fetchAllTrails();
+// ── CRUD Operations (API or localStorage) ─────────────────────────────────────
+async function toggleComplete(id) {
+  if (storageMode === 'api') {
+    await fetch(`/api/trails/${id}/complete`, { method: 'PATCH' });
+  } else {
+    const stored = getStoredTrails();
+    const t = stored.find(t => t.id === id);
+    if (t) t.completed = t.completed ? 0 : 1;
+    saveStoredTrails(stored);
+  }
+  await fetchAllTrails();
 }
 
 function openModal(trail = null) {
@@ -1128,27 +1623,42 @@ function openModal(trail = null) {
   document.getElementById('fieldDiff').value = trail?.difficulty ?? '';
   document.getElementById('fieldLength').value = trail?.length ?? '';
   document.getElementById('fieldElev').value = trail?.elevation_gain ?? '';
+  document.getElementById('fieldRoad').value = trail?.road_access ?? '';
+  document.getElementById('fieldPermit').value = trail?.permit_info ?? '';
   document.getElementById('fieldLat').value = trail?.lat ?? '';
   document.getElementById('fieldLng').value = trail?.lng ?? '';
   document.getElementById('fieldWater').value = trail?.water_feature_details ?? '';
   document.getElementById('fieldLink').value = trail?.alltrails_link ?? '';
   document.getElementById('fieldNotes').value = trail?.notes ?? '';
   document.getElementById('fieldLake').checked = !!trail?.has_lake;
+  document.getElementById('fieldDog').checked = trail ? trail.dog_friendly !== 0 : true;
   document.getElementById('fieldCompleted').checked = !!trail?.completed;
+
+  const pts = getGpxPoints(trail);
+  if (pts) {
+    document.getElementById('fieldGpxJson').value = JSON.stringify(pts);
+    document.getElementById('gpxStatus').textContent = `GPX route attached (${pts.length} pts)`;
+    document.getElementById('gpxClearBtn').style.display = 'inline-block';
+    document.getElementById('modalElevPreview').innerHTML = renderElevationSvg(pts, 360, 64);
+  } else {
+    clearGpxInModal();
+  }
+
   document.getElementById('modalOverlay').classList.add('open');
   document.getElementById('fieldName').focus();
 }
 
 function openEdit(id) {
-  const trail = getStoredTrails().find(t => t.id === id);
+  const trail = allTrails.find(t => t.id === id);
   if (trail) openModal(trail);
 }
 
 function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
 function closeModalOnBg(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
 
-function saveTrail() {
+async function saveTrail() {
   const idStr = document.getElementById('fieldId').value;
+  const gpxVal = document.getElementById('fieldGpxJson').value;
   const payload = {
     trail_name: document.getElementById('fieldName').value.trim(),
     nearest_town: document.getElementById('fieldTown').value.trim(),
@@ -1156,26 +1666,38 @@ function saveTrail() {
     difficulty: document.getElementById('fieldDiff').value,
     length: document.getElementById('fieldLength').value.trim(),
     elevation_gain: document.getElementById('fieldElev').value.trim(),
+    road_access: document.getElementById('fieldRoad').value || null,
+    permit_info: document.getElementById('fieldPermit').value.trim() || null,
     lat: parseFloat(document.getElementById('fieldLat').value) || null,
     lng: parseFloat(document.getElementById('fieldLng').value) || null,
     water_feature_details: document.getElementById('fieldWater').value.trim(),
     alltrails_link: document.getElementById('fieldLink').value.trim(),
     notes: document.getElementById('fieldNotes').value.trim(),
     has_lake: document.getElementById('fieldLake').checked ? 1 : 0,
+    dog_friendly: document.getElementById('fieldDog').checked ? 1 : 0,
     completed: document.getElementById('fieldCompleted').checked ? 1 : 0,
+    gpx_data: gpxVal || null,
   };
   if (!payload.trail_name) { toast('Trail name is required', 'error'); return; }
-  const stored = getStoredTrails();
-  if (idStr) {
-    const idx = stored.findIndex(t => t.id === Number(idStr));
-    if (idx >= 0) stored[idx] = { ...stored[idx], ...payload, updated_at: new Date().toISOString() };
+
+  if (storageMode === 'api') {
+    const url = idStr ? `/api/trails/${idStr}` : '/api/trails';
+    const method = idStr ? 'PUT' : 'POST';
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok) { toast('Failed to save trail', 'error'); return; }
   } else {
-    stored.push({ ...payload, id: nextId(), created_at: new Date().toISOString() });
+    const stored = getStoredTrails();
+    if (idStr) {
+      const idx = stored.findIndex(t => t.id === Number(idStr));
+      if (idx >= 0) stored[idx] = { ...stored[idx], ...payload, updated_at: new Date().toISOString() };
+    } else {
+      stored.push({ ...payload, id: nextId(), created_at: new Date().toISOString() });
+    }
+    saveStoredTrails(stored);
   }
-  saveStoredTrails(stored);
   toast(idStr ? 'Trail updated!' : 'Trail added!', 'success');
   closeModal();
-  fetchAllTrails();
+  await fetchAllTrails();
 }
 
 function openDeleteConfirm(id, name) {
@@ -1184,13 +1706,17 @@ function openDeleteConfirm(id, name) {
   document.getElementById('confirmOverlay').classList.add('open');
 }
 function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('open'); deleteTargetId = null; }
-function confirmDelete() {
+async function confirmDelete() {
   if (!deleteTargetId) return;
-  saveStoredTrails(getStoredTrails().filter(t => t.id !== deleteTargetId));
-  saveStoredLogs(getStoredLogs().filter(l => l.trail_id !== deleteTargetId));
+  if (storageMode === 'api') {
+    await fetch(`/api/trails/${deleteTargetId}`, { method: 'DELETE' });
+  } else {
+    saveStoredTrails(getStoredTrails().filter(t => t.id !== deleteTargetId));
+    saveStoredLogs(getStoredLogs().filter(l => l.trail_id !== deleteTargetId));
+  }
   toast('Trail deleted', 'success');
   closeConfirm();
-  fetchAllTrails();
+  await fetchAllTrails();
 }
 
 function toast(msg, type = '') {
@@ -1201,23 +1727,25 @@ function toast(msg, type = '') {
   setTimeout(() => el.remove(), 3000);
 }
 
-// --- Log modal ---
+// ── Log Modal ─────────────────────────────────────────────────────────────────
 let logTrailId = null;
 
 function fmtDate(iso) {
   if (!iso) return '';
-  // iso is YYYY-MM-DD; parse as local date to avoid timezone shift
   const [y, m, d] = iso.split('-');
   return new Date(+y, +m - 1, +d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function openLogModal(id, name) {
+async function openLogModal(id, name) {
   logTrailId = id;
   document.getElementById('logTrailName').textContent = name;
   document.getElementById('logDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('logDuration').value = '';
+  document.getElementById('logRating').value = '';
+  document.getElementById('logCondition').value = '';
   document.getElementById('logNote').value = '';
   document.getElementById('logOverlay').classList.add('open');
-  refreshLogList();
+  await refreshLogList();
 }
 
 function closeLogModal() {
@@ -1226,50 +1754,131 @@ function closeLogModal() {
 }
 function closeLogOnBg(e) { if (e.target === document.getElementById('logOverlay')) closeLogModal(); }
 
-function refreshLogList() {
-  const logs = getStoredLogs()
-    .filter(l => l.trail_id === logTrailId)
-    .sort((a, b) => b.hiked_date.localeCompare(a.hiked_date));
+async function refreshLogList() {
+  let logs = [];
+  if (storageMode === 'api') {
+    logs = await fetch(`/api/trails/${logTrailId}/logs`).then(r => r.json());
+  } else {
+    logs = getStoredLogs()
+      .filter(l => l.trail_id === logTrailId)
+      .sort((a, b) => b.hiked_date.localeCompare(a.hiked_date));
+  }
   const list = document.getElementById('logList');
   if (!logs.length) {
     list.innerHTML = '<div class="log-empty">No hikes logged yet.</div>';
     return;
   }
-  list.innerHTML = logs.map(l => `
+  list.innerHTML = logs.map(l => {
+    const extras = [
+      l.rating ? `★${l.rating}` : '',
+      l.duration_mins ? `${l.duration_mins}m` : '',
+      l.observed_condition ? esc(l.observed_condition) : '',
+    ].filter(Boolean).join(' · ');
+    return `
     <div class="log-entry" id="log-${l.id}">
       <span class="log-entry-date">${fmtDate(l.hiked_date)}</span>
-      <span class="log-entry-note">${l.note ? esc(l.note) : '<em style="opacity:.5">no note</em>'}</span>
+      <span class="log-entry-note">${extras ? `<strong>${extras}</strong> — ` : ''}${l.note ? esc(l.note) : '<em style="opacity:.5">no note</em>'}</span>
       <button class="log-entry-del" onclick="deleteLog(${l.id})" title="Remove this entry">✕</button>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
 
-function submitLog() {
+async function submitLog() {
   const date = document.getElementById('logDate').value;
   if (!date) { toast('Pick a date first', 'error'); return; }
-  const note = document.getElementById('logNote').value.trim();
-  const logs = getStoredLogs();
-  logs.push({ id: nextId(), trail_id: logTrailId, hiked_date: date, note: note || null, created_at: new Date().toISOString() });
-  saveStoredLogs(logs);
-  // auto-mark trail completed
-  const stored = getStoredTrails();
-  const t = stored.find(t => t.id === logTrailId);
-  if (t) { t.completed = 1; saveStoredTrails(stored); }
+  const payload = {
+    hiked_date: date,
+    note: document.getElementById('logNote').value.trim() || null,
+    duration_mins: parseInt(document.getElementById('logDuration').value) || null,
+    rating: parseInt(document.getElementById('logRating').value) || null,
+    observed_condition: document.getElementById('logCondition').value || null,
+  };
+  if (storageMode === 'api') {
+    const res = await fetch(`/api/trails/${logTrailId}/logs`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    if (!res.ok) { toast('Failed to log hike', 'error'); return; }
+  } else {
+    const logs = getStoredLogs();
+    logs.push({ id: nextId(), trail_id: logTrailId, ...payload, created_at: new Date().toISOString() });
+    saveStoredLogs(logs);
+    const stored = getStoredTrails();
+    const t = stored.find(t => t.id === logTrailId);
+    if (t) { t.completed = 1; saveStoredTrails(stored); }
+  }
   document.getElementById('logNote').value = '';
   toast('Hike logged!', 'success');
-  refreshLogList();
-  fetchAllTrails();
+  await refreshLogList();
+  await fetchAllTrails();
 }
 
-function deleteLog(logId) {
-  saveStoredLogs(getStoredLogs().filter(l => l.id !== logId));
-  refreshLogList();
-  fetchAllTrails();
+async function deleteLog(logId) {
+  if (storageMode === 'api') {
+    await fetch(`/api/logs/${logId}`, { method: 'DELETE' });
+  } else {
+    saveStoredLogs(getStoredLogs().filter(l => l.id !== logId));
+  }
+  await refreshLogList();
+  await fetchAllTrails();
 }
 
-// --- Map ---
+// ── Export / Import Backup ────────────────────────────────────────────────────
+async function exportData(fmt) {
+  let payload;
+  if (storageMode === 'api') {
+    payload = await fetch('/api/export').then(r => r.json());
+  } else {
+    payload = { version: 1, exported_at: new Date().toISOString(), trails: getStoredTrails(), logs: getStoredLogs() };
+  }
+  let blob, filename;
+  if (fmt === 'csv') {
+    const cols = ['trail_name','nearest_town','driving_dist','difficulty','length','elevation_gain','has_lake','completed','road_access','permit_info','dog_friendly','lat','lng','notes'];
+    const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [cols.join(','), ...payload.trails.map(t => cols.map(c => csvEsc(t[c])).join(','))];
+    blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    filename = `colorado-trails-${new Date().toISOString().slice(0,10)}.csv`;
+  } else {
+    blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    filename = `colorado-trails-backup-${new Date().toISOString().slice(0,10)}.json`;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast(`Exported ${fmt.toUpperCase()}`, 'success');
+}
+
+async function importData(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.trails) || !Array.isArray(data.logs)) throw new Error('Invalid backup file');
+    if (storageMode === 'api') {
+      const res = await fetch('/api/import', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Import failed');
+    } else {
+      saveStoredTrails(data.trails);
+      saveStoredLogs(data.logs);
+      syncCanonicalTrailsLocal();
+    }
+    toast(`Restored ${data.trails.length} trails & ${data.logs.length} logs`, 'success');
+    await fetchAllTrails();
+  } catch (err) {
+    toast(err.message || 'Import failed', 'error');
+  } finally {
+    e.target.value = '';
+  }
+}
+
+// ── Map & GPX Polyline ────────────────────────────────────────────────────────
 let map = null;
 let mapMarkers = [];
+let markerById = new Map();
+let activeGpxLayer = null;
 const DIFF_COLORS = { Easy: '#52b788', Moderate: '#f59e0b', Hard: '#ef4444' };
 const DIFF_PALE   = { Easy: '#d8f3dc',  Moderate: '#fef3c7', Hard: '#fee2e2' };
 const DIFF_TEXT   = { Easy: '#2d6a4f',  Moderate: '#92400e', Hard: '#991b1b' };
@@ -1311,10 +1920,32 @@ function initMap() {
   legend.addTo(map);
 }
 
+function showGpxOnMap(trail) {
+  if (activeGpxLayer) { activeGpxLayer.remove(); activeGpxLayer = null; }
+  const pts = getGpxPoints(trail);
+  if (!pts) return;
+  activeGpxLayer = L.polyline(pts.map(p => [p[0], p[1]]), { color: '#2563eb', weight: 4, opacity: 0.85 }).addTo(map);
+}
+
+function focusTrailOnMap(id) {
+  const t = allTrails.find(x => x.id === id);
+  if (!t || !t.lat || !t.lng) return;
+  switchTab('map');
+  setTimeout(() => {
+    showGpxOnMap(t);
+    const m = markerById.get(id);
+    if (m) {
+      map.setView([t.lat, t.lng], 12);
+      m.openPopup();
+    }
+  }, 50);
+}
+
 function updateMapMarkers(data) {
   if (!map) return;
   mapMarkers.forEach(m => m.remove());
   mapMarkers = [];
+  markerById.clear();
 
   data.forEach(t => {
     if (!t.lat || !t.lng) return;
@@ -1335,59 +1966,169 @@ function updateMapMarkers(data) {
     const waterLine = t.water_feature_details
       ? `<div class="popup-water">${esc(t.water_feature_details)}</div>`
       : '';
+    const metaItems = [
+      t.road_access ? `🚗 ${esc(t.road_access)}` : '',
+      t.dog_friendly === 0 ? '🚫 No dogs' : '',
+      t.permit_info ? `🎟️ ${esc(t.permit_info)}` : '',
+    ].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+    const metaLine = metaItems ? `<div class="popup-meta">${metaItems}</div>` : '';
+    const gpxPts = getGpxPoints(t);
+    const elevLine = gpxPts ? `<div class="popup-elev-wrap">${renderElevationSvg(gpxPts, 210, 46)}</div>` : '';
+
+    const ck = t.canonical_id || String(t.id);
+    const c = conditionsCache[ck];
+    const condLine = c
+      ? `<div class="popup-cond">${c.emoji} <strong>${c.label}</strong> · ${c.stats.p24mm}mm/24h${c.stats.snowCm > 0 ? ` · ${c.stats.snowCm}cm snow` : ''}${c.stats.minTempF !== null ? ` · Low ${c.stats.minTempF}°F` : ''}</div>`
+      : '';
+    const forecastLine = c?.bestDay
+      ? `<div class="popup-forecast">✨ Best day: ${c.bestDay.dayName} (${c.bestDay.icon} ${c.bestDay.hiF}°F, ${c.bestDay.pop}% precip)</div>`
+      : '';
+
+    const dirLink = `<a href="https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}" target="_blank" rel="noopener" class="popup-alltrails">Directions ↗</a>`;
     const atLink = t.alltrails_link
-      ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="popup-alltrails">View on AllTrails ↗</a>`
+      ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="popup-alltrails">AllTrails ↗</a>`
       : '';
 
     marker.bindPopup(`
-      <div style="min-width:220px">
+      <div style="min-width:230px">
         <div class="popup-name">${esc(t.trail_name)}</div>
-        <div class="popup-sub">${esc(t.nearest_town || '')}${t.driving_dist ? ' · ' + esc(t.driving_dist) : ''}</div>
+        <div class="popup-sub">${esc(t.nearest_town || '')}${t.driving_dist ? ' · ' + esc(getDisplayDist(t)) : ''}</div>
         <div class="popup-badges">
           <span style="background:${pale};color:${text}">${esc(t.difficulty || '')}</span>
           ${t.has_lake ? '<span style="background:#dbeafe;color:#1e40af">💧 Lake</span>' : ''}
           ${t.completed ? '<span style="background:#dcfce7;color:#166534">✓ Done</span>' : ''}
         </div>
         <div class="popup-stats">${esc(t.length || '?')} &nbsp;·&nbsp; ${esc(t.elevation_gain || '?')} gain</div>
-        ${logLine}${waterLine}${(() => { const ck = t.canonical_id || String(t.id); const c = conditionsCache[ck]; if (!c) return ''; const s = c.stats; return `<div class="popup-cond">${c.emoji} <strong>${c.label}</strong> · ${s.p24mm}mm/24h${s.snowCm > 0 ? ` · ${s.snowCm}cm snow` : ''}${s.minTempF !== null ? ` · Low ${s.minTempF}°F` : ''}</div>`; })()}
-        <button class="popup-log-btn" onclick="openLogModal(${t.id}, ${JSON.stringify(t.trail_name)})">📅 Log a Hike</button>
-        ${atLink}
+        ${metaLine}${logLine}${condLine}${forecastLine}${elevLine}${waterLine}
+        <button class="popup-log-btn" onclick="openLogModal(${t.id}, ${JSON.stringify(t.trail_name).replace(/"/g,'&quot;')})">📅 Log a Hike</button>
+        <div class="popup-links">${dirLink}${atLink}</div>
       </div>
-    `, { maxWidth: 260 });
+    `, { maxWidth: 270 });
 
+    marker.on('popupopen', () => showGpxOnMap(t));
     marker.addTo(map);
     mapMarkers.push(marker);
+    markerById.set(t.id, marker);
   });
 }
 
-function switchTab(tab) {
-  document.getElementById('mapView').style.display  = tab === 'map'  ? 'block' : 'none';
-  document.getElementById('listView').style.display = tab === 'list' ? 'block' : 'none';
-  document.getElementById('tabMap').classList.toggle('active',  tab === 'map');
-  document.getElementById('tabList').classList.toggle('active', tab === 'list');
-  if (tab === 'map') { setTimeout(() => map.invalidateSize(), 10); applyMapFilter(); }
-}
-
-function applyMapFilter() {
+function getMapFilteredTrails() {
   const search = (document.getElementById('mapSearch')?.value || '').trim().toLowerCase();
   const diff   = document.getElementById('mapFilterDiff')?.value || '';
+  const cond   = document.getElementById('mapFilterCond')?.value || '';
   const done   = document.getElementById('mapFilterDone')?.value ?? '';
-  const filtered = allTrails.filter(t => {
+  return allTrails.filter(t => {
     if (search) {
       const hay = `${t.trail_name} ${t.nearest_town || ''} ${t.water_feature_details || ''}`.toLowerCase();
       if (!hay.includes(search)) return false;
     }
     if (diff && t.difficulty !== diff) return false;
+    if (!matchesCondFilter(t, cond)) return false;
     if (done !== '' && t.completed !== Number(done)) return false;
     return true;
   });
+}
+
+function applyMapFilter() {
+  const filtered = getMapFilteredTrails();
   updateMapMarkers(filtered);
   const el = document.getElementById('mapPinCount');
   if (el) el.textContent = `${filtered.length} of ${allTrails.length} trails`;
 }
 
+function pickRandomHike() {
+  const isMap = document.getElementById('mapView').style.display !== 'none';
+  const pool = isMap ? getMapFilteredTrails() : trails;
+  if (!pool.length) { toast('No trails match your current filters', 'error'); return; }
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  toast(`🎲 Try: ${pick.trail_name}!`, 'success');
+  if (pick.lat && pick.lng) focusTrailOnMap(pick.id);
+}
+
+// ── Tabs & Journal Analytics ──────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('mapView').style.display     = tab === 'map'     ? 'block' : 'none';
+  document.getElementById('listView').style.display    = tab === 'list'    ? 'block' : 'none';
+  document.getElementById('journalView').style.display = tab === 'journal' ? 'block' : 'none';
+  document.getElementById('tabMap').classList.toggle('active',     tab === 'map');
+  document.getElementById('tabList').classList.toggle('active',    tab === 'list');
+  document.getElementById('tabJournal').classList.toggle('active', tab === 'journal');
+  if (tab === 'map') { setTimeout(() => map.invalidateSize(), 10); applyMapFilter(); }
+  if (tab === 'journal') renderJournal();
+}
+
+function renderJournal() {
+  const total = allTrails.length;
+  const doneCount = allTrails.filter(t => t.completed).length;
+  const pct = total ? Math.round((doneCount / total) * 100) : 0;
+  document.getElementById('journalProgressText').textContent = `${doneCount} / ${total} trails (${pct}%)`;
+  document.getElementById('journalProgressFill').style.width = `${pct}%`;
+
+  let miles = 0, elev = 0, mins = 0, ratingSum = 0, ratingCount = 0;
+  const byMonth = {};
+  for (const l of allLogs) {
+    miles += parseNum(l.length) || 0;
+    elev  += parseNum(l.elevation_gain) || 0;
+    mins  += l.duration_mins || 0;
+    if (l.rating) { ratingSum += l.rating; ratingCount++; }
+    const ym = (l.hiked_date || '').slice(0, 7);
+    if (ym) byMonth[ym] = (byMonth[ym] || 0) + 1;
+  }
+  document.getElementById('kpiHikes').textContent  = allLogs.length;
+  document.getElementById('kpiMiles').textContent  = `${Math.round(miles * 10) / 10} mi`;
+  document.getElementById('kpiElev').textContent   = `${Math.round(elev).toLocaleString()} ft`;
+  document.getElementById('kpiHours').textContent  = `${Math.round((mins / 60) * 10) / 10} hrs`;
+  document.getElementById('kpiRating').textContent = ratingCount ? `★ ${(ratingSum / ratingCount).toFixed(1)}` : '—';
+
+  // Difficulty chart
+  const diffs = ['Easy', 'Moderate', 'Hard'];
+  document.getElementById('journalDiffChart').innerHTML = diffs.map(d => {
+    const dt = allTrails.filter(t => t.difficulty === d);
+    const dc = dt.filter(t => t.completed).length;
+    const p = dt.length ? Math.round((dc / dt.length) * 100) : 0;
+    return `
+      <div class="bar-row">
+        <span class="bar-label">${d}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${DIFF_COLORS[d]}"></div></div>
+        <span class="bar-val">${dc}/${dt.length}</span>
+      </div>`;
+  }).join('');
+
+  // Monthly chart (last 6 active months)
+  const months = Object.entries(byMonth).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6);
+  const maxM = Math.max(1, ...months.map(m => m[1]));
+  document.getElementById('journalMonthChart').innerHTML = months.length
+    ? months.map(([m, c]) => `
+      <div class="bar-row">
+        <span class="bar-label">${m}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((c / maxM) * 100)}%"></div></div>
+        <span class="bar-val">${c}</span>
+      </div>`).join('')
+    : '<div style="font-size:.82rem;color:var(--gray-400)">Log a hike to see monthly activity.</div>';
+
+  // Feed
+  document.getElementById('journalFeed').innerHTML = allLogs.length
+    ? allLogs.slice(0, 25).map(l => `
+      <div class="feed-item">
+        <div>
+          <div class="feed-trail">${esc(l.trail_name)} ${diffBadge(l.difficulty)}</div>
+          <div class="feed-meta">
+            <span>📅 ${fmtDate(l.hiked_date)}</span>
+            ${l.length ? `<span>📏 ${esc(l.length)}</span>` : ''}
+            ${l.duration_mins ? `<span>⏱ ${l.duration_mins} min</span>` : ''}
+            ${l.rating ? `<span>★ ${l.rating}/5</span>` : ''}
+            ${l.observed_condition ? `<span>${esc(l.observed_condition)}</span>` : ''}
+          </div>
+          ${l.note ? `<div class="feed-note">"${esc(l.note)}"</div>` : ''}
+        </div>
+        <button class="btn-icon" onclick="openLogModal(${l.trail_id}, ${JSON.stringify(l.trail_name).replace(/"/g,'&quot;')})" title="View trail logs">📅</button>
+      </div>`).join('')
+    : '<div style="font-size:.85rem;color:var(--gray-400);padding:20px 0;text-align:center">No hikes logged yet. Click 📅 on any trail to log your first hike!</div>';
+}
+
+// ── Conditions Detail Popover ─────────────────────────────────────────────────
 function condBadgeHtml(key, c) {
-  return `<span class="cond-badge cond-${c.key}" style="cursor:pointer" onclick="showCondDetail('${key}',event)" title="Click for weather details">${c.emoji} ${c.label} <span style="opacity:.4;font-size:.6rem">▾</span></span>`;
+  return `<span class="cond-badge cond-${c.key}" style="cursor:pointer" onclick="showCondDetail('${key}',event)" title="Click for weather & 7-day forecast">${c.emoji} ${c.label} <span style="opacity:.4;font-size:.6rem">▾</span></span>`;
 }
 
 function showCondDetail(key, evt) {
@@ -1407,11 +2148,32 @@ function showCondDetail(key, evt) {
     ${s.minTempF !== null ? `<div class="cdc-row"><span>🌡 Low (3 days)</span><strong>${s.minTempF}°F / ${s.minTempC}°C</strong></div>` : ''}
     ${s.maxTempF !== null ? `<div class="cdc-row"><span>🌡 High (3 days)</span><strong>${s.maxTempF}°F / ${s.maxTempC}°C</strong></div>` : ''}
   `;
+
+  const fEl = document.getElementById('cdcForecast');
+  if (c.forecast?.length) {
+    const bestHtml = c.bestDay
+      ? `<div class="cdc-best-day">✨ Best window: <strong>${c.bestDay.dayName}</strong> (${c.bestDay.hiF}°F, ${c.bestDay.pop}% precip, ${c.bestDay.wind} mph gusts)</div>`
+      : '';
+    const gridHtml = c.forecast.map(d => {
+      const cls = d.warn ? 'warn' : (c.bestDay && d === c.bestDay ? 'best' : '');
+      return `
+        <div class="cdc-fday ${cls}" title="Low ${d.loF}°F · Wind gusts ${d.wind} mph">
+          <div class="cdc-fday-name">${d.dayName}</div>
+          <div class="cdc-fday-icon">${d.icon}</div>
+          <div class="cdc-fday-temp">${d.hiF}°</div>
+          <div class="cdc-fday-pop">${d.pop}%</div>
+        </div>`;
+    }).join('');
+    fEl.innerHTML = `<div class="cdc-forecast-title">7-Day Trailhead Forecast</div>${bestHtml}<div class="cdc-forecast-grid">${gridHtml}</div>`;
+  } else {
+    fEl.innerHTML = '';
+  }
+
   document.getElementById('cdcLink').href = `https://forecast.weather.gov/MapClick.php?lat=${trail.lat}&lon=${trail.lng}&FcstType=text`;
   const rect = evt.target.getBoundingClientRect();
-  const top = rect.bottom + 6;
-  const left = Math.min(rect.left, window.innerWidth - 300);
-  card.style.top = top + 'px';
+  const top = Math.min(rect.bottom + 6, window.innerHeight - 360);
+  const left = Math.min(rect.left, window.innerWidth - 350);
+  card.style.top = Math.max(8, top) + 'px';
   card.style.left = Math.max(8, left) + 'px';
   card.style.display = 'block';
 }
@@ -1422,7 +2184,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#condDetailCard') && !e.target.closest('.cond-badge')) closeCondDetail();
 });
 
-// --- Column picker ---
+// ── Column picker ─────────────────────────────────────────────────────────────
 const LS_COLS = 'hike_col_visibility';
 const ALL_COLS = ['town','drive','cond','length','elev','lake','water','coords','link'];
 const DEFAULT_HIDDEN = ['water','coords'];
@@ -1461,15 +2223,19 @@ document.addEventListener('click', () => {
 
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeModal(); closeConfirm(); closeLogModal(); }
+  if (e.key === 'Escape') { closeModal(); closeConfirm(); closeLogModal(); closeCondDetail(); }
 });
 
-initMap();
-syncCanonicalTrails();
-fetchAllTrails();
-applyColVisibility();
-loadAllConditions();
-switchTab('map');
+// ── Boot ──────────────────────────────────────────────────────────────────────
+(async function boot() {
+  initMap();
+  await detectStorageMode();
+  if (storageMode === 'local') syncCanonicalTrailsLocal();
+  await fetchAllTrails();
+  applyColVisibility();
+  loadAllConditions();
+  switchTab('map');
+})();
 </script>
 </body>
 </html>
