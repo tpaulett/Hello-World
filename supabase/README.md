@@ -27,11 +27,12 @@ Both features stay switched off until the app has your Supabase project URL and 
 ## What is stored
 - `sync_lists`: your shared list, one document per sync code (only a hash of the code).
 - `strava_*`: your Strava login tokens. Activities are never written to the database.
+- Saved Strava activities, and trails built from them, stay in your browser and are never synced.
 - The app saves an activity only after you confirm it: title, type, date, distance, climb, duration,
   Strava activity id and (unless you untick it) a simplified route map and start point.
 
 ## A note on Strava's terms
 Strava's API Policy (sections 5.5 and 6.2) says API data, and data derived from it, may not be kept
 longer than 7 days, and may be shown only to the person it came from. Saving confirmed hikes keeps
-derived data longer than that, and a synced list shows it to others. Strava can revoke API access
+derived data longer than that. Strava can revoke API access
 for this. Read https://www.strava.com/legal/api_policy before turning it on.
