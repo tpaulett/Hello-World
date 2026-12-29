@@ -4183,8 +4183,8 @@ function stConfirm() {
   saveStoredTrails(trails);
   saveStoredLogs(logs.filter(l => !drop.has(l.id)));
   stSave({ skipped: [...skipped].slice(-5000), lastSync: ST.checkedAt, lastCheck: ST.checkedAt });
-  ST.view = 'home'; ST.items = []; ST.gone = [];
-  fetchAllTrails(); stRender();
+  closeStrava();
+  fetchAllTrails();
   toast([`${added} activit${added === 1 ? 'y' : 'ies'} added`, created ? `${created} new trail${created === 1 ? '' : 's'}` : '', removed ? `${removed} removed` : ''].filter(Boolean).join(', '), 'success');
 }
 
