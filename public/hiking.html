@@ -2929,6 +2929,8 @@ function syMergeRec(b, l, r) {
     const lv = l[f], rv = r[f], bv = bb[f];
     let v;
     if (syStable(lv) === syStable(rv)) v = lv;
+    else if (f === 'created_at') v = lv && rv ? (lv < rv ? lv : rv) : lv || rv;   // earliest, on every device
+    else if (f === 'updated_at') v = lv && rv ? (lv > rv ? lv : rv) : lv || rv;
     else if (syStable(lv) === syStable(bv)) v = rv;
     else if (syStable(rv) === syStable(bv)) v = lv;
     else if (f === 'completed' || f === 'has_lake') v = lv || rv ? 1 : undefined;
@@ -2952,7 +2954,7 @@ function syMerge3(base, local, remote) {
       else if (syEq(r, b)) v = l;
       else if (!l) v = r;                         // edit beats delete
       else if (!r) v = l;
-      else v = kind === 'trails' ? syMergeRec(b, l, r) : { ...r, ...l };
+      else v = syMergeRec(b, l, r);
       if (v) out[kind].push(v);
     });
   });
@@ -2990,13 +2992,13 @@ function syApply(target, remap) {
   const inv = new Map([...remap].map(([o, n]) => [n, o]));
   const { trails, logs } = syEnsureUids();
   const tBy = new Map(trails.map(t => [syTrailKey(t), t])), lBy = new Map(logs.map(l => ['l:' + l.uid, l]));
-  const idByKey = new Map(), now = new Date().toISOString();
+  const idByKey = new Map();
   const q = BK.quiet; BK.quiet = true;
   try {
     const outT = target.trails.map(rec => {
       const old = tBy.get(rec.key) || tBy.get(inv.get(rec.key));
       const t = { id: old ? old.id : nextId(), trail_name: '', nearest_town: '', driving_dist: '', difficulty: '', length: '', elevation_gain: '', lat: null, lng: null,
-        has_lake: 0, water_feature_details: '', alltrails_link: '', notes: '', completed: 0, created_at: now };
+        has_lake: 0, water_feature_details: '', alltrails_link: '', notes: '', completed: 0, created_at: '' };
       BK_TRAIL_FIELDS.forEach(f => { if (rec[f] !== undefined) t[f] = rec[f]; });
       if (rec.key.startsWith('u:')) t.uid = rec.key.slice(2);
       idByKey.set(rec.key, t.id);
@@ -3004,7 +3006,7 @@ function syApply(target, remap) {
     });
     const outL = target.logs.map(rec => {
       const old = lBy.get(rec.key) || lBy.get(inv.get(rec.key));
-      return { id: old ? old.id : nextId(), uid: rec.key.slice(2), trail_id: idByKey.get(rec.trail_key), hiked_date: rec.hiked_date, note: rec.note || null, created_at: rec.created_at || now };
+      return { id: old ? old.id : nextId(), uid: rec.key.slice(2), trail_id: idByKey.get(rec.trail_key), hiked_date: rec.hiked_date, note: rec.note || null, created_at: rec.created_at || '' };
     });
     saveStoredTrails(outT); saveStoredLogs(outL);
   } finally { BK.quiet = q; }
