@@ -1,0 +1,6 @@
+# Minimal Supabase CLI config so the GitHub integration can deploy ./supabase/migrations.
+project_id = "colorado-hiking-trails"
+
+[api]
+enabled = true
+schemas = ["public"]

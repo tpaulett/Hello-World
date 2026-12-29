@@ -294,6 +294,123 @@
   }
   .cdc-nws-link:hover { text-decoration: underline; }
 
+  /* Trail finder (full-screen map) */
+  .finder { display: none; position: fixed; inset: 0; z-index: 2000; background: #fff; flex-direction: column; }
+  .fd-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--green); color: #fff; flex-shrink: 0; }
+  .fd-bar .btn { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.3); white-space: nowrap; padding: 7px 12px; }
+  .fd-bar .btn:hover { background: rgba(255,255,255,.26) !important; }
+  .fd-title { font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+  .fd-search { position: relative; flex: 1; max-width: 560px; }
+  .fd-bar .fd-search input { width: 100%; padding: 9px 12px 9px 34px; border-radius: 8px; border: none; font-size: .9rem; outline: none; }
+  .fd-search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: .85rem; pointer-events: none; }
+  .fd-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #fff; color: var(--gray-800); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.25); max-height: 60vh; overflow-y: auto; z-index: 1200; }
+  .fd-res-h { padding: 8px 14px 4px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-400); }
+  .fd-res { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; cursor: pointer; }
+  .fd-res:hover { background: var(--gray-50); }
+  .fd-res strong { display: block; font-size: .875rem; }
+  .fd-res span { font-size: .75rem; color: var(--gray-500); }
+  .fd-res-home { border: 1px solid var(--gray-200); background: #fff; border-radius: 6px; cursor: pointer; padding: 2px 6px; }
+  .fd-res-note { padding: 12px 14px; font-size: .85rem; color: var(--gray-500); }
+  .fd-body { flex: 1; display: flex; min-height: 0; }
+  .fd-mapwrap { position: relative; flex: 1; min-width: 0; }
+  #fdMap { position: absolute; inset: 0; background: #e5e7eb; }
+  #fdMap.picking, #fdMap.picking .leaflet-interactive { cursor: crosshair !important; }
+  .fd-status { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1000; background: rgba(255,255,255,.96); border-radius: 99px; padding: 6px 14px; font-size: .8rem; font-weight: 600; color: var(--gray-800); box-shadow: 0 2px 10px rgba(0,0,0,.2); pointer-events: none; }
+  .fd-status.busy { color: var(--green); }
+  .fd-status.error { color: #b91c1c; }
+  .fd-banner { display: none; position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1000; background: #1e293b; color: #fff; border-radius: 10px; padding: 10px 16px; font-size: .85rem; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .fd-panel { width: 380px; flex-shrink: 0; overflow-y: auto; border-left: 1px solid var(--gray-200); padding: 16px 18px 24px; background: #fff; }
+  .fd-panel h3 { margin: 0; }
+  .fdp-head { display: flex; align-items: center; justify-content: space-between; }
+  .fdp-head span { background: var(--green-pale); color: var(--green); font-weight: 700; font-size: .75rem; border-radius: 99px; padding: 1px 9px; }
+  .fdp-hint { font-size: .8rem; color: var(--gray-500); margin: 6px 0 12px; line-height: 1.45; }
+  .fdp-list { display: flex; flex-direction: column; border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+  .fdp-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--gray-100); }
+  .fdp-row:last-child { border-bottom: none; }
+  .fdp-row:hover { background: var(--gray-50); }
+  .fdp-row strong { display: block; font-size: .85rem; }
+  .fdp-row span { font-size: .72rem; color: var(--gray-500); }
+  .fdp-row em { font-style: normal; font-size: .78rem; font-weight: 600; color: var(--gray-600); white-space: nowrap; }
+  .fdp-empty { text-align: center; padding: 30px 6px; }
+  .fdp-big { font-size: 2.4rem; }
+  .fdp-empty p { font-size: .85rem; color: var(--gray-600); line-height: 1.5; margin: 8px 0 16px; }
+  .fdp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #0284c7; border: 2px solid #fff; box-shadow: 0 0 0 1px #94a3b8; vertical-align: middle; }
+  .fdp-manual { width: 100%; }
+  .fdp-back { background: none; border: none; color: var(--green); font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 8px; font-size: .85rem; }
+  .fdp-title { font-size: 1.2rem; line-height: 1.25; }
+  .fdp-sub { font-size: .78rem; color: var(--gray-500); margin: 4px 0 14px; }
+  .fdp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .fdp-cell { background: var(--gray-50); border-radius: 10px; padding: 9px 12px; }
+  .fdp-cell.fdp-wide { margin-bottom: 8px; }
+  .fdp-cell label { display: block; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); margin-bottom: 3px; }
+  .fdp-cell > div { font-size: .92rem; font-weight: 600; color: var(--gray-800); }
+  .fdp-cell small { display: block; font-size: .7rem; font-weight: 500; color: var(--gray-500); margin-top: 1px; }
+  .fdp-load { font-size: .8rem; font-weight: 500; color: var(--gray-400); animation: fdpulse 1.2s infinite; }
+  @keyframes fdpulse { 50% { opacity: .35; } }
+  .fdp-muted { font-weight: 500; color: var(--gray-500); font-size: .82rem; }
+  .fdp-link { background: none; border: none; color: var(--blue); cursor: pointer; padding: 0; font-size: .85rem; font-weight: 600; }
+  .fdp-route { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 10px; }
+  .fdp-route label { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); }
+  .fdp-start { max-width: 230px; padding: 5px 8px; font-size: .8rem; }
+  .fdp-seg { display: inline-flex; border: 1px solid var(--gray-200); border-radius: 8px; overflow: hidden; }
+  .fdp-seg button { border: none; background: #fff; padding: 5px 10px; font-size: .78rem; cursor: pointer; color: var(--gray-600); }
+  .fdp-seg button + button { border-left: 1px solid var(--gray-200); }
+  .fdp-seg button.on { background: var(--green); color: #fff; font-weight: 600; }
+  .fdp-profile { margin-bottom: 10px; }
+  .fdp-profile svg { width: 100%; height: 64px; display: block; background: var(--gray-50); border-radius: 8px; }
+  .fdp-prof-l { display: flex; justify-content: space-between; font-size: .68rem; color: var(--gray-500); margin-top: 3px; }
+  .fdp-actions { display: flex; gap: 8px; margin: 14px 0 10px; }
+  .fdp-actions .btn { flex: 1; padding: 10px 12px; font-weight: 600; }
+  .fdp-done { background: var(--green-pale) !important; color: var(--green) !important; border-color: transparent !important; cursor: default; }
+  .fdp-links { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .8rem; margin-bottom: 12px; }
+  .fdp-links a { color: var(--blue); text-decoration: none; }
+  .fdp-links a:hover { text-decoration: underline; }
+  .fdp-name { width: 100%; font-size: 1.15rem; font-weight: 700; color: var(--gray-800); border: 1px solid transparent; border-radius: 8px; padding: 4px 6px; margin: 0 -6px; background: transparent; }
+  .fdp-name:hover { border-color: var(--gray-200); }
+  .fdp-name:focus { border-color: var(--green-light); outline: none; background: #fff; }
+  .fdp-parts { margin: 2px 0 12px; }
+  .fdp-parts > label { display: block; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); margin-bottom: 6px; }
+  .fdp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .fdp-chip { display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #1d4ed8; border-radius: 99px; padding: 3px 10px; font-size: .75rem; font-weight: 600; }
+  .fdp-chip button { border: none; background: none; cursor: pointer; color: #1d4ed8; padding: 0; font-size: .75rem; }
+  .fdp-extend { width: 100%; font-weight: 600; }
+  .fdp-extend.on { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .fdp-extend.on:hover { background: #1d4ed8 !important; }
+  .fdp-attrib { font-size: .68rem; color: var(--gray-400); line-height: 1.5; }
+  @media (max-width: 800px) {
+    .fd-body { flex-direction: column; }
+    .fd-panel { width: auto; height: 46vh; border-left: none; border-top: 1px solid var(--gray-200); }
+    .fd-title { display: none; }
+  }
+
+  /* Backup & restore */
+  .bk-btn { position: relative; margin: 8px 8px 8px 0; }
+  .bk-btn.warn::after { content: ''; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; border: 2px solid #fff; animation: fdpulse 1.6s infinite; }
+  .bk-modal { max-width: 520px; }
+  .bk-sec { margin-bottom: 18px; }
+  .bk-sec h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); margin-bottom: 8px; }
+  .bk-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .bk-stats > div { background: var(--gray-50); border-radius: 10px; padding: 8px 10px; text-align: center; }
+  .bk-stats b { display: block; font-size: 1.05rem; color: var(--gray-800); }
+  .bk-stats span { font-size: .66rem; text-transform: uppercase; letter-spacing: .4px; color: var(--gray-500); }
+  .bk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bk-note { font-size: .78rem; margin-top: 10px; line-height: 1.45; }
+  .bk-ok { color: #15803d; } .bk-warn { color: #b45309; } .bk-muted { color: var(--gray-500); font-size: .78rem; }
+  .bk-drop { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 22px 12px; border: 2px dashed var(--gray-300, #cbd5e1); border-radius: 12px; cursor: pointer; text-align: center; color: var(--gray-600); font-size: .85rem; transition: all .15s; }
+  .bk-drop:hover, .bk-drop.over { border-color: var(--green); background: var(--green-pale); color: var(--green); }
+  .bk-preview { border: 1px solid var(--gray-200); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: .88rem; }
+  .bk-radio { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .bk-radio input { margin-top: 4px; accent-color: var(--green); }
+  .bk-radio small { display: block; color: var(--gray-500); font-size: .75rem; margin-top: 1px; }
+  .bk-plan { background: #eff6ff; color: #1e3a8a; border-radius: 8px; padding: 8px 11px; font-size: .8rem; }
+  .sy-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .88rem; margin-bottom: 10px; }
+  .sy-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; margin-right: 8px; }
+  .sy-dot.busy { background: #3b82f6; animation: fdpulse 1s infinite; } .sy-dot.off { background: #94a3b8; } .sy-dot.err { background: #ef4444; }
+  .sy-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .sy-code code { flex: 1 1 100%; background: var(--gray-50); border-radius: 8px; padding: 9px 12px; font-size: .95rem; letter-spacing: .06em; word-break: break-all; }
+  .sy-join { display: flex; gap: 8px; margin-top: 10px; } .sy-join input { flex: 1; padding: 8px 12px; border: 1px solid var(--gray-200); border-radius: var(--radius); font-size: .88rem; }
+  .bk-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .85rem; background: var(--gray-50); border-radius: 10px; padding: 10px 14px; }
+
   /* Log modal specifics */
   .log-modal { max-width: 480px; }
   .log-trail-name { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--gray-800); }
@@ -339,7 +456,7 @@
     display: none;
     position: fixed; inset: 0;
     background: rgba(0,0,0,.5);
-    z-index: 100;
+    z-index: 2500;
     align-items: center;
     justify-content: center;
     padding: 20px;
@@ -399,7 +516,7 @@
   .checkbox-group label { font-size: .875rem; font-weight: 400; color: var(--gray-800); cursor: pointer; }
 
   /* Toast */
-  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 3000; display: flex; flex-direction: column; gap: 8px; }
   .toast {
     background: var(--gray-800);
     color: white;
@@ -563,7 +680,6 @@
     font-size: .75rem; color: var(--blue); text-decoration: none;
   }
   .popup-alltrails:hover { text-decoration: underline; }
-  .popup-links { text-align: center; }
   .popup-meta { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 6px; font-size: .72rem; color: var(--gray-600); }
   .popup-meta span { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; }
   .popup-forecast { font-size: .75rem; color: var(--green); font-weight: 600; padding: 0 16px 6px; }
@@ -571,12 +687,6 @@
 
   /* Header sync pill & actions */
   .header-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .sync-pill {
-    font-size: .74rem; font-weight: 600; padding: 4px 10px; border-radius: 99px;
-    background: rgba(255,255,255,.16); color: white; border: 1px solid rgba(255,255,255,.28);
-    display: inline-flex; align-items: center; gap: 5px;
-  }
-  .sync-pill.api { background: rgba(82,183,136,.28); border-color: rgba(183,228,199,.5); }
   .btn-ghost-light {
     background: rgba(255,255,255,.14); color: white; border: 1px solid rgba(255,255,255,.28);
     padding: 6px 11px; border-radius: 6px; font-size: .78rem; font-weight: 600; cursor: pointer;
@@ -681,6 +791,26 @@
   /* Enriched log modal row */
   .log-extra-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
   .log-extra-grid label { font-size: .72rem; }
+  .popup-links { display: flex; justify-content: center; gap: 12px; padding: 0 12px 12px; font-size: .75rem; }
+  .popup-links a { color: var(--blue); text-decoration: none; }
+  .popup-links a:hover { text-decoration: underline; }
+
+  /* Trail name hover card */
+  .tn { cursor: pointer; border-bottom: 1px dotted var(--gray-400); }
+  .tn:hover, .tn:focus { color: var(--green); outline: none; border-bottom-color: var(--green); }
+  .tl-card { display: none; position: fixed; z-index: 2400; width: 270px; background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; box-shadow: 0 14px 36px rgba(0,0,0,.22); overflow: hidden; }
+  .tl-head { padding: 11px 14px 9px; border-bottom: 1px solid var(--gray-100); }
+  .tl-head strong { display: block; font-size: .9rem; color: var(--gray-800); }
+  .tl-head span { font-size: .72rem; color: var(--gray-500); }
+  .tl-grp { padding: 7px 14px 2px; font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-400); }
+  .tl-link { display: flex; align-items: center; gap: 10px; padding: 7px 14px; text-decoration: none; color: var(--gray-800); }
+  .tl-link:hover { background: var(--gray-50); }
+  .tl-ic { width: 20px; text-align: center; font-size: 1rem; }
+  .tl-txt { flex: 1; min-width: 0; }
+  .tl-txt b { display: block; font-size: .83rem; font-weight: 600; }
+  .tl-txt small { display: block; font-size: .7rem; color: var(--gray-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-go { color: var(--gray-400); font-size: .8rem; }
+  .tl-card > :last-child { padding-bottom: 6px; }
 
   @media (max-width: 768px) {
     header, .stats-bar, .toolbar, .tab-bar { padding-left: 16px; padding-right: 16px; }
@@ -702,11 +832,7 @@
     <p>Track, plan, and explore your hikes</p>
   </div>
   <div class="header-right">
-    <span class="sync-pill" id="syncPill" title="Storage mode">💾 Local Mode</span>
-    <button class="btn-ghost-light" onclick="exportData('json')" title="Download JSON backup">⬇ Backup</button>
-    <button class="btn-ghost-light" onclick="exportData('csv')" title="Download CSV spreadsheet">📄 CSV</button>
-    <button class="btn-ghost-light" onclick="document.getElementById('importFile').click()" title="Restore from JSON backup">⬆ Restore</button>
-    <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
+    <button class="btn-ghost-light" onclick="exportCsv()" title="Download a spreadsheet of your trails">📄 CSV</button>
   </div>
 </header>
 
@@ -728,7 +854,8 @@
   <button class="tab"        id="tabList"    onclick="switchTab('list')">📋 List</button>
   <button class="tab"        id="tabJournal" onclick="switchTab('journal')">📓 Journal &amp; Stats</button>
   <div class="tab-spacer"></div>
-  <button class="btn btn-primary" onclick="openModal()" style="margin:8px 0">+ Add Trail</button>
+  <button class="btn bk-btn" id="bkBtn" onclick="openBackup()" title="Backup &amp; restore">☁ Sync</button>
+  <button class="btn btn-primary" onclick="openFinder()" style="margin:8px 0">+ Add Trail</button>
 </div>
 
 <!-- Map view -->
@@ -951,6 +1078,13 @@
           <input type="number" id="fieldLng" step="0.0001" placeholder="e.g. -105.6322">
         </div>
         <div class="form-group full">
+          <button type="button" class="btn" id="miniMapBtn" onclick="toggleMiniMap()" style="width:100%">🗺 Pick from Map</button>
+        </div>
+        <div class="form-group full" id="miniMapContainer" style="display:none">
+          <div id="miniMapDiv" style="height:260px;border-radius:8px;overflow:hidden;border:1px solid var(--gray-200)"></div>
+          <div style="font-size:.72rem;color:var(--gray-500);margin-top:5px">Click anywhere on the map to drop a pin · Nearest town auto-fills</div>
+        </div>
+        <div class="form-group full">
           <label for="fieldPermit">Permit / Shuttle / Parking Info</label>
           <input type="text" id="fieldPermit" placeholder="e.g. Timed entry permit May–Oct; Hessie shuttle">
         </div>
@@ -992,6 +1126,14 @@
       <button class="btn" onclick="closeModal()">Cancel</button>
       <button class="btn btn-primary" onclick="saveTrail()">Save Trail</button>
     </div>
+  </div>
+</div>
+
+<!-- Backup & restore modal -->
+<div class="modal-overlay" id="bkOverlay" onclick="if(event.target===this)closeBackup()">
+  <div class="modal bk-modal">
+    <div class="modal-header"><h2>☁ Sync &amp; backup</h2><button class="modal-close" onclick="closeBackup()">✕</button></div>
+    <div class="modal-body" id="bkBody"></div>
   </div>
 </div>
 
@@ -1060,6 +1202,28 @@
       <button class="btn" onclick="closeConfirm()">Cancel</button>
       <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
     </div>
+  </div>
+</div>
+
+<!-- Trail finder -->
+<div class="finder" id="finderOverlay">
+  <div class="fd-bar">
+    <button class="btn" onclick="closeFinder()">← Back</button>
+    <div class="fd-title">Find a trail</div>
+    <div class="fd-search">
+      <span class="fd-search-icon">🔍</span>
+      <input id="fdSearch" type="text" autocomplete="off" placeholder="Search trails or places — e.g. Diamond Lake, Nederland" oninput="fdSearchInput(this.value)" onfocus="fdSearchInput(this.value)">
+      <div class="fd-results" id="fdSearchResults" style="display:none"></div>
+    </div>
+    <button class="btn" id="fdHomeBtn" onclick="fdPickHome()">🏠 Set home</button>
+  </div>
+  <div class="fd-body">
+    <div class="fd-mapwrap">
+      <div id="fdMap"></div>
+      <div class="fd-status" id="fdStatus"></div>
+      <div class="fd-banner" id="fdBanner"></div>
+    </div>
+    <aside class="fd-panel" id="fdPanel"></aside>
   </div>
 </div>
 
@@ -1132,12 +1296,11 @@ const CANONICAL_TRAILS = [
   { canonical_id: 'rice-lake',                  trail_name: 'Rice Lake',                    nearest_town: 'Dunton, CO',        driving_dist: '~345 mi', has_lake: 1, water_feature_details: 'Extreme solitude in high alpine.',                               difficulty: 'Moderate', length: '~5.0 mi',  elevation_gain: '~1,200 ft', lat: 37.8612, lng: -108.0312, alltrails_link: '' },
 ];
 
-// ── Storage Adapter (API-first with localStorage fallback) ─────────────────────
+// ── Storage (this browser; cross-device sync is handled by the Supabase module) ──
 const LS_TRAILS = 'hiking_trails';
 const LS_LOGS   = 'hiking_logs';
 const LS_SEQ    = 'hiking_seq';
 
-let storageMode = 'local'; // 'api' or 'local'
 
 function nextId() {
   const n = (parseInt(localStorage.getItem(LS_SEQ) || '0') + 1);
@@ -1146,10 +1309,10 @@ function nextId() {
 }
 function getStoredTrails() { return JSON.parse(localStorage.getItem(LS_TRAILS) || '[]'); }
 function getStoredLogs()   { return JSON.parse(localStorage.getItem(LS_LOGS)   || '[]'); }
-function saveStoredTrails(t) { localStorage.setItem(LS_TRAILS, JSON.stringify(t)); }
-function saveStoredLogs(l)   { localStorage.setItem(LS_LOGS,   JSON.stringify(l)); }
+function saveStoredTrails(t) { localStorage.setItem(LS_TRAILS, JSON.stringify(t)); bkTouch(); }
+function saveStoredLogs(l)   { localStorage.setItem(LS_LOGS,   JSON.stringify(l)); bkTouch(); }
 
-function syncCanonicalTrailsLocal() {
+function syncCanonicalTrails() {
   const stored = getStoredTrails();
   let changed = false;
   for (const canon of CANONICAL_TRAILS) {
@@ -1178,29 +1341,6 @@ function getLocalTrailsWithStats() {
   }).sort((a, b) => a.trail_name.localeCompare(b.trail_name));
 }
 
-async function detectStorageMode() {
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 1200);
-    const res = await fetch('/api/health', { signal: ctrl.signal });
-    clearTimeout(timer);
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.ok) storageMode = 'api';
-    }
-  } catch { storageMode = 'local'; }
-  const pill = document.getElementById('syncPill');
-  if (pill) {
-    if (storageMode === 'api') {
-      pill.textContent = '🟢 SQLite Synced';
-      pill.classList.add('api');
-    } else {
-      pill.textContent = '💾 Local Mode';
-      pill.classList.remove('api');
-    }
-  }
-}
-
 // ── App state ─────────────────────────────────────────────────────────────────
 let allTrails = [];
 let allLogs   = [];
@@ -1211,21 +1351,15 @@ let deleteTargetId = null;
 let originCoords = null; // { lat, lng, label }
 
 async function fetchAllTrails() {
-  if (storageMode === 'api') {
-    const [tRes, lRes] = await Promise.all([fetch('/api/trails'), fetch('/api/logs')]);
-    allTrails = await tRes.json();
-    allLogs   = await lRes.json();
-  } else {
-    allTrails = getLocalTrailsWithStats();
-    const tMap = new Map(allTrails.map(t => [t.id, t]));
-    allLogs = getStoredLogs()
-      .map(l => {
-        const t = tMap.get(l.trail_id);
-        return t ? { ...l, trail_name: t.trail_name, nearest_town: t.nearest_town, length: t.length, elevation_gain: t.elevation_gain, difficulty: t.difficulty } : null;
-      })
-      .filter(Boolean)
-      .sort((a, b) => b.hiked_date.localeCompare(a.hiked_date) || b.id - a.id);
-  }
+  allTrails = getLocalTrailsWithStats();
+  const tMap = new Map(allTrails.map(t => [t.id, t]));
+  allLogs = getStoredLogs()
+    .map(l => {
+      const t = tMap.get(l.trail_id);
+      return t ? { ...l, trail_name: t.trail_name, nearest_town: t.nearest_town, length: t.length, elevation_gain: t.elevation_gain, difficulty: t.difficulty } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.hiked_date.localeCompare(a.hiked_date) || b.id - a.id);
   updateStats();
   applyFilters();
   applyMapFilter();
@@ -1574,7 +1708,7 @@ function renderTable(data) {
       <td class="check-col">
         <input type="checkbox" class="complete-toggle" ${t.completed ? 'checked' : ''} onchange="toggleComplete(${t.id})" title="Mark as completed">
       </td>
-      <td><strong>${esc(t.trail_name)}</strong> ${metaPills}${noteLine}${logChip}</td>
+      <td><strong class="tn" tabindex="0" data-id="${t.id}">${esc(t.trail_name)}</strong> ${metaPills}${noteLine}${logChip}</td>
       <td data-col="town"  >${esc(t.nearest_town || '—')}</td>
       <td data-col="drive" >${esc(getDisplayDist(t))}</td>
       <td>${diffBadge(t.difficulty)}</td>
@@ -1603,14 +1737,10 @@ function esc(str) {
 
 // ── CRUD Operations (API or localStorage) ─────────────────────────────────────
 async function toggleComplete(id) {
-  if (storageMode === 'api') {
-    await fetch(`/api/trails/${id}/complete`, { method: 'PATCH' });
-  } else {
-    const stored = getStoredTrails();
-    const t = stored.find(t => t.id === id);
-    if (t) t.completed = t.completed ? 0 : 1;
-    saveStoredTrails(stored);
-  }
+  const stored = getStoredTrails();
+  const t = stored.find(t => t.id === id);
+  if (t) t.completed = t.completed ? 0 : 1;
+  saveStoredTrails(stored);
   await fetchAllTrails();
 }
 
@@ -1633,6 +1763,9 @@ function openModal(trail = null) {
   document.getElementById('fieldLake').checked = !!trail?.has_lake;
   document.getElementById('fieldDog').checked = trail ? trail.dog_friendly !== 0 : true;
   document.getElementById('fieldCompleted').checked = !!trail?.completed;
+  // Reset mini-map UI on every open
+  document.getElementById('miniMapContainer').style.display = 'none';
+  document.getElementById('miniMapBtn').textContent = '🗺 Pick from Map';
 
   const pts = getGpxPoints(trail);
   if (pts) {
@@ -1648,12 +1781,933 @@ function openModal(trail = null) {
   document.getElementById('fieldName').focus();
 }
 
+let pendingExtras = null;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Trail Finder — browse official trail data on a map, click a trail, add it.
+// Sources (all public, CORS-enabled, no keys):
+//   COTREX (Colorado Parks & Wildlife)  trail lines + trailheads
+//   USGS GNIS (National Map)            nearest town, lakes, waterfalls
+//   Terrarium DEM tiles (AWS)           elevation → gain
+//   OSRM                                drive distance from your home
+// ═══════════════════════════════════════════════════════════════════════════
+const FD_COTREX = 'https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/ArcGIS/rest/services/CPWAdminData/FeatureServer';
+const FD_GNIS = 'https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer';
+const FD_MIN_ZOOM = 12;
+const FD_TRAIL_WHERE = "type IN ('Trail','Interpretive Trail') AND hiking <> 'no'";
+const FD_FIELDS = 'feature_id,name,trail_num,surface,type,hiking,dogs,min_elevat,max_elevat,length_mi_,manager,url,seasonalit';
+const FD_MI = 1609.344, FD_FT = 3.28084, FD_DEM_Z = 13;
+const FD = {
+  map: null, groupLayer: null, selLayer: null, thLayer: null,
+  seg: new Map(), covered: [], groups: [], sel: null, selSeq: 0, loadSeq: 0, abort: null,
+  trailheads: null, thPromise: null, home: null, pickingHome: false, open: false,
+};
+try { FD.home = JSON.parse(localStorage.getItem('hike_home') || 'null'); } catch { /* ignore */ }
+
+// ── Geometry helpers ───────────────────────────────────────────────────────
+const fdRad = d => d * Math.PI / 180;
+function fdDist(a, b) {
+  const dLat = fdRad(b[0] - a[0]), dLng = fdRad(b[1] - a[1]);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(fdRad(a[0])) * Math.cos(fdRad(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 12742017.6 * Math.asin(Math.sqrt(s));
+}
+function fdPathM(pts) { let m = 0; for (let i = 1; i < pts.length; i++) m += fdDist(pts[i - 1], pts[i]); return m; }
+const fdNorm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const fdClean = v => (typeof v === 'string' && v.trim()) ? v.trim() : '';
+const fdSafeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+const fdInt = n => Math.round(n).toLocaleString('en-US');
+
+function fdResample(pts, step) {
+  const out = [{ ll: pts[0], d: 0 }];
+  let acc = 0, next = step;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], seg = fdDist(a, b);
+    if (!seg) continue;
+    while (acc + seg >= next) {
+      const t = (next - acc) / seg;
+      out.push({ ll: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d: next });
+      next += step;
+    }
+    acc += seg;
+  }
+  if (acc - out[out.length - 1].d > step * 0.3) out.push({ ll: pts[pts.length - 1], d: acc });
+  return out;
+}
+
+// ── Elevation (Terrarium DEM tiles, decoded in-browser) ────────────────────
+const fdTileData = new Map(), fdTilePromises = new Map();
+function fdTile(x, y) {
+  const key = `${x}/${y}`;
+  if (fdTilePromises.has(key)) return fdTilePromises.get(key);
+  const p = new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      fdTileData.set(key, ctx.getImageData(0, 0, 256, 256).data);
+      resolve();
+    };
+    img.onerror = () => { fdTilePromises.delete(key); reject(new Error('dem tile')); };
+    img.src = `https://elevation-tiles-prod.s3.amazonaws.com/terrarium/${FD_DEM_Z}/${x}/${y}.png`;
+  });
+  fdTilePromises.set(key, p);
+  return p;
+}
+function fdGlobalPx(lat, lng) {
+  const n = 2 ** FD_DEM_Z * 256, r = fdRad(lat);
+  return [(lng + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n];
+}
+function fdPixel(x, y) {
+  const d = fdTileData.get(`${Math.floor(x / 256)}/${Math.floor(y / 256)}`);
+  const i = ((y & 255) * 256 + (x & 255)) * 4;
+  return d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768;
+}
+function fdElevAt(lat, lng) {
+  const [gx, gy] = fdGlobalPx(lat, lng);
+  const fx = gx - 0.5, fy = gy - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+  const top = fdPixel(x0, y0) * (1 - tx) + fdPixel(x0 + 1, y0) * tx;
+  const bot = fdPixel(x0, y0 + 1) * (1 - tx) + fdPixel(x0 + 1, y0 + 1) * tx;
+  return top * (1 - ty) + bot * ty;
+}
+async function fdElevations(lls) {
+  const need = new Set();
+  lls.forEach(([lat, lng]) => {
+    const [gx, gy] = fdGlobalPx(lat, lng);
+    for (const dx of [-1, 1]) for (const dy of [-1, 1]) need.add(`${Math.floor((gx + dx) / 256)}/${Math.floor((gy + dy) / 256)}`);
+  });
+  await Promise.all([...need].map(k => { const [x, y] = k.split('/').map(Number); return fdTile(x, y); }));
+  return lls.map(([lat, lng]) => fdElevAt(lat, lng));
+}
+// Coarser fallback (90 m DEM) if the tile host is unreachable.
+async function fdElevationsFallback(lls) {
+  const out = [];
+  for (let i = 0; i < lls.length; i += 100) {
+    const chunk = lls.slice(i, i + 100);
+    const qs = `latitude=${chunk.map(p => p[0].toFixed(5)).join(',')}&longitude=${chunk.map(p => p[1].toFixed(5)).join(',')}`;
+    const j = await fetch(`https://api.open-meteo.com/v1/elevation?${qs}`).then(r => r.json());
+    if (!j.elevation) throw new Error('elevation');
+    out.push(...j.elevation);
+  }
+  return out;
+}
+function fdSmooth(z, w = 1) {
+  return z.map((_, i) => {
+    let s = 0, c = 0;
+    for (let k = Math.max(0, i - w); k <= Math.min(z.length - 1, i + w); k++) { s += z[k]; c++; }
+    return s / c;
+  });
+}
+function fdClimb(z, thr = 3) {
+  let asc = 0, desc = 0, ref = z[0];
+  for (let i = 1; i < z.length; i++) {
+    const d = z[i] - ref;
+    if (d >= thr) { asc += d; ref = z[i]; }
+    else if (d <= -thr) { desc -= d; ref = z[i]; }
+  }
+  return { asc, desc };
+}
+// Same Easy/Moderate/Hard scale as the existing list (calibrated on the 45 seed trails).
+const fdRate = (mi, ft) => { const s = Math.sqrt(2 * ft * mi); return s < 33 ? 'Easy' : s < 174 ? 'Moderate' : 'Hard'; };
+
+// ── Segments → named trails ────────────────────────────────────────────────
+function fdParseFeature(f) {
+  const p = f.properties || {}, g = f.geometry;
+  if (!g) return null;
+  const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : null;
+  const name = fdClean(p.name);
+  if (!lines || !name) return null;
+  const parts = lines.map(l => l.map(c => [c[1], c[0]])).filter(l => l.length > 1);
+  if (!parts.length) return null;
+  return {
+    id: 'c' + p.feature_id, name, num: fdClean(p.trail_num), surface: fdClean(p.surface), dogs: fdClean(p.dogs),
+    manager: fdClean(p.manager), url: fdSafeUrl(fdClean(p.url)), season: fdClean(p.seasonalit), type: p.type,
+    mi: typeof p.length_mi_ === 'number' && p.length_mi_ > 0 ? p.length_mi_ : null, parts,
+  };
+}
+const fdSegEnds = s => s.ends || (s.ends = s.parts.flatMap(p => [p[0], p[p.length - 1]]));
+function fdSegsTouch(a, b) {
+  const ea = fdSegEnds(a), eb = fdSegEnds(b);
+  for (const p of ea) for (const q of eb) {
+    if (Math.abs(p[0] - q[0]) < 0.002 && Math.abs(p[1] - q[1]) < 0.003 && fdDist(p, q) <= 120) return true;
+  }
+  return false;
+}
+function fdMakeGroup(ss) {
+  const pts = ss.flatMap(s => s.parts.flat());
+  const mi = ss.reduce((t, s) => t + (s.mi ?? s.parts.reduce((m, p) => m + fdPathM(p), 0) / FD_MI), 0);
+  const minId = Math.min(...ss.map(s => Number(s.id.slice(1)) || 0));
+  const first = ss.find(s => s.manager) || ss[0];
+  return {
+    key: fdNorm(ss[0].name) + '|' + minId, name: ss[0].name, segs: ss, mi, bounds: L.latLngBounds(pts),
+    manager: first.manager, num: (ss.find(s => s.num) || {}).num || '', surface: (ss.find(s => s.surface) || {}).surface || '',
+    dogs: (ss.find(s => s.dogs) || {}).dogs || '', url: (ss.find(s => s.url) || {}).url || '',
+  };
+}
+function fdGroup(segs) {
+  const by = new Map();
+  segs.forEach(s => { const k = fdNorm(s.name); if (!by.has(k)) by.set(k, []); by.get(k).push(s); });
+  const groups = [];
+  by.forEach(list => {
+    const parent = list.map((_, i) => i);
+    const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      if (find(i) !== find(j) && fdSegsTouch(list[i], list[j])) parent[find(i)] = find(j);
+    }
+    const comp = new Map();
+    list.forEach((s, i) => { const r = find(i); if (!comp.has(r)) comp.set(r, []); comp.get(r).push(s); });
+    comp.forEach(ss => groups.push(fdMakeGroup(ss)));
+  });
+  return groups;
+}
+
+// Split lines where another trail's free end touches their interior (T-junctions).
+function fdSplitJunctions(lines, tol = 40) {
+  const touchesEnd = (e, i) => lines.some((m, j) => j !== i && (fdDist(e, m[0]) <= tol || fdDist(e, m[m.length - 1]) <= tol));
+  const cuts = new Map();
+  lines.forEach((l, i) => {
+    [l[0], l[l.length - 1]].forEach(e => {
+      if (touchesEnd(e, i)) return;
+      let best = null;
+      lines.forEach((m, j) => {
+        if (j === i) return;
+        for (let k = 1; k < m.length - 1; k++) { const d = fdDist(e, m[k]); if (d <= tol && (!best || d < best.d)) best = { j, k, d }; }
+      });
+      if (best) { if (!cuts.has(best.j)) cuts.set(best.j, new Set()); cuts.get(best.j).add(best.k); }
+    });
+  });
+  const out = [];
+  lines.forEach((l, i) => {
+    const c = cuts.get(i);
+    if (!c) { out.push(l); return; }
+    const idx = [0, ...[...c].sort((a, b) => a - b), l.length - 1];
+    for (let t = 1; t < idx.length; t++) out.push(l.slice(idx[t - 1], idx[t] + 1));
+  });
+  return out;
+}
+
+// Fallback: greedily chain pre-split pieces into one path (used for lollipops/loops with no second leaf).
+function fdChainPath(lines, startPts, ths) {
+  const TOL = 60;
+  const ends = l => [l[0], l[l.length - 1]];
+  const touching = (e, i) => lines.some((m, j) => j !== i && ends(m).some(f => fdDist(e, f) <= TOL));
+  const lens = lines.map(fdPathM);
+  const used = lines.map(() => false);
+  let start = -1, rev = false, best = -1;
+  (startPts || []).forEach(sp => {
+    lines.forEach((l, i) => ends(l).forEach((e, k) => {
+      if (fdDist(sp, e) <= 15 && !touching(e, i) && lens[i] > best) { best = lens[i]; start = i; rev = k === 1; }
+    }));
+  });
+  if (start < 0) {
+    lines.forEach((l, i) => { if ((!touching(l[0], i) || !touching(l[l.length - 1], i)) && lens[i] > best) { best = lens[i]; start = i; rev = !touching(l[l.length - 1], i) && touching(l[0], i); } });
+  }
+  if (start < 0) { lines.forEach((l, i) => { if (lens[i] > best) { best = lens[i]; start = i; rev = false; } }); }
+  let path = rev ? [...lines[start]].reverse() : [...lines[start]];
+  used[start] = true;
+  const leadsToTh = pt => !!(ths && ths.some(t => fdDist(pt, [t.lat, t.lng]) <= 700));
+  for (;;) {
+    const tail = path[path.length - 1];
+    const cands = [];
+    lines.forEach((l, j) => {
+      if (used[j]) return;
+      const d0 = fdDist(tail, l[0]), d1 = fdDist(tail, l[l.length - 1]);
+      if (Math.min(d0, d1) <= TOL) cands.push({ j, rev: d1 < d0, far: d1 < d0 ? l[0] : l[l.length - 1] });
+    });
+    if (!cands.length) break;
+    cands.sort((a, b) => (leadsToTh(b.far) - leadsToTh(a.far)) || (lens[b.j] - lens[a.j]));
+    const c = cands[0];
+    used[c.j] = true;
+    const seg = c.rev ? [...lines[c.j]].reverse() : lines[c.j];
+    path = path.concat(seg.slice(1));
+  }
+  const spurs = lines.filter((_, i) => !used[i]);
+  const lenM = fdPathM(path);
+  const loop = lenM > 800 && fdDist(path[0], path[path.length - 1]) <= Math.max(150, lenM * 0.03);
+  return { pts: path, spurs, spurM: spurs.reduce((t, l) => t + fdPathM(l), 0), lenM, loop, head: path[0], tail: path[path.length - 1] };
+}
+
+// Route through the trail network: shortest path from a start (trailhead) to the end of the trail the
+// user picked. Falls back to chaining for networks without a second leaf (e.g. lollipops).
+//   anchorPts — free ends of the picked trail   ths — trailheads   forced — user-chosen start [lat,lng]
+function fdBuildPath(rawLines, anchorPts, ths, forced) {
+  const TOL = 60;
+  const lines = fdSplitJunctions(rawLines);
+  const nodes = [];
+  const nodeOf = pt => { let i = nodes.findIndex(n => fdDist(n.pt, pt) <= TOL); if (i < 0) { nodes.push({ pt, deg: 0 }); i = nodes.length - 1; } return i; };
+  const edges = lines.map((l, i) => { const a = nodeOf(l[0]), b = nodeOf(l[l.length - 1]); nodes[a].deg++; nodes[b].deg++; return { i, a, b, len: fdPathM(l) }; });
+  const fallback = () => fdChainPath(lines, anchorPts, ths);
+  const anchors = nodes.map((n, i) => ({ n, i })).filter(x => (anchorPts || []).some(p => fdDist(p, x.n.pt) <= TOL));
+  if (!anchors.length) return fallback();
+  const E = (anchors.find(x => x.n.deg === 1) || anchors[0]).i;
+
+  const N = nodes.length, dist = Array(N).fill(Infinity), prev = Array(N).fill(null), done = Array(N).fill(false);
+  dist[E] = 0;
+  for (;;) {
+    let u = -1;
+    for (let k = 0; k < N; k++) if (!done[k] && dist[k] < Infinity && (u < 0 || dist[k] < dist[u])) u = k;
+    if (u < 0) break;
+    done[u] = true;
+    edges.forEach(ed => [[ed.a, ed.b], [ed.b, ed.a]].forEach(([x, y]) => {
+      if (x === u && dist[u] + ed.len < dist[y]) { dist[y] = dist[u] + ed.len; prev[y] = { from: u, edge: ed }; }
+    }));
+  }
+  const leaves = nodes.map((n, i) => ({ n, i })).filter(x => x.i !== E && x.n.deg === 1 && dist[x.i] < Infinity);
+  if (!leaves.length) return fallback();
+  const starts = leaves.map(x => { const th = ths ? fdNearest(x.n.pt, ths, 700) : null; return { node: x.i, pt: x.n.pt, distM: dist[x.i], th: th ? th.name : '' }; })
+    .sort((a, b) => a.distM - b.distM).slice(0, 8);
+  let pick = forced ? starts.find(s => fdDist(s.pt, forced) <= 80) : null;
+  if (!pick) {
+    const real = starts.filter(s => s.distM >= 150), pool = real.length ? real : starts;
+    const withTh = pool.filter(s => s.th);
+    pick = withTh.length ? withTh[0] : pool[pool.length - 1];
+  }
+  const pts = [], usedEdges = new Set();
+  for (let cur = pick.node; cur !== E;) {
+    const pr = prev[cur];
+    usedEdges.add(pr.edge.i);
+    const seg = pr.edge.a === cur ? lines[pr.edge.i] : [...lines[pr.edge.i]].reverse();
+    pts.push(...(pts.length ? seg.slice(1) : seg));
+    cur = pr.from;
+  }
+  const spurs = lines.filter((_, i) => !usedEdges.has(i));
+  const lenM = fdPathM(pts);
+  return { pts, spurs, spurM: spurs.reduce((t, l) => t + fdPathM(l), 0), lenM, loop: false, head: pts[0], tail: pts[pts.length - 1], starts, startPick: pick.pt, graph: true };
+}
+
+// ── Network ────────────────────────────────────────────────────────────────
+async function fdArc(url, params, signal) {
+  const qs = new URLSearchParams({ f: 'geojson', inSR: '4326', outSR: '4326', ...params });
+  const res = await fetch(`${url}/query?${qs}`, { signal });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  if (j.error) throw new Error(j.error.message || 'service error');
+  return j;
+}
+const fdMore = j => !!(j.exceededTransferLimit || (j.properties && j.properties.exceededTransferLimit));
+const fdEnv = b => `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+
+async function fdLoadTrailheads() {
+  if (FD.thPromise) return FD.thPromise;
+  FD.thPromise = (async () => {
+    const all = []; let offset = 0;
+    for (let i = 0; i < 4; i++) {
+      const j = await fdArc(`${FD_COTREX}/14`, { where: '1=1', outFields: 'name,alt_name,type,bathrooms,fee,water,manager', resultOffset: String(offset), resultRecordCount: '2000', orderByFields: 'FID' });
+      const feats = j.features || [];
+      feats.forEach(f => {
+        const c = f.geometry && f.geometry.coordinates, p = f.properties || {};
+        if (c) all.push({ lat: c[1], lng: c[0], name: fdClean(p.name) || fdClean(p.alt_name) || 'Trailhead', bathrooms: fdClean(p.bathrooms) === 'yes', fee: fdClean(p.fee) === 'yes', water: fdClean(p.water) === 'yes', manager: fdClean(p.manager) });
+      });
+      offset += feats.length;
+      if (!fdMore(j) || !feats.length) break;
+    }
+    FD.trailheads = all;
+    fdDrawTrailheads();
+    return all;
+  })().catch(e => { FD.thPromise = null; throw e; });
+  return FD.thPromise;
+}
+
+async function fdLoadView(force) {
+  if (!FD.map) return;
+  const z = FD.map.getZoom();
+  if (z < FD_MIN_ZOOM) { fdStatus('Zoom in to load trail lines', ''); fdClearTrails(); fdRenderPanel(); return; }
+  const b = FD.map.getBounds().pad(0.2);
+  const covered = FD.covered.some(c => c.zoom >= z - 1 && c.b.contains(b));
+  if (!force && covered) { fdRegroup(); return; }
+  const seq = ++FD.loadSeq;
+  if (FD.abort) FD.abort.abort();
+  FD.abort = new AbortController();
+  fdStatus('Loading trails…', 'busy');
+  try {
+    const off = (360 / (256 * 2 ** z)) * 1.2;
+    let offset = 0, truncated = false;
+    for (let page = 0; page < 4; page++) {
+      const j = await fdArc(`${FD_COTREX}/15`, {
+        where: FD_TRAIL_WHERE, geometry: fdEnv(b), geometryType: 'esriGeometryEnvelope', spatialRel: 'esriSpatialRelIntersects',
+        outFields: FD_FIELDS, maxAllowableOffset: String(off), geometryPrecision: '5',
+        resultOffset: String(offset), resultRecordCount: '2000', orderByFields: 'FID',
+      }, FD.abort.signal);
+      if (seq !== FD.loadSeq) return;
+      const feats = j.features || [];
+      feats.forEach(f => { const s = fdParseFeature(f); if (s && !(FD.seg.get(s.id) || {}).full) FD.seg.set(s.id, s); });
+      offset += feats.length;
+      if (!fdMore(j) || !feats.length) break;
+      if (page === 3) truncated = true;
+    }
+    if (!truncated) FD.covered.push({ b, zoom: z });
+    if (FD.seg.size > 12000) { const keep = FD.map.getBounds().pad(1); [...FD.seg].forEach(([k, s]) => { if (!keep.intersects(fdSegBounds(s))) FD.seg.delete(k); }); FD.covered = []; }
+    fdRegroup();
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    fdStatus('Couldn’t load trails — pan or zoom to retry', 'error');
+  }
+}
+const fdSegBounds = s => s.bb || (s.bb = L.latLngBounds(s.parts.flat()));
+function fdRegroup() {
+  const view = FD.map.getBounds().pad(0.25);
+  FD.groups = fdGroup([...FD.seg.values()].filter(s => view.intersects(fdSegBounds(s))));
+  fdRender();
+}
+
+// ── Map rendering ──────────────────────────────────────────────────────────
+function fdStatus(text, kind) {
+  const el = document.getElementById('fdStatus');
+  if (!el) return;
+  el.textContent = text; el.className = 'fd-status ' + (kind || '');
+  el.style.display = text ? 'block' : 'none';
+}
+function fdClearTrails() { if (FD.groupLayer) FD.groupLayer.clearLayers(); FD.groups = []; }
+function fdMatchList(name, bounds) {
+  const n = fdNorm(name), c = bounds.getCenter();
+  const reach = fdDist([c.lat, c.lng], [bounds.getNorth(), bounds.getEast()]) + 9000;
+  return (typeof allTrails !== 'undefined' ? allTrails : []).find(t => {
+    const tn = fdNorm(t.trail_name);
+    if (!tn) return false;
+    const hit = tn === n || (n.length >= 5 && tn.includes(n)) || (tn.length >= 5 && n.includes(tn));
+    if (!hit) return false;
+    return t.lat == null || t.lng == null || fdDist([t.lat, t.lng], [c.lat, c.lng]) < reach;
+  });
+}
+function fdRender() {
+  if (!FD.groupLayer) FD.groupLayer = L.layerGroup().addTo(FD.map);
+  FD.groupLayer.clearLayers();
+  FD.groups.forEach(g => {
+    g.inList = !!fdMatchList(g.name, g.bounds);
+    const base = { color: g.inList ? '#16a34a' : '#f97316', weight: 3.5, opacity: .95, lineCap: 'round', lineJoin: 'round' };
+    const line = L.polyline(g.segs.flatMap(s => s.parts), base);
+    line.bindTooltip(`<strong>${esc(g.name)}</strong><br>${g.mi.toFixed(1)} mi${g.manager ? ' · ' + esc(g.manager) : ''}${g.inList ? ' · ✓ in your list' : ''}`, { sticky: true, direction: 'top', opacity: .95 });
+    line.on('mouseover', () => line.setStyle({ weight: 7, color: '#fbbf24' }));
+    line.on('mouseout', () => line.setStyle(base));
+    line.on('click', e => {
+      L.DomEvent.stopPropagation(e);
+      if (FD.pickingHome) return;
+      const oe = e.originalEvent || {};
+      if (FD.sel && (FD.sel.extend || oe.shiftKey || oe.ctrlKey || oe.metaKey)) fdToggleGroup(g); else fdSelect(g);
+    });
+    line.addTo(FD.groupLayer);
+    g.layer = line; g.base = base;
+  });
+  fdStatus(`${FD.groups.length} trail${FD.groups.length === 1 ? '' : 's'} in view`, '');
+  fdDrawSelection();
+  if (!FD.sel) fdRenderPanel();
+}
+function fdDrawSelection() {
+  if (!FD.selLayer) FD.selLayer = L.layerGroup().addTo(FD.map);
+  FD.selLayer.clearLayers();
+  const sel = FD.sel;
+  if (!sel) return;
+  if (sel.path && sel.path.spurs.length) L.polyline(sel.path.spurs, { color: '#60a5fa', weight: 4, opacity: .8, dashArray: '2 9', lineCap: 'round', interactive: false }).addTo(FD.selLayer);
+  const lines = sel.path ? [sel.path.pts] : fdSelLines(sel);
+  L.polyline(lines, { color: '#fff', weight: 10, opacity: .95, interactive: false }).addTo(FD.selLayer);
+  L.polyline(lines, { color: '#2563eb', weight: 5.5, opacity: 1, interactive: false }).addTo(FD.selLayer);
+  if (sel.path) {
+    const s = sel.startPoint || sel.path.head, e = sel.endPoint || sel.path.tail;
+    if (!sel.path.loop) L.circleMarker(e, { radius: 7, color: '#fff', weight: 2.5, fillColor: '#dc2626', fillOpacity: 1, interactive: false }).addTo(FD.selLayer);
+    L.circleMarker(s, { radius: 8, color: '#fff', weight: 2.5, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(FD.selLayer);
+  }
+}
+function fdDrawTrailheads() {
+  if (!FD.map || !FD.trailheads) return;
+  if (!FD.thLayer) FD.thLayer = L.layerGroup().addTo(FD.map);
+  FD.thLayer.clearLayers();
+  FD.trailheads.forEach(t => {
+    const m = L.circleMarker([t.lat, t.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#0284c7', fillOpacity: .95 });
+    const am = [t.fee ? '💲 Fee' : '', t.bathrooms ? '🚻 Restrooms' : '', t.water ? '🚰 Water' : ''].filter(Boolean).join(' · ');
+    m.bindPopup(`<div style="padding:10px 12px;min-width:170px"><strong>${esc(t.name)}</strong>${t.manager ? `<div style="font-size:.75rem;color:#64748b">${esc(t.manager)}</div>` : ''}${am ? `<div style="font-size:.78rem;margin-top:4px">${am}</div>` : ''}<button class="btn" style="margin-top:8px;padding:4px 10px;font-size:.78rem" onclick="fdZoomTo(${t.lat},${t.lng})">Show trails here</button></div>`);
+    m.addTo(FD.thLayer);
+  });
+}
+function fdZoomTo(lat, lng) { FD.map.closePopup(); FD.map.setView([lat, lng], Math.max(FD.map.getZoom(), 14)); }
+
+// ── Selecting a trail & computing its details ──────────────────────────────
+function fdSelectKey(k) { const g = FD.groups.find(x => x.key === k); if (g) fdSelect(g, true); }
+function fdHover(k, on) {
+  const g = FD.groups.find(x => x.key === k);
+  if (g && g.layer) { g.layer.setStyle(on ? { weight: 7, color: '#fbbf24' } : g.base); if (on) g.layer.bringToFront(); }
+}
+function fdSelect(group, fit) {
+  const sel = FD.sel = {
+    token: ++FD.selSeq, groups: [group], name: group.name, lengthMi: group.mi, routeType: 'out-back', routeAuto: true, rev: 0, fail: {},
+    extend: false, added: !!fdMatchList(group.name, group.bounds),
+  };
+  if (fit) FD.map.fitBounds(group.bounds, { padding: [60, 60], maxZoom: 15 });
+  fdDrawSelection(); fdRenderPanel();
+  fdEnrich(sel);
+}
+function fdBack() { FD.sel = null; FD.selSeq++; fdDrawSelection(); fdRenderPanel(); }
+
+// A trail "group" = all COTREX pieces of one named trail. The selection is a route made of one or more groups.
+const fdSelLines = sel => sel.groups.flatMap(g => g.segs.flatMap(s => s.parts));
+const fdSameGroup = (a, b) => a.segs.some(s => b.segs.some(t => t.id === s.id));
+async function fdCompleteGroup(g) {
+  const ids = new Set(g.segs.map(s => s.id));
+  const nm = g.name.replace(/'/g, "''");
+  const j = await fdArc(`${FD_COTREX}/15`, { where: `name='${nm}' AND ${FD_TRAIL_WHERE}`, outFields: FD_FIELDS, geometryPrecision: '6', resultRecordCount: '2000' });
+  const segs = (j.features || []).map(fdParseFeature).filter(Boolean);
+  segs.forEach(s => { s.full = true; FD.seg.set(s.id, s); });
+  let best = null, hits = 0;
+  fdGroup(segs).forEach(c => { const h = c.segs.filter(s => ids.has(s.id)).length; if (h > hits) { hits = h; best = c; } });
+  if (best) best.inList = g.inList;
+  return best || g;
+}
+const fdNearest = (pt, list, max) => {
+  let best = null, bd = max;
+  list.forEach(t => { const d = fdDist(pt, [t.lat, t.lng]); if (d <= bd) { bd = d; best = t; } });
+  return best ? { ...best, dist: bd } : null;
+};
+
+async function fdEnrich(sel) {
+  try { const full = await fdCompleteGroup(sel.groups[0]); if (FD.sel === sel) sel.groups[0] = full; } catch { /* keep the partial geometry */ }
+  if (FD.sel === sel) fdRecompute(sel);
+}
+
+// (Re)compute everything that depends on the route's geometry.
+async function fdRecompute(sel) {
+  const rev = ++sel.rev;
+  const ok = () => FD.sel === sel && sel.rev === rev;
+  Object.assign(sel, { elev: null, town: null, water: null, drive: undefined, startTh: null, startAtTail: false, fail: {} });
+  let ths = null;
+  try { ths = await fdLoadTrailheads(); } catch { /* trailheads are optional */ }
+  if (!ok()) return;
+  // Free ends of the trail the user picked = where the route is anchored.
+  const first = sel.groups[0].segs.flatMap(sg => sg.parts);
+  const startPts = first.flatMap(l => [l[0], l[l.length - 1]]);
+  sel.path = fdBuildPath(fdSelLines(sel), startPts, ths, sel.forcedStart);
+  const official = sel.groups.reduce((t, g) => t + g.mi, 0);
+  sel.lengthMi = sel.path.spurs.length ? sel.path.lenM / FD_MI : official;
+  if (sel.routeAuto) sel.routeType = sel.path.loop ? 'loop' : 'out-back';
+  sel.startPoint = sel.path.head; sel.endPoint = sel.path.tail;
+
+  // A trailhead near one end decides which end is the start.
+  const h = ths ? fdNearest(sel.path.head, ths, 700) : null, t = ths && !sel.path.graph ? fdNearest(sel.path.tail, ths, 700) : null;
+  if (t && (!h || t.dist < h.dist)) { sel.startAtTail = true; sel.startTh = t; }
+  else if (h) sel.startTh = h;
+  sel.thKnown = !!(h || t);
+  fdOrient(sel);
+  fdRenderPanel();
+
+  const run = (name, fn) => fn(sel, ok).catch(() => { if (ok()) sel.fail[name] = true; }).finally(() => { if (ok()) fdRenderPanel(); });
+  run('elev', fdElevation); run('town', fdTown); run('water', fdWater); run('drive', fdDrive);
+}
+function fdOrient(sel) {
+  const p = sel.path;
+  sel.startPoint = sel.startAtTail ? p.tail : p.head;
+  sel.endPoint = sel.startAtTail ? p.head : p.tail;
+  if (sel.startTh) sel.startPoint = [sel.startTh.lat, sel.startTh.lng];
+  fdDrawSelection();
+}
+
+async function fdToggleGroup(g) {
+  const sel = FD.sel;
+  if (!sel) return;
+  const i = sel.groups.findIndex(x => fdSameGroup(x, g));
+  if (i === 0) { toast('That’s the trail you started with', ''); return; }
+  if (i > 0) sel.groups.splice(i, 1);
+  else {
+    let full = g;
+    try { full = await fdCompleteGroup(g); } catch { /* use what we have */ }
+    if (FD.sel !== sel) return;
+    sel.groups.push(full);
+  }
+  fdRecompute(sel);
+}
+function fdSetStart(i) {
+  const sel = FD.sel;
+  if (!sel || !sel.path || !sel.path.starts) return;
+  sel.forcedStart = sel.path.starts[i].pt;
+  fdRecompute(sel);
+}
+function fdRemovePart(i) { const sel = FD.sel; if (sel && i > 0) { sel.groups.splice(i, 1); fdRecompute(sel); } }
+function fdToggleExtend() {
+  const sel = FD.sel; if (!sel) return;
+  sel.extend = !sel.extend;
+  fdStatus(sel.extend ? 'Click connecting trails to add or remove them' : `${FD.groups.length} trails in view`, sel.extend ? 'busy' : '');
+  fdRenderPanel();
+}
+
+async function fdElevation(sel, ok) {
+  const p = sel.path;
+  let z, coarse = false;
+  try {
+    z = await fdElevations(fdResample(p.pts, 25).map(x => x.ll));
+  } catch {
+    coarse = true;
+    z = await fdElevationsFallback(fdResample(p.pts, Math.max(25, p.lenM / 99)).map(x => x.ll));
+  }
+  if (!ok()) return;
+  const sm = fdSmooth(z, coarse ? 0 : 1);
+  const main = fdClimb(sm, coarse ? 8 : 3);
+  sel.elev = { z: sm, S: main.asc + main.desc, min: Math.min(...sm), max: Math.max(...sm), coarse };
+  if (!sel.thKnown) { sel.startAtTail = sm[0] > sm[sm.length - 1]; fdOrient(sel); }
+}
+
+async function fdTown(sel, ok) {
+  const pt = sel.startPoint || sel.path.head;
+  const q = layer => fdArc(`${FD_GNIS}/${layer}`, {
+    where: '1=1', geometry: `${pt[1]},${pt[0]}`, geometryType: 'esriGeometryPoint', distance: '45000', units: 'esriSRUnit_Meter',
+    outFields: 'gaz_name,state_alpha', returnGeometry: 'true', f: 'json',
+  });
+  const [inc, pop] = await Promise.allSettled([q(1), q(3)]);
+  const cands = [];
+  const add = (r, w, strip) => {
+    if (r.status !== 'fulfilled') return;
+    (r.value.features || []).forEach(f => {
+      const c = f.geometry && f.geometry.points && f.geometry.points[0];
+      if (!c) return;
+      cands.push({ name: f.attributes.gaz_name.replace(strip, ''), st: f.attributes.state_alpha, score: fdDist(pt, [c[1], c[0]]) * w });
+    });
+  };
+  add(inc, 1, /^(Town|City|Village) of /);
+  add(pop, 3, /^$/);
+  if (!cands.length) throw new Error('no place');
+  cands.sort((a, b) => a.score - b.score);
+  if (ok()) sel.town = `${cands[0].name}, ${cands[0].st}`;
+}
+
+async function fdWater(sel, ok) {
+  const p = sel.path, b = L.latLngBounds(p.pts).pad(0.05);
+  const j = await fdArc(`${FD_GNIS}/7`, {
+    where: "gaz_featureclass IN ('Lake','Reservoir','Falls','Spring')", geometry: fdEnv(b.pad(0.15)), geometryType: 'esriGeometryEnvelope',
+    outFields: 'gaz_name,gaz_featureclass', returnGeometry: 'true', f: 'json',
+  });
+  const samples = fdResample(p.pts, 50);
+  const reach = { Lake: 700, Reservoir: 700, Falls: 400, Spring: 250 };
+  const seen = new Set(), hits = [];
+  (j.features || []).forEach(f => {
+    const g = f.geometry; if (!g) return;
+    const pt = [g.y, g.x], cls = f.attributes.gaz_featureclass, name = f.attributes.gaz_name;
+    if (seen.has(name)) return;
+    let bd = Infinity, at = 0;
+    samples.forEach(s => { const d = fdDist(pt, s.ll); if (d < bd) { bd = d; at = s.d; } });
+    if (bd <= reach[cls]) { seen.add(name); hits.push({ name, cls, at, end: fdDist(pt, sel.endPoint || p.tail) <= 500 }); }
+  });
+  hits.sort((a, c) => a.at - c.at);
+  const lakes = hits.filter(h => h.cls === 'Lake' || h.cls === 'Reservoir');
+  const others = hits.filter(h => h.cls === 'Falls' || h.cls === 'Spring');
+  const text = [...lakes.slice(0, 3).map(h => `${h.end ? 'Ends at' : 'Passes'} ${h.name}`), ...others.slice(0, 2).map(h => h.name)].join('; ');
+  if (ok()) sel.water = { hasLake: lakes.length > 0, text };
+}
+
+async function fdDrive(sel, ok) {
+  if (!FD.home) { sel.drive = null; return; }
+  const p = sel.startPoint || sel.path.head;
+  const j = await fetch(`https://router.project-osrm.org/route/v1/driving/${FD.home.lng},${FD.home.lat};${p[1]},${p[0]}?overview=false`).then(r => r.json());
+  if (j.code !== 'Ok' || !j.routes[0]) throw new Error('route');
+  if (ok()) sel.drive = { mi: j.routes[0].distance / FD_MI, min: j.routes[0].duration / 60 };
+}
+
+function fdDerive(sel) {
+  const rt = sel.routeType, lenMi = rt === 'out-back' ? sel.lengthMi * 2 : sel.lengthMi;
+  const out = { lenMi, gainFt: null, maxFt: null, minFt: null, diff: '', profile: null };
+  const e = sel.elev;
+  if (e) {
+    const n = e.z.length, net = sel.startAtTail ? e.z[0] - e.z[n - 1] : e.z[n - 1] - e.z[0];
+    const gM = rt === 'out-back' ? e.S : rt === 'loop' ? e.S / 2 : (e.S + net) / 2;
+    out.gainFt = Math.max(0, gM) * FD_FT; out.maxFt = e.max * FD_FT; out.minFt = e.min * FD_FT;
+    out.diff = fdRate(lenMi, out.gainFt);
+    out.profile = sel.startAtTail ? [...e.z].reverse() : e.z;
+  }
+  return out;
+}
+function fdSetRoute(t) { if (FD.sel) { FD.sel.routeType = t; FD.sel.routeAuto = false; fdRenderPanel(); } }
+
+// ── Adding to the list ─────────────────────────────────────────────────────
+function fdPayload(sel) {
+  const d = fdDerive(sel), p = sel.startPoint || sel.path.head;
+  return {
+    trail_name: (sel.name || '').trim() || sel.groups[0].name, nearest_town: sel.town || '', driving_dist: sel.drive ? `~${Math.round(sel.drive.mi)} mi` : '',
+    difficulty: d.diff, length: `~${d.lenMi.toFixed(1)} mi`, elevation_gain: d.gainFt != null ? `~${fdInt(Math.round(d.gainFt / 10) * 10)} ft` : '',
+    lat: +p[0].toFixed(5), lng: +p[1].toFixed(5), has_lake: sel.water && sel.water.hasLake ? 1 : 0,
+    water_feature_details: sel.water ? sel.water.text : '', alltrails_link: '', notes: '', completed: 0,
+  };
+}
+function fdExtras(sel) {
+  const g = sel.groups[0];
+  return {
+    route_trails: sel.groups.length > 1 ? sel.groups.map(x => x.name).join(' + ') : '',
+    source: 'COTREX', source_url: g.url, manager: g.manager, surface: g.surface, dogs: g.dogs, trail_num: g.num,
+    trailhead: sel.startTh ? sel.startTh.name : '', route_type: sel.routeType, finder_id: 'cotrex:' + g.key.split('|')[1],
+  };
+}
+function fdAdd(editFirst) {
+  const sel = FD.sel;
+  if (!sel || !sel.path) return;
+  const payload = fdPayload(sel), extras = fdExtras(sel);
+  if (editFirst) {
+    closeFinder();
+    openModal(payload);
+    document.getElementById('modalTitle').textContent = 'Review & Add Trail';
+    pendingExtras = extras;
+    return;
+  }
+  const stored = getStoredTrails();
+  stored.push({ ...payload, ...extras, id: nextId(), created_at: new Date().toISOString() });
+  saveStoredTrails(stored);
+  toast(`Added “${payload.trail_name}”`, 'success');
+  fetchAllTrails();
+  loadAllConditions();
+  sel.added = true;
+  fdRender();
+  fdRenderPanel();
+}
+function fdManual() { closeFinder(); openModal(); }
+
+// ── Home location (for drive distance) ─────────────────────────────────────
+function fdUpdateHomeBtn() {
+  const b = document.getElementById('fdHomeBtn');
+  if (b) { b.textContent = FD.home ? `🏠 ${FD.home.label}` : '🏠 Set home'; b.title = FD.home ? 'Change home location' : 'Set your home location to compute drive distances'; }
+}
+function fdPickHome() {
+  FD.pickingHome = true;
+  document.getElementById('fdMap').classList.add('picking');
+  const bn = document.getElementById('fdBanner');
+  bn.style.display = 'block';
+  bn.textContent = 'Click the map where you start your drives from (Esc to cancel)';
+}
+function fdEndPick() {
+  FD.pickingHome = false;
+  document.getElementById('fdMap').classList.remove('picking');
+  document.getElementById('fdBanner').style.display = 'none';
+}
+async function fdSetHome(lat, lng, label) {
+  const save = () => { try { localStorage.setItem('hike_home', JSON.stringify(FD.home)); } catch { /* ignore */ } fdUpdateHomeBtn(); };
+  FD.home = { lat: +lat.toFixed(5), lng: +lng.toFixed(5), label: label || 'Home' };
+  save();
+  const sel = FD.sel;
+  if (sel && sel.path) {
+    sel.drive = undefined; delete sel.fail.drive; fdRenderPanel();
+    const ok = () => FD.sel === sel;
+    fdDrive(sel, ok).catch(() => { if (ok()) sel.fail.drive = true; }).finally(() => { if (ok()) fdRenderPanel(); });
+  }
+  if (!label) {
+    try {
+      const j = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=12&lat=${lat}&lon=${lng}`).then(r => r.json());
+      const a = j.address || {};
+      FD.home.label = a.city || a.town || a.village || a.hamlet || a.suburb || a.county || 'Home';
+      save();
+    } catch { /* keep default label */ }
+  }
+  toast(`Home set to ${FD.home.label}`, 'success');
+}
+
+// ── Search (trail names statewide + places) ────────────────────────────────
+let fdSearchTimer = null, fdSearchSeq = 0, fdSearchHits = { trails: [], places: [] };
+function fdSearchInput(v) {
+  clearTimeout(fdSearchTimer);
+  const q = v.trim(), box = document.getElementById('fdSearchResults');
+  if (q.length < 2) { box.style.display = 'none'; return; }
+  fdSearchTimer = setTimeout(() => fdSearch(q), 300);
+}
+async function fdSearch(q) {
+  const seq = ++fdSearchSeq, box = document.getElementById('fdSearchResults');
+  box.style.display = 'block';
+  box.innerHTML = '<div class="fd-res-note">Searching…</div>';
+  const safe = q.replace(/'/g, "''").replace(/[%_\\]/g, ' ').toUpperCase();
+  const [tr, pl] = await Promise.allSettled([
+    fdArc(`${FD_COTREX}/15`, { where: `UPPER(name) LIKE '%${safe}%' AND ${FD_TRAIL_WHERE}`, outFields: FD_FIELDS, maxAllowableOffset: '0.002', geometryPrecision: '4', resultRecordCount: '300' }),
+    fetch(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q, format: 'json', limit: '4', countrycodes: 'us', viewbox: '-109.06,41.0,-102.04,37.0', bounded: '1' })}`).then(r => r.json()),
+  ]);
+  if (seq !== fdSearchSeq) return;
+  const ql = q.toLowerCase();
+  const trails = tr.status === 'fulfilled'
+    ? fdGroup((tr.value.features || []).map(fdParseFeature).filter(Boolean))
+        .sort((a, b) => (fdNorm(b.name).startsWith(fdNorm(q)) - fdNorm(a.name).startsWith(fdNorm(q))) || b.mi - a.mi).slice(0, 8)
+    : [];
+  const places = pl.status === 'fulfilled' ? pl.value.slice(0, 4) : [];
+  fdSearchHits = { trails, places };
+  let h = '';
+  if (trails.length) {
+    h += '<div class="fd-res-h">Trails</div>' + trails.map((g, i) =>
+      `<div class="fd-res" onclick="fdPickTrail(${i})"><div><strong>${esc(g.name)}</strong><span>${esc(g.manager || 'Colorado')} · ${g.mi.toFixed(1)} mi</span></div></div>`).join('');
+  }
+  if (places.length) {
+    h += '<div class="fd-res-h">Places</div>' + places.map((p, i) =>
+      `<div class="fd-res" onclick="fdPickPlace(${i})"><div><strong>${esc(p.display_name.split(',').slice(0, 2).join(','))}</strong><span>${esc(p.type || '')}</span></div><button class="fd-res-home" title="Use as my home" onclick="event.stopPropagation();fdPlaceHome(${i})">🏠</button></div>`).join('');
+  }
+  if (!h) h = `<div class="fd-res-note">${tr.status === 'rejected' && pl.status === 'rejected' ? 'Search unavailable right now.' : `No trails or places match “${esc(ql)}”.`}</div>`;
+  box.innerHTML = h;
+}
+function fdPickTrail(i) {
+  const g = fdSearchHits.trails[i]; if (!g) return;
+  document.getElementById('fdSearchResults').style.display = 'none';
+  g.segs.forEach(s => { if (!FD.seg.has(s.id)) FD.seg.set(s.id, s); });
+  FD.map.fitBounds(g.bounds, { padding: [60, 60], maxZoom: 15 });
+  fdSelect(g, false);
+}
+function fdPickPlace(i) {
+  const p = fdSearchHits.places[i]; if (!p) return;
+  document.getElementById('fdSearchResults').style.display = 'none';
+  FD.map.setView([+p.lat, +p.lon], 13);
+}
+function fdPlaceHome(i) {
+  const p = fdSearchHits.places[i]; if (!p) return;
+  document.getElementById('fdSearchResults').style.display = 'none';
+  fdSetHome(+p.lat, +p.lon, p.display_name.split(',')[0]);
+}
+
+// ── Side panel ─────────────────────────────────────────────────────────────
+function fdListHtml() {
+  const manual = '<button class="btn fdp-manual" onclick="fdManual()">Enter a trail manually</button>';
+  if (!FD.map || FD.map.getZoom() < FD_MIN_ZOOM) {
+    return `<div class="fdp-empty"><div class="fdp-big">🗺️</div><h3>Browse Colorado trails</h3>
+      <p>Zoom in to load trail lines. The <span class="fdp-dot"></span> blue dots are trailheads — click one to jump there. You can also search a trail name or a place above.</p>${manual}</div>`;
+  }
+  const rows = [...FD.groups].sort((a, b) => b.mi - a.mi).slice(0, 80).map(g =>
+    `<div class="fdp-row" data-k="${esc(g.key)}" onclick="fdSelectKey(this.dataset.k)" onmouseenter="fdHover(this.dataset.k,true)" onmouseleave="fdHover(this.dataset.k,false)">
+      <div><strong>${esc(g.name)}</strong><span>${esc(g.manager || '')}</span></div><em>${g.mi.toFixed(1)} mi${g.inList ? ' ✓' : ''}</em></div>`).join('');
+  return `<div class="fdp-head"><h3>Trails in view</h3><span>${FD.groups.length}</span></div>
+    <p class="fdp-hint">Click a trail on the map — or pick one below — to see its details and add it. <strong style="color:#16a34a">Green</strong> trails are already in your list.</p>
+    <div class="fdp-list">${rows || '<div class="fdp-hint">No hiking trails in this view.</div>'}</div>${manual}`;
+}
+function fdProfileSvg(z) {
+  const W = 320, H = 64, min = Math.min(...z), max = Math.max(...z), rng = Math.max(1, max - min);
+  const pts = z.map((v, i) => `${(i / Math.max(1, z.length - 1) * W).toFixed(1)},${(H - 5 - (v - min) / rng * (H - 14)).toFixed(1)}`);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polygon points="0,${H} ${pts.join(' ')} ${W},${H}" fill="rgba(37,99,235,.14)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#2563eb" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function fdDetailHtml(sel) {
+  const d = fdDerive(sel), f = sel.fail, g = sel.groups[0];
+  const load = '<span class="fdp-load">calculating…</span>';
+  const cell = (label, val) => `<div class="fdp-cell"><label>${label}</label><div>${val}</div></div>`;
+  const th = sel.startTh;
+  const thTxt = !sel.path ? load : th
+    ? `${esc(th.name)}<small>${[th.fee ? '💲 fee' : '', th.bathrooms ? '🚻 restrooms' : '', th.water ? '🚰 water' : ''].filter(Boolean).join(' · ') || 'no amenities listed'}</small>`
+    : '<span class="fdp-muted">Not in COTREX — using trail end</span>';
+  let drive;
+  if (!FD.home) drive = '<button class="fdp-link" onclick="fdPickHome()">Set home location</button>';
+  else if (f.drive) drive = '—';
+  else drive = sel.drive ? `~${Math.round(sel.drive.mi)} mi<small>${Math.round(sel.drive.min)} min from ${esc(FD.home.label)}</small>` : load;
+  const rtBtn = (t, label) => `<button class="${sel.routeType === t ? 'on' : ''}" onclick="fdSetRoute('${t}')">${label}</button>`;
+  const sub = [g.manager, g.num ? `Trail #${esc(g.num)}` : '', g.surface, g.dogs ? `Dogs: ${esc(g.dogs)}` : ''].filter(Boolean).map(esc).join(' · ');
+  const p0 = sel.startPoint || (sel.path && sel.path.head);
+  const linkSet = trailLinks({ trail_name: (sel.name || '').trim() || g.name, source_url: g.url, manager: g.manager, lat: p0 ? p0[0] : null, lng: p0 ? p0[1] : null });
+  const linksHtml = linkSet.filter(l => l.label !== 'Directions').map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('');
+  return `<button class="fdp-back" onclick="fdBack()">← All trails</button>
+    <input class="fdp-name" id="fdName" value="${esc(sel.name)}" maxlength="120" oninput="FD.sel.name=this.value" title="Edit the name before adding" aria-label="Trail name">
+    ${sub ? `<div class="fdp-sub">${sub}</div>` : ''}
+    <div class="fdp-grid">
+      ${cell('Length', `~${d.lenMi.toFixed(1)} mi<small>${sel.routeType === 'out-back' ? 'round trip' : sel.routeType === 'loop' ? 'loop' : 'one way'}</small>`)}
+      ${cell('Elevation gain', d.gainFt != null ? `~${fdInt(Math.round(d.gainFt / 10) * 10)} ft${sel.elev.coarse ? '<small>approximate</small>' : ''}` : f.elev ? '—' : load)}
+      ${cell('Difficulty', d.diff ? `${diffBadge(d.diff)}<small>estimated</small>` : f.elev ? '—' : load)}
+      ${cell('Drive', drive)}
+      ${cell('Nearest town', sel.town ? esc(sel.town) : f.town ? '—' : load)}
+      ${cell('Highest point', d.maxFt != null ? `${fdInt(d.maxFt)} ft` : f.elev ? '—' : load)}
+    </div>
+    ${cell('Trailhead', thTxt).replace('fdp-cell', 'fdp-cell fdp-wide')}
+    ${sel.path && sel.path.starts && sel.path.starts.length > 1 ? `<div class="fdp-route"><label>Start at</label><select class="fdp-start" onchange="fdSetStart(+this.value)">${sel.path.starts.map((st, i) => `<option value="${i}" ${fdDist(st.pt, sel.path.startPick) < 5 ? 'selected' : ''}>${esc(st.th || 'Trail end')} · ${(st.distM / FD_MI).toFixed(1)} mi</option>`).join('')}</select></div>` : ''}
+    <div class="fdp-route"><label>Route type</label><div class="fdp-seg">${rtBtn('out-back', 'Out &amp; back')}${rtBtn('loop', 'Loop')}${rtBtn('one-way', 'One way')}</div></div>
+    <div class="fdp-parts">
+      <label>Trails in this route</label>
+      <div class="fdp-chips">${sel.groups.map((x, i) => `<span class="fdp-chip">${esc(x.name)} · ${x.mi.toFixed(1)} mi${i ? `<button title="Remove" onclick="fdRemovePart(${i})">✕</button>` : ''}</span>`).join('')}</div>
+      <button class="btn fdp-extend ${sel.extend ? 'on' : ''}" onclick="fdToggleExtend()">${sel.extend ? '✓ Done connecting' : '＋ Connect another trail'}</button>
+      <div class="fdp-hint">${sel.extend ? 'Click trails on the map to add them to this route (click again to remove). Tip: hold Shift to add without this mode.' : 'Real hikes often chain several named trails — add the ones you walk.'}${sel.path && sel.path.spurs.length ? `<br><strong style="color:#b45309">${sel.path.spurs.length} connected piece${sel.path.spurs.length > 1 ? 's' : ''} (${(sel.path.spurM / FD_MI).toFixed(1)} mi) not on the walked route — not counted.</strong>` : ''}</div>
+    </div>
+    ${d.profile ? `<div class="fdp-profile">${fdProfileSvg(d.profile)}<div class="fdp-prof-l"><span>${fdInt(Math.min(...d.profile) * FD_FT)} ft</span><span>Elevation profile (one way)</span><span>${fdInt(Math.max(...d.profile) * FD_FT)} ft</span></div></div>` : ''}
+    ${cell('Water features', sel.water ? (esc(sel.water.text) || '<span class="fdp-muted">None found near the route</span>') : f.water ? '—' : load).replace('fdp-cell', 'fdp-cell fdp-wide')}
+    <div class="fdp-actions">
+      ${sel.added ? '<button class="btn fdp-done" disabled>✓ In your list</button>' : `<button class="btn btn-primary" ${sel.path ? '' : 'disabled'} onclick="fdAdd(false)">+ Add to my list</button><button class="btn" ${sel.path ? '' : 'disabled'} onclick="fdAdd(true)">Review &amp; edit</button>`}
+    </div>
+    <div class="fdp-links">${linksHtml}</div>
+    <div class="fdp-attrib">Trail data: Colorado Parks &amp; Wildlife (COTREX) · Places &amp; lakes: USGS GNIS · Terrain: Mapzen/AWS · Routing: OSRM. Length and gain are computed from the mapped route, so they may differ slightly from other apps.</div>`;
+}
+function fdRenderPanel() {
+  const el = document.getElementById('fdPanel');
+  if (!el) return;
+  const keep = document.activeElement && document.activeElement.id === 'fdName' ? document.activeElement.selectionStart : -1;
+  el.innerHTML = FD.sel ? fdDetailHtml(FD.sel) : fdListHtml();
+  if (keep >= 0) { const n = document.getElementById('fdName'); if (n) { n.focus(); n.setSelectionRange(keep, keep); } }
+}
+
+// ── Open / close ───────────────────────────────────────────────────────────
+function openFinder() {
+  const ov = document.getElementById('finderOverlay');
+  ov.style.display = 'flex'; FD.open = true;
+  document.body.style.overflow = 'hidden';
+  if (!FD.map) {
+    const mk = (u, o) => L.tileLayer(u, o);
+    const terrain = mk('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap, © OSM contributors' });
+    const sat = mk('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri' });
+    const street = mk('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
+    const pts = (typeof allTrails !== 'undefined' ? allTrails : []).filter(t => t.lat && t.lng);
+    const c = pts.length ? [pts.reduce((s, t) => s + t.lat, 0) / pts.length, pts.reduce((s, t) => s + t.lng, 0) / pts.length] : [39.95, -105.58];
+    FD.map = L.map('fdMap', { renderer: L.canvas({ tolerance: 8 }), zoomControl: true }).setView(c, 12);
+    terrain.addTo(FD.map);
+    L.control.layers({ Terrain: terrain, Satellite: sat, Street: street }, {}, { position: 'topright', collapsed: true }).addTo(FD.map);
+    FD.map.on('moveend', () => { clearTimeout(FD.moveT); FD.moveT = setTimeout(() => fdLoadView(false), 350); });
+    FD.map.on('click', e => { if (FD.pickingHome) { fdEndPick(); fdSetHome(e.latlng.lat, e.latlng.lng); } });
+    document.addEventListener('click', e => { if (!e.target.closest('.fd-search')) { const b = document.getElementById('fdSearchResults'); if (b) b.style.display = 'none'; } });
+    fdLoadTrailheads().catch(() => {});
+  }
+  fdUpdateHomeBtn();
+  setTimeout(() => { FD.map.invalidateSize(); fdLoadView(false); fdRenderPanel(); }, 30);
+}
+function closeFinder() {
+  if (FD.pickingHome) fdEndPick();
+  document.getElementById('finderOverlay').style.display = 'none';
+  document.body.style.overflow = '';
+  FD.open = false;
+  if (typeof map !== 'undefined' && map) setTimeout(() => map.invalidateSize(), 20);
+}
+
+// --- Mini-map picker ---
+let miniMap = null, miniMarker = null;
+
+function toggleMiniMap() {
+  const container = document.getElementById('miniMapContainer');
+  const btn = document.getElementById('miniMapBtn');
+  if (container.style.display === 'none') {
+    container.style.display = 'block';
+    btn.textContent = '✕ Hide Map';
+    if (!miniMap) {
+      miniMap = L.map('miniMapDiv').setView([39.5, -105.8], 7);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors', maxZoom: 18
+      }).addTo(miniMap);
+      miniMap.on('click', e => {
+        const { lat, lng } = e.latlng;
+        document.getElementById('fieldLat').value = lat.toFixed(5);
+        document.getElementById('fieldLng').value = lng.toFixed(5);
+        if (miniMarker) miniMarker.setLatLng([lat, lng]);
+        else { miniMarker = L.marker([lat, lng]).addTo(miniMap); }
+        reverseGeocodeForTown(lat, lng);
+      });
+    }
+    setTimeout(() => miniMap.invalidateSize(), 10);
+    // Snap to existing coords if already set
+    const lat = parseFloat(document.getElementById('fieldLat').value);
+    const lng = parseFloat(document.getElementById('fieldLng').value);
+    if (lat && lng) {
+      miniMap.setView([lat, lng], 12);
+      if (miniMarker) miniMarker.setLatLng([lat, lng]);
+      else miniMarker = L.marker([lat, lng]).addTo(miniMap);
+    }
+  } else {
+    container.style.display = 'none';
+    btn.textContent = '🗺 Pick from Map';
+  }
+}
+
+async function reverseGeocodeForTown(lat, lng) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=10`;
+    const data = await fetch(url, { signal: AbortSignal.timeout(6000) }).then(r => r.json());
+    const addr = data.address || {};
+    const town = addr.town || addr.city || addr.village || addr.hamlet || addr.municipality || addr.county || '';
+    const state = addr.state_code || '';
+    if (town && !document.getElementById('fieldTown').value) {
+      document.getElementById('fieldTown').value = `${town}${state ? ', ' + state : ''}`;
+    }
+  } catch {}
+}
+
 function openEdit(id) {
   const trail = allTrails.find(t => t.id === id);
   if (trail) openModal(trail);
 }
 
-function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); pendingExtras = null; }
 function closeModalOnBg(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
 
 async function saveTrail() {
@@ -1680,21 +2734,15 @@ async function saveTrail() {
   };
   if (!payload.trail_name) { toast('Trail name is required', 'error'); return; }
 
-  if (storageMode === 'api') {
-    const url = idStr ? `/api/trails/${idStr}` : '/api/trails';
-    const method = idStr ? 'PUT' : 'POST';
-    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    if (!res.ok) { toast('Failed to save trail', 'error'); return; }
+  const stored = getStoredTrails();
+  if (idStr) {
+    const idx = stored.findIndex(t => t.id === Number(idStr));
+    if (idx >= 0) stored[idx] = { ...stored[idx], ...payload, updated_at: new Date().toISOString() };
   } else {
-    const stored = getStoredTrails();
-    if (idStr) {
-      const idx = stored.findIndex(t => t.id === Number(idStr));
-      if (idx >= 0) stored[idx] = { ...stored[idx], ...payload, updated_at: new Date().toISOString() };
-    } else {
-      stored.push({ ...payload, id: nextId(), created_at: new Date().toISOString() });
-    }
-    saveStoredTrails(stored);
+    stored.push({ ...payload, ...(pendingExtras || {}), id: nextId(), created_at: new Date().toISOString() });
+    pendingExtras = null;
   }
+  saveStoredTrails(stored);
   toast(idStr ? 'Trail updated!' : 'Trail added!', 'success');
   closeModal();
   await fetchAllTrails();
@@ -1708,12 +2756,8 @@ function openDeleteConfirm(id, name) {
 function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('open'); deleteTargetId = null; }
 async function confirmDelete() {
   if (!deleteTargetId) return;
-  if (storageMode === 'api') {
-    await fetch(`/api/trails/${deleteTargetId}`, { method: 'DELETE' });
-  } else {
-    saveStoredTrails(getStoredTrails().filter(t => t.id !== deleteTargetId));
-    saveStoredLogs(getStoredLogs().filter(l => l.trail_id !== deleteTargetId));
-  }
+  saveStoredTrails(getStoredTrails().filter(t => t.id !== deleteTargetId));
+  saveStoredLogs(getStoredLogs().filter(l => l.trail_id !== deleteTargetId));
   toast('Trail deleted', 'success');
   closeConfirm();
   await fetchAllTrails();
@@ -1755,14 +2799,9 @@ function closeLogModal() {
 function closeLogOnBg(e) { if (e.target === document.getElementById('logOverlay')) closeLogModal(); }
 
 async function refreshLogList() {
-  let logs = [];
-  if (storageMode === 'api') {
-    logs = await fetch(`/api/trails/${logTrailId}/logs`).then(r => r.json());
-  } else {
-    logs = getStoredLogs()
-      .filter(l => l.trail_id === logTrailId)
-      .sort((a, b) => b.hiked_date.localeCompare(a.hiked_date));
-  }
+  const logs = getStoredLogs()
+    .filter(l => l.trail_id === logTrailId)
+    .sort((a, b) => b.hiked_date.localeCompare(a.hiked_date));
   const list = document.getElementById('logList');
   if (!logs.length) {
     list.innerHTML = '<div class="log-empty">No hikes logged yet.</div>';
@@ -1793,19 +2832,12 @@ async function submitLog() {
     rating: parseInt(document.getElementById('logRating').value) || null,
     observed_condition: document.getElementById('logCondition').value || null,
   };
-  if (storageMode === 'api') {
-    const res = await fetch(`/api/trails/${logTrailId}/logs`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-    });
-    if (!res.ok) { toast('Failed to log hike', 'error'); return; }
-  } else {
-    const logs = getStoredLogs();
-    logs.push({ id: nextId(), trail_id: logTrailId, ...payload, created_at: new Date().toISOString() });
-    saveStoredLogs(logs);
-    const stored = getStoredTrails();
-    const t = stored.find(t => t.id === logTrailId);
-    if (t) { t.completed = 1; saveStoredTrails(stored); }
-  }
+  const logs = getStoredLogs();
+  logs.push({ id: nextId(), trail_id: logTrailId, ...payload, created_at: new Date().toISOString() });
+  saveStoredLogs(logs);
+  const stored = getStoredTrails();
+  const t = stored.find(t => t.id === logTrailId);
+  if (t) { t.completed = 1; saveStoredTrails(stored); }
   document.getElementById('logNote').value = '';
   toast('Hike logged!', 'success');
   await refreshLogList();
@@ -1813,66 +2845,26 @@ async function submitLog() {
 }
 
 async function deleteLog(logId) {
-  if (storageMode === 'api') {
-    await fetch(`/api/logs/${logId}`, { method: 'DELETE' });
-  } else {
-    saveStoredLogs(getStoredLogs().filter(l => l.id !== logId));
-  }
+  saveStoredLogs(getStoredLogs().filter(l => l.id !== logId));
   await refreshLogList();
   await fetchAllTrails();
 }
 
 // ── Export / Import Backup ────────────────────────────────────────────────────
-async function exportData(fmt) {
-  let payload;
-  if (storageMode === 'api') {
-    payload = await fetch('/api/export').then(r => r.json());
-  } else {
-    payload = { version: 1, exported_at: new Date().toISOString(), trails: getStoredTrails(), logs: getStoredLogs() };
-  }
-  let blob, filename;
-  if (fmt === 'csv') {
-    const cols = ['trail_name','nearest_town','driving_dist','difficulty','length','elevation_gain','has_lake','completed','road_access','permit_info','dog_friendly','lat','lng','notes'];
-    const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [cols.join(','), ...payload.trails.map(t => cols.map(c => csvEsc(t[c])).join(','))];
-    blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
-    filename = `colorado-trails-${new Date().toISOString().slice(0,10)}.csv`;
-  } else {
-    blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    filename = `colorado-trails-backup-${new Date().toISOString().slice(0,10)}.json`;
-  }
+// CSV spreadsheet of the trail list (JSON backup/restore lives in the Sync & backup dialog).
+function exportCsv() {
+  const cols = ['trail_name','nearest_town','driving_dist','difficulty','length','elevation_gain','has_lake','completed','road_access','permit_info','dog_friendly','lat','lng','notes'];
+  // Leading =,+,-,@ would be run as a formula by spreadsheet apps.
+  const csvEsc = v => { let x = String(v ?? ''); if (/^[=+\-@]/.test(x) && isNaN(Number(x))) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; };
+  const rows = [cols.join(','), ...getStoredTrails().map(t => cols.map(c => csvEsc(t[c])).join(','))];
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
+  a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `colorado-trails-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast(`Exported ${fmt.toUpperCase()}`, 'success');
+  toast('Exported CSV', 'success');
 }
 
-async function importData(e) {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  try {
-    const data = JSON.parse(await file.text());
-    if (!Array.isArray(data.trails) || !Array.isArray(data.logs)) throw new Error('Invalid backup file');
-    if (storageMode === 'api') {
-      const res = await fetch('/api/import', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
-      });
-      if (!res.ok) throw new Error('Import failed');
-    } else {
-      saveStoredTrails(data.trails);
-      saveStoredLogs(data.logs);
-      syncCanonicalTrailsLocal();
-    }
-    toast(`Restored ${data.trails.length} trails & ${data.logs.length} logs`, 'success');
-    await fetchAllTrails();
-  } catch (err) {
-    toast(err.message || 'Import failed', 'error');
-  } finally {
-    e.target.value = '';
-  }
-}
 
 // ── Map & GPX Polyline ────────────────────────────────────────────────────────
 let map = null;
@@ -1984,10 +2976,9 @@ function updateMapMarkers(data) {
       ? `<div class="popup-forecast">✨ Best day: ${c.bestDay.dayName} (${c.bestDay.icon} ${c.bestDay.hiF}°F, ${c.bestDay.pop}% precip)</div>`
       : '';
 
-    const dirLink = `<a href="https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}" target="_blank" rel="noopener" class="popup-alltrails">Directions ↗</a>`;
-    const atLink = t.alltrails_link
-      ? `<a href="${esc(t.alltrails_link)}" target="_blank" rel="noopener" class="popup-alltrails">AllTrails ↗</a>`
-      : '';
+    const pl = trailLinks(t);
+    const pick = k => pl.find(l => l.label === k);
+    const atLink = `<div class="popup-links">${t.lat && t.lng ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}" target="_blank" rel="noopener">Directions ↗</a>` : ''}${['COTREX', 'AllTrails', 'Hiking Project'].map(k => pick(k)).filter(Boolean).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>`;
 
     marker.bindPopup(`
       <div style="min-width:230px">
@@ -2001,7 +2992,7 @@ function updateMapMarkers(data) {
         <div class="popup-stats">${esc(t.length || '?')} &nbsp;·&nbsp; ${esc(t.elevation_gain || '?')} gain</div>
         ${metaLine}${logLine}${condLine}${forecastLine}${elevLine}${waterLine}
         <button class="popup-log-btn" onclick="openLogModal(${t.id}, ${JSON.stringify(t.trail_name).replace(/"/g,'&quot;')})">📅 Log a Hike</button>
-        <div class="popup-links">${dirLink}${atLink}</div>
+        ${atLink}
       </div>
     `, { maxWidth: 270 });
 
@@ -2184,6 +3175,674 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#condDetailCard') && !e.target.closest('.cond-badge')) closeCondDetail();
 });
 
+// --- Trail links hover card ---
+function trailLinks(t) {
+  const name = String(t.trail_name || '').trim();
+  const q = encodeURIComponent(name), qc = encodeURIComponent(`${name} Colorado`);
+  const safe = u => /^https?:\/\//i.test(u || '') ? u : '';
+  const hasPt = typeof t.lat === 'number' && typeof t.lng === 'number';
+  const out = [{ g: 'Official', icon: '🌲', label: 'COTREX', sub: 'Colorado’s official trail database', url: `https://trails.colorado.gov/search?q=${q}` }];
+  if (safe(t.source_url)) out.push({ g: 'Official', icon: '🏛️', label: t.manager || 'Agency page', sub: 'Official trail page', url: t.source_url });
+  if (hasPt) out.push({ g: 'Official', icon: '🗺️', label: 'COTREX map', sub: 'Open the map at the trailhead', url: `https://trails.colorado.gov/map#14/${t.lat.toFixed(4)}/${t.lng.toFixed(4)}` });
+  const at = safe(t.alltrails_link);
+  out.push({ g: 'Reviews & routes', icon: '🥾', label: 'AllTrails', sub: at ? 'Your saved link' : 'Search for this trail', url: at || `https://www.alltrails.com/search?q=${qc}` });
+  out.push({ g: 'Reviews & routes', icon: '⛰️', label: 'Hiking Project', sub: 'Search for this trail', url: `https://www.hikingproject.com/search?q=${qc}` });
+  if (hasPt) out.push({ g: 'Getting there', icon: '📍', label: 'Directions', sub: 'Google Maps to the trailhead', url: `https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}` });
+  return out;
+}
+function trailLinksCardHtml(t) {
+  let last = '';
+  const rows = trailLinks(t).map(l => {
+    const head = l.g !== last ? `<div class="tl-grp">${l.g}</div>` : '';
+    last = l.g;
+    return `${head}<a class="tl-link" href="${esc(l.url)}" target="_blank" rel="noopener"><span class="tl-ic">${l.icon}</span><span class="tl-txt"><b>${esc(l.label)}</b><small>${esc(l.sub)}</small></span><span class="tl-go">↗</span></a>`;
+  }).join('');
+  return `<div class="tl-head"><strong>${esc(t.trail_name)}</strong><span>${esc(t.nearest_town || 'Colorado')}</span></div>${rows}`;
+}
+let tlTimer = null, tlShownAt = 0;
+function showTrailLinks(el) {
+  const t = allTrails.find(x => x.id === Number(el.dataset.id));
+  if (!t) return;
+  clearTimeout(tlTimer);
+  let card = document.getElementById('trailLinkCard');
+  if (!card) { card = document.createElement('div'); card.id = 'trailLinkCard'; card.className = 'tl-card'; document.body.appendChild(card); }
+  card.innerHTML = trailLinksCardHtml(t);
+  card.dataset.for = el.dataset.id;
+  card.style.display = 'block';
+  tlShownAt = Date.now();
+  const r = el.getBoundingClientRect(), h = card.offsetHeight, w = card.offsetWidth;
+  const below = r.bottom + 6 + h <= window.innerHeight - 8;
+  card.style.top = Math.max(8, below ? r.bottom + 6 : r.top - h - 6) + 'px';
+  card.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+}
+function hideTrailLinks() { const c = document.getElementById('trailLinkCard'); if (c) c.style.display = 'none'; }
+const tlInside = n => n && n.closest && (n.closest('.tn') || n.closest('#trailLinkCard'));
+document.addEventListener('mouseover', e => { if (tlInside(e.target)) { clearTimeout(tlTimer); const n = e.target.closest('.tn'); if (n) showTrailLinks(n); } });
+document.addEventListener('mouseout', e => { if (tlInside(e.target) && !tlInside(e.relatedTarget)) { clearTimeout(tlTimer); tlTimer = setTimeout(hideTrailLinks, 250); } });
+document.addEventListener('focusin', e => { const n = e.target.closest && e.target.closest('.tn'); if (n) showTrailLinks(n); });
+document.addEventListener('click', e => {
+  const n = e.target.closest && e.target.closest('.tn');
+  if (n) { const c = document.getElementById('trailLinkCard'); if (c && c.style.display === 'block' && c.dataset.for === n.dataset.id && e.detail === 0) hideTrailLinks(); else showTrailLinks(n); return; }
+  if (!tlInside(e.target)) hideTrailLinks();
+});
+window.addEventListener('scroll', () => { if (Date.now() - tlShownAt > 400) hideTrailLinks(); }, true);
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Backup & restore — all data lives in this browser, so make it portable.
+// ═══════════════════════════════════════════════════════════════════════════
+const BK_LAST = 'hike_last_backup', BK_CHANGES = 'hike_changes', BK_UNDO = 'hike_undo';
+const BK = { quiet: true, incoming: null, fileName: '' };
+const BK_TRAIL_FIELDS = ['road_access', 'permit_info', 'dog_friendly', 'gpx_data', 'uid', 'canonical_id', 'trail_name', 'nearest_town', 'driving_dist', 'difficulty', 'length', 'elevation_gain', 'lat', 'lng', 'has_lake', 'water_feature_details', 'alltrails_link', 'notes', 'completed', 'created_at', 'updated_at', 'source', 'source_url', 'manager', 'surface', 'dogs', 'trail_num', 'trailhead', 'route_type', 'route_trails', 'finder_id'];
+const bkNorm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const bkChanges = () => parseInt(localStorage.getItem(BK_CHANGES) || '0', 10) || 0;
+function bkTouch() {
+  if (BK.quiet) return;
+  try { localStorage.setItem(BK_CHANGES, String(bkChanges() + 1)); } catch { /* ignore */ }
+  bkRefreshBadge();
+  sySchedule(2500);
+}
+function bkAgo(iso) {
+  if (!iso) return 'never';
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  if (m < 1440) return `${Math.floor(m / 60)} h ago`;
+  const d = Math.floor(m / 1440);
+  return d === 1 ? 'yesterday' : `${d} days ago`;
+}
+function bkSnapshot() {
+  const j = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  return { trails: getStoredTrails(), logs: getStoredLogs(), seq: parseInt(localStorage.getItem(LS_SEQ) || '0', 10) || 0, home: j('hike_home'), columns: j(LS_COLS) };
+}
+
+function bkCleanTrail(t) {
+  const str = (v, n = 500) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+  const url = v => (/^https?:\/\//i.test(String(v || '')) ? String(v).slice(0, 1000) : '');
+  const c = {};
+  BK_TRAIL_FIELDS.forEach(k => { if (t[k] !== undefined) c[k] = t[k]; });
+  ['road_access', 'permit_info', 'uid', 'canonical_id', 'trail_name', 'nearest_town', 'driving_dist', 'length', 'elevation_gain', 'water_feature_details', 'created_at', 'updated_at', 'source', 'manager', 'surface', 'dogs', 'trail_num', 'trailhead', 'route_type', 'route_trails', 'finder_id'].forEach(k => { if (k in c) c[k] = str(c[k]); });
+  c.notes = str(c.notes, 5000); c.alltrails_link = url(c.alltrails_link); c.source_url = url(c.source_url);
+  c.lat = num(c.lat); c.lng = num(c.lng);
+  c.difficulty = ['Easy', 'Moderate', 'Hard'].includes(c.difficulty) ? c.difficulty : '';
+  c.has_lake = c.has_lake ? 1 : 0; c.completed = c.completed ? 1 : 0;
+  // dog_friendly is three-state: yes / no / unknown
+  if (c.dog_friendly === undefined || c.dog_friendly === null) delete c.dog_friendly; else c.dog_friendly = c.dog_friendly ? 1 : 0;
+  const gpx = bkCleanGpx(c.gpx_data);
+  if (gpx) c.gpx_data = gpx; else delete c.gpx_data;
+  return c;
+}
+// GPX routes are stored as a JSON list of [lat, lng, elevationFt|null].
+function bkCleanGpx(v) {
+  try {
+    const a = typeof v === 'string' ? (v.length > 200000 ? null : JSON.parse(v)) : v;
+    const fin = n => typeof n === 'number' && isFinite(n);
+    if (!Array.isArray(a) || a.length < 2 || a.length > 2000 || !a.every(p => Array.isArray(p) && fin(p[0]) && fin(p[1]))) return null;
+    return JSON.stringify(a.map(p => [p[0], p[1], fin(p[2]) ? p[2] : null]));
+  } catch { return null; }
+}
+// Extra hike-log fields (journal): duration, star rating, observed trail condition.
+function bkLogExtras(l) {
+  const o = {};
+  if (Number.isInteger(l.duration_mins) && l.duration_mins > 0 && l.duration_mins <= 100000) o.duration_mins = l.duration_mins;
+  if (Number.isInteger(l.rating) && l.rating >= 1 && l.rating <= 5) o.rating = l.rating;
+  if (typeof l.observed_condition === 'string' && l.observed_condition) o.observed_condition = l.observed_condition.slice(0, 60);
+  return o;
+}
+
+// Validate + sanitize an untrusted backup. Returns { ok, error?, data? }.
+function bkValidate(raw) {
+  let o;
+  try { o = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return { ok: false, error: 'That file isn’t valid JSON.' }; }
+  // Files from the earlier “⬇ Backup” button: { version: 1, exported_at, trails, logs }.
+  if (o && !o.app && o.version === 1 && Array.isArray(o.trails) && Array.isArray(o.logs)) {
+    o = { app: 'colorado-hiking-trails', format: 1, exportedAt: o.exported_at, data: { trails: o.trails, logs: o.logs, seq: 0 } };
+  }
+  if (!o || o.app !== 'colorado-hiking-trails' || !o.data) return { ok: false, error: 'That doesn’t look like a backup from this app.' };
+  if (o.format !== 1) return { ok: false, error: `This backup is a newer format (v${o.format}). Update the app and try again.` };
+  const d = o.data;
+  if (!Array.isArray(d.trails) || !Array.isArray(d.logs)) return { ok: false, error: 'The backup is missing its trails or hike log.' };
+  if (d.trails.length > 5000 || d.logs.length > 50000) return { ok: false, error: 'The backup is unexpectedly large.' };
+  const str = (v, n = 500) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+  const seenIds = new Set(), trails = [];
+  for (const t of d.trails) {
+    if (!t || typeof t !== 'object' || !Number.isInteger(t.id) || t.id < 1 || seenIds.has(t.id) || !str(t.trail_name).trim()) continue;
+    seenIds.add(t.id);
+    const c = { id: t.id, ...bkCleanTrail(t) };
+    trails.push(c);
+  }
+  const logSeen = new Set(), logs = [];
+  for (const l of d.logs) {
+    if (!l || !Number.isInteger(l.id) || !Number.isInteger(l.trail_id) || !seenIds.has(l.trail_id) || !/^\d{4}-\d{2}-\d{2}$/.test(String(l.hiked_date)) || logSeen.has(l.id)) continue;
+    logSeen.add(l.id);
+    logs.push({ id: l.id, uid: /^[A-Za-z0-9-]{1,64}$/.test(String(l.uid || '')) ? l.uid : undefined, trail_id: l.trail_id, hiked_date: l.hiked_date, note: typeof l.note === 'string' && l.note ? l.note.slice(0, 500) : null, ...bkLogExtras(l), created_at: str(l.created_at, 40) });
+  }
+  const skipped = (d.trails.length - trails.length) + (d.logs.length - logs.length);
+  const home = d.home && num(d.home.lat) != null && num(d.home.lng) != null ? { lat: d.home.lat, lng: d.home.lng, label: str(d.home.label, 60) || 'Home' } : null;
+  const columns = Array.isArray(d.columns) ? d.columns.filter(c => typeof c === 'string').slice(0, 20) : null;
+  return { ok: true, data: { trails, logs, seq: Number.isInteger(d.seq) ? d.seq : 0, home, columns }, exportedAt: str(o.exportedAt, 40), skipped };
+}
+
+// Merge a backup into local data. Trails match across devices by seed id, finder id, or name+place.
+function bkMerge(local, inc, alloc) {
+  const trails = local.trails.map(t => ({ ...t })), logs = local.logs.map(l => ({ ...l }));
+  const idMap = new Map();
+  let added = 0, updated = 0, logsAdded = 0;
+  const near = (a, b) => a.lat == null || a.lng == null || b.lat == null || b.lng == null || Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 85) < 3;
+  const find = t => trails.find(x => (t.canonical_id && x.canonical_id === t.canonical_id) || (t.finder_id && x.finder_id === t.finder_id) || (bkNorm(x.trail_name) === bkNorm(t.trail_name) && near(x, t)));
+  inc.trails.forEach(t => {
+    const m = find(t);
+    if (!m) { const n = { ...t, id: alloc() }; trails.push(n); idMap.set(t.id, n.id); added++; return; }
+    let changed = false;
+    if (t.completed && !m.completed) { m.completed = 1; changed = true; }
+    if (t.has_lake && !m.has_lake) { m.has_lake = 1; changed = true; }
+    const a = m.notes || '', b = t.notes || '';
+    if (b && b !== a && !a.includes(b)) { m.notes = !a || b.includes(a) ? b : `${a}\n${b}`; changed = true; }
+    Object.keys(t).forEach(k => { if (!['id', 'created_at', 'notes'].includes(k) && (m[k] == null || m[k] === '') && t[k] != null && t[k] !== '') { m[k] = t[k]; changed = true; } });
+    if (changed) updated++;
+    idMap.set(t.id, m.id);
+  });
+  const seen = new Set(logs.map(l => `${l.trail_id}|${l.hiked_date}|${l.note || ''}`));
+  inc.logs.forEach(l => {
+    const tid = idMap.get(l.trail_id);
+    const k = `${tid}|${l.hiked_date}|${l.note || ''}`;
+    if (tid == null || seen.has(k)) return;
+    seen.add(k); logs.push({ ...l, id: alloc(), trail_id: tid }); logsAdded++;
+  });
+  const hiked = new Set(logs.map(l => l.trail_id));
+  trails.forEach(t => { if (hiked.has(t.id)) t.completed = 1; });
+  return { trails, logs, added, updated, logsAdded };
+}
+
+// ── Export ─────────────────────────────────────────────────────────────────
+function bkBuildFile() {
+  const s = bkSnapshot();
+  const body = { app: 'colorado-hiking-trails', format: 1, exportedAt: new Date().toISOString(), counts: { trails: s.trails.length, logs: s.logs.length }, data: s };
+  const name = `colorado-hikes-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  return new File([JSON.stringify(body, null, 2)], name, { type: 'application/json' });
+}
+function bkMarkBackedUp() {
+  try { localStorage.setItem(BK_LAST, new Date().toISOString()); localStorage.setItem(BK_CHANGES, '0'); } catch { /* ignore */ }
+  bkRefreshBadge(); bkRender();
+}
+function bkDownload() {
+  const f = bkBuildFile(), url = URL.createObjectURL(f), a = document.createElement('a');
+  a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  bkMarkBackedUp();
+  toast(`Backup saved (${f.name})`, 'success');
+}
+async function bkShare() {
+  const f = bkBuildFile();
+  try { await navigator.share({ files: [f], title: 'Colorado hiking backup' }); bkMarkBackedUp(); toast('Backup shared', 'success'); }
+  catch (e) { if (e.name !== 'AbortError') toast('Couldn’t share — try Download instead', 'error'); }
+}
+
+// ── Restore ────────────────────────────────────────────────────────────────
+async function bkChooseFile(file) {
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) { toast('That file is too large to be a backup', 'error'); return; }
+  const r = bkValidate(await file.text());
+  if (!r.ok) { BK.incoming = null; toast(r.error, 'error'); bkRender(); return; }
+  BK.incoming = r; BK.fileName = file.name;
+  bkRender();
+}
+function bkPlan(mode) {
+  const inc = BK.incoming.data, cur = bkSnapshot();
+  if (mode === 'replace') return { text: `Replaces your ${cur.trails.length} trails and ${cur.logs.length} hike logs with ${inc.trails.length} trails and ${inc.logs.length} hike logs.` };
+  let n = cur.seq;
+  const m = bkMerge(cur, inc, () => ++n);
+  return { merged: m, text: `Adds ${m.added} trail${m.added === 1 ? '' : 's'}, updates ${m.updated}, and adds ${m.logsAdded} hike log${m.logsAdded === 1 ? '' : 's'}. Nothing you have now is removed.` };
+}
+function bkApply() {
+  const mode = (document.querySelector('input[name=bkMode]:checked') || {}).value || 'merge';
+  const cur = bkSnapshot(), inc = BK.incoming.data;
+  try { localStorage.setItem(BK_UNDO, JSON.stringify({ at: new Date().toISOString(), ...cur })); }
+  catch { toast('Not enough browser storage for a safety copy — download a backup first.', 'error'); return; }
+  BK.quiet = true;
+  try {
+    if (mode === 'replace') {
+      saveStoredTrails(inc.trails); saveStoredLogs(inc.logs);
+      localStorage.setItem(LS_SEQ, String(Math.max(inc.seq, ...inc.trails.map(t => t.id), ...inc.logs.map(l => l.id), 0)));
+      if (inc.home) localStorage.setItem('hike_home', JSON.stringify(inc.home));
+      if (inc.columns) localStorage.setItem(LS_COLS, JSON.stringify(inc.columns));
+    } else {
+      const m = bkMerge(cur, inc, nextId);
+      saveStoredTrails(m.trails); saveStoredLogs(m.logs);
+      if (inc.home && !cur.home) localStorage.setItem('hike_home', JSON.stringify(inc.home));
+    }
+    try { FD.home = JSON.parse(localStorage.getItem('hike_home') || 'null'); } catch { /* ignore */ }
+    syncCanonicalTrails();
+  } finally { BK.quiet = false; }
+  if (mode === 'merge') bkTouch(); else { try { localStorage.setItem(BK_CHANGES, '0'); } catch { /* ignore */ } }
+  BK.incoming = null;
+  applyColVisibility(); fetchAllTrails(); loadAllConditions();
+  bkRefreshBadge(); bkRender();
+  toast(mode === 'replace' ? 'Backup restored' : 'Backup merged into your list', 'success');
+  sySchedule(500);
+}
+function bkUndo() {
+  let u; try { u = JSON.parse(localStorage.getItem(BK_UNDO) || 'null'); } catch { u = null; }
+  if (!u) return;
+  BK.quiet = true;
+  saveStoredTrails(u.trails); saveStoredLogs(u.logs); localStorage.setItem(LS_SEQ, String(u.seq));
+  if (u.home) localStorage.setItem('hike_home', JSON.stringify(u.home)); else localStorage.removeItem('hike_home');
+  if (u.columns) localStorage.setItem(LS_COLS, JSON.stringify(u.columns)); else localStorage.removeItem(LS_COLS);
+  BK.quiet = false;
+  try { FD.home = JSON.parse(localStorage.getItem('hike_home') || 'null'); } catch { /* ignore */ }
+  localStorage.removeItem(BK_UNDO);
+  bkTouch(); applyColVisibility(); fetchAllTrails(); bkRender();
+  toast('Restore undone', 'success');
+  sySchedule(500);
+}
+
+// ── UI ─────────────────────────────────────────────────────────────────────
+function bkState() {
+  if (syLinked() && SY.status !== 'error' && SY.status !== 'offline') return 'ok';
+  const last = localStorage.getItem(BK_LAST), ch = bkChanges();
+  const stale = !last || (Date.now() - new Date(last).getTime()) > 14 * 86400000;
+  const userData = getStoredLogs().length > 0 || getStoredTrails().some(t => !t.canonical_id);
+  if (ch > 0 && userData) return stale || ch >= 5 ? 'warn' : 'ok';
+  return !last && userData ? 'warn' : 'ok';
+}
+function bkRefreshBadge() {
+  const b = document.getElementById('bkBtn');
+  if (!b) return;
+  const st = bkState();
+  b.classList.toggle('warn', st === 'warn');
+  b.title = st === 'warn' ? 'You have changes that aren’t backed up yet' : 'Backup & restore';
+}
+async function bkPersistStatus(ask) {
+  if (!navigator.storage || !navigator.storage.persisted) return null;
+  try { let p = await navigator.storage.persisted(); if (!p && ask && navigator.storage.persist) p = await navigator.storage.persist(); return p; } catch { return null; }
+}
+function openBackup() {
+  document.getElementById('bkOverlay').classList.add('open');
+  BK.incoming = null;
+  bkRender();
+  bkPersistStatus(true).then(p => { const el = document.getElementById('bkPersist'); if (el) el.innerHTML = bkPersistHtml(p); });
+}
+function closeBackup() { document.getElementById('bkOverlay').classList.remove('open'); BK.incoming = null; }
+function bkPersistHtml(p) {
+  if (p === true) return '<span class="bk-ok">✓ Browser storage is protected from automatic clearing.</span>';
+  if (p === false) return '<span class="bk-warn">Your browser may clear this data if the site goes unused (Safari does after about a week). Keep a backup file.</span>';
+  return '<span class="bk-muted">Storage protection status isn’t available in this browser.</span>';
+}
+function bkRender() {
+  const body = document.getElementById('bkBody');
+  if (!body) return;
+  const trails = getStoredTrails(), logs = getStoredLogs(), last = localStorage.getItem(BK_LAST), ch = bkChanges();
+  let undo = null; try { undo = JSON.parse(localStorage.getItem(BK_UNDO) || 'null'); } catch { /* ignore */ }
+  const canShare = !!(navigator.canShare && navigator.share && (() => { try { return navigator.canShare({ files: [new File(['x'], 'x.json', { type: 'application/json' })] }); } catch { return false; } })());
+  let restore;
+  if (BK.incoming) {
+    const inc = BK.incoming, mode = (document.querySelector('input[name=bkMode]:checked') || {}).value || 'merge';
+    const when = inc.exportedAt ? new Date(inc.exportedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'unknown date';
+    restore = `<div class="bk-preview">
+      <div><strong>${esc(BK.fileName)}</strong><br><span class="bk-muted">Saved ${esc(when)} · ${inc.data.trails.length} trails · ${inc.data.logs.length} hike logs${inc.skipped ? ` · ${inc.skipped} invalid entries skipped` : ''}</span></div>
+      <label class="bk-radio"><input type="radio" name="bkMode" value="merge" ${mode === 'merge' ? 'checked' : ''} onchange="bkRender()"> <span><b>Merge into my list</b> (recommended)<small>Keeps everything here and adds what’s new in the backup — use this to combine devices.</small></span></label>
+      <label class="bk-radio"><input type="radio" name="bkMode" value="replace" ${mode === 'replace' ? 'checked' : ''} onchange="bkRender()"> <span><b>Replace everything on this device</b><small>Makes this device match the backup exactly.</small></span></label>
+      <div class="bk-plan">${esc(bkPlan(mode).text)}</div>
+      <div class="bk-actions"><button class="btn btn-primary" onclick="bkApply()">Restore</button><button class="btn" onclick="BK.incoming=null;bkRender()">Cancel</button></div>
+    </div>`;
+  } else {
+    restore = `<label class="bk-drop" id="bkDrop" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');bkChooseFile(event.dataTransfer.files[0])">
+      <input type="file" id="bkFile" accept="application/json,.json" onchange="bkChooseFile(this.files[0]);this.value=''" hidden>
+      <b>Choose a backup file</b><span>or drop it here</span></label>`;
+  }
+  body.innerHTML = `
+    ${syHtml()}
+    <div class="bk-sec">
+      <div class="bk-stats"><div><b>${trails.length}</b><span>trails</span></div><div><b>${logs.length}</b><span>hike logs</span></div>
+        <div><b>${esc(bkAgo(last))}</b><span>last backup</span></div><div><b class="${ch ? 'bk-warn' : ''}">${ch}</b><span>change${ch === 1 ? '' : 's'} since</span></div></div>
+      <div class="bk-actions"><button class="btn btn-primary" onclick="bkDownload()">⬇ Download backup</button>${canShare ? '<button class="btn" onclick="bkShare()">Share / save to Files…</button>' : ''}</div>
+      <p class="bk-note" id="bkPersist">${bkPersistHtml(null)}</p>
+    </div>
+    <div class="bk-sec"><h3>Restore or combine devices</h3>${restore}</div>
+    ${undo ? `<div class="bk-sec bk-undo"><span>Last restore was ${esc(bkAgo(undo.at))}.</span><button class="btn" onclick="bkUndo()">Undo it</button></div>` : ''}`;
+  bkPersistStatus(false).then(p => { const el = document.getElementById('bkPersist'); if (el) el.innerHTML = bkPersistHtml(p); });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Cross-device sync (Supabase). One shared list per secret sync code.
+//   • Every trail/log has a stable key (seed id, or a random uid) that is the same on all devices.
+//   • Sync = 3-way merge of  last-agreed copy (base) / this device / server,  so deletes propagate.
+//   • The server only accepts a push built on its latest version; otherwise we merge and retry.
+// ═══════════════════════════════════════════════════════════════════════════
+const SYNC_DEFAULT = { url: '', key: '' };   // ← your Supabase project URL and public (anon / publishable) key
+const SY_LS = 'hike_sync';
+const SY = { busy: false, again: false, timer: null, retry: null, status: 'idle', error: '', reveal: false, joinCode: '', confirmStop: false };
+function syCfg() {
+  let o = {}; try { o = JSON.parse(localStorage.getItem('hike_sync_cfg') || '{}'); } catch { /* ignore */ }
+  const c = { ...SYNC_DEFAULT, ...o };
+  return c.url && c.key ? c : null;
+}
+function syState() { try { return JSON.parse(localStorage.getItem(SY_LS) || 'null'); } catch { return null; } }
+function sySave(s) { try { localStorage.setItem(SY_LS, JSON.stringify(s)); } catch { /* ignore */ } }
+const syLinked = () => { const s = syState(); return !!(syCfg() && s && s.code); };
+
+// ── identity ───────────────────────────────────────────────────────────────
+const syUid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
+const syTrailKey = t => (t.canonical_id ? 'c:' + t.canonical_id : 'u:' + t.uid);
+function syNewCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const b = crypto.getRandomValues(new Uint8Array(25));
+  return Array.from(b, x => A[x & 31]).join('').match(/.{5}/g).join('-');
+}
+function syNormCode(s) {
+  const c = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return /^[A-HJ-NP-Z2-9]{25}$/.test(c) ? c.match(/.{5}/g).join('-') : null;
+}
+function syEnsureUids() {
+  const trails = getStoredTrails(), logs = getStoredLogs();
+  let tc = false, lc = false;
+  trails.forEach(t => { if (!t.canonical_id && !t.uid) { t.uid = syUid(); tc = true; } });
+  logs.forEach(l => { if (!l.uid) { l.uid = syUid(); lc = true; } });
+  const q = BK.quiet; BK.quiet = true;
+  try { if (tc) saveStoredTrails(trails); if (lc) saveStoredLogs(logs); } finally { BK.quiet = q; }
+  return { trails, logs };
+}
+
+// ── documents (pure) ───────────────────────────────────────────────────────
+const syStable = o => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v));
+const syEq = (a, b) => syStable(a) === syStable(b);
+const syByKey = (a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+function syNormTrail(t, key) {
+  const o = { key };
+  BK_TRAIL_FIELDS.forEach(f => {
+    let v = t[f];
+    if (v === undefined || v === null || v === '') return;
+    if (f === 'completed' || f === 'has_lake') { if (!v) return; v = 1; }
+    o[f] = v;
+  });
+  return o;
+}
+function syLocalDoc() {
+  const { trails, logs } = syEnsureUids();
+  const keyById = new Map(trails.map(t => [t.id, syTrailKey(t)]));
+  return {
+    v: 1,
+    trails: trails.map(t => syNormTrail(t, syTrailKey(t))).sort(syByKey),
+    logs: logs.filter(l => keyById.has(l.trail_id)).map(l => {
+      const o = { key: 'l:' + l.uid, trail_key: keyById.get(l.trail_id), hiked_date: l.hiked_date };
+      if (l.note) o.note = l.note;
+      Object.assign(o, bkLogExtras(l));
+      if (l.created_at) o.created_at = l.created_at;
+      return o;
+    }).sort(syByKey),
+  };
+}
+// The server is shared, so treat what it returns like any untrusted file.
+function sySanitize(doc) {
+  const d = doc && typeof doc === 'object' ? doc : {};
+  const seen = new Set(), trails = [];
+  (Array.isArray(d.trails) ? d.trails : []).slice(0, 5000).forEach(t => {
+    if (!t || typeof t.key !== 'string' || !/^[cu]:[A-Za-z0-9_.-]{1,80}$/.test(t.key) || seen.has(t.key)) return;
+    const c = bkCleanTrail(t);
+    if (!String(c.trail_name || '').trim()) return;
+    seen.add(t.key); trails.push(syNormTrail(c, t.key));
+  });
+  const lseen = new Set(), logs = [];
+  (Array.isArray(d.logs) ? d.logs : []).slice(0, 50000).forEach(l => {
+    if (!l || typeof l.key !== 'string' || !/^l:[A-Za-z0-9-]{1,64}$/.test(l.key) || lseen.has(l.key) || !seen.has(l.trail_key) || !/^\d{4}-\d{2}-\d{2}$/.test(String(l.hiked_date))) return;
+    lseen.add(l.key);
+    const o = { key: l.key, trail_key: l.trail_key, hiked_date: l.hiked_date };
+    if (typeof l.note === 'string' && l.note) o.note = l.note.slice(0, 500);
+    Object.assign(o, bkLogExtras(l));
+    if (typeof l.created_at === 'string' && l.created_at) o.created_at = l.created_at.slice(0, 40);
+    logs.push(o);
+  });
+  return { v: 1, trails: trails.sort(syByKey), logs: logs.sort(syByKey) };
+}
+function syNoteMerge(a, b) {
+  a = a || ''; b = b || '';
+  if (!a) return b || undefined;
+  if (!b || a.includes(b)) return a;
+  return b.includes(a) ? b : `${a}\n${b}`;
+}
+function syMergeRec(b, l, r) {
+  const bb = b || {}, out = { key: l.key };
+  new Set([...Object.keys(l), ...Object.keys(r)]).forEach(f => {
+    if (f === 'key') return;
+    const lv = l[f], rv = r[f], bv = bb[f];
+    let v;
+    if (syStable(lv) === syStable(rv)) v = lv;
+    else if (f === 'created_at') v = lv && rv ? (lv < rv ? lv : rv) : lv || rv;   // earliest, on every device
+    else if (f === 'updated_at') v = lv && rv ? (lv > rv ? lv : rv) : lv || rv;
+    else if (syStable(lv) === syStable(bv)) v = rv;
+    else if (syStable(rv) === syStable(bv)) v = lv;
+    else if (f === 'completed' || f === 'has_lake') v = lv || rv ? 1 : undefined;
+    else if (f === 'notes') v = syNoteMerge(lv, rv);
+    else v = lv !== undefined ? lv : rv;          // true conflict: this device's edit wins
+    if (v !== undefined) out[f] = v;
+  });
+  return out;
+}
+// 3-way merge: base = last copy both sides agreed on.
+function syMerge3(base, local, remote) {
+  const mapOf = (d, k) => new Map(((d && d[k]) || []).map(x => [x.key, x]));
+  const out = { v: 1, trails: [], logs: [] };
+  ['trails', 'logs'].forEach(kind => {
+    const B = mapOf(base, kind), L = mapOf(local, kind), R = mapOf(remote, kind);
+    new Set([...B.keys(), ...L.keys(), ...R.keys()]).forEach(k => {
+      const b = B.get(k), l = L.get(k), r = R.get(k);
+      let v;
+      if (syEq(l, r)) v = l;
+      else if (syEq(l, b)) v = r;                 // only the other side changed (or deleted) it
+      else if (syEq(r, b)) v = l;
+      else if (!l) v = r;                         // edit beats delete
+      else if (!r) v = l;
+      else v = syMergeRec(b, l, r);
+      if (v) out[kind].push(v);
+    });
+  });
+  const tk = new Set(out.trails.map(t => t.key));
+  out.logs = out.logs.filter(l => tk.has(l.trail_key));
+  const hiked = new Set(out.logs.map(l => l.trail_key));
+  out.trails.forEach(t => { if (hiked.has(t.key)) t.completed = 1; });
+  out.trails.sort(syByKey); out.logs.sort(syByKey);
+  return out;
+}
+function syRemapDoc(doc, remap) {
+  if (!remap.size) return doc;
+  return { ...doc, trails: doc.trails.map(t => (remap.has(t.key) ? { ...t, key: remap.get(t.key) } : t)),
+    logs: doc.logs.map(l => ({ ...l, key: remap.get(l.key) || l.key, trail_key: remap.get(l.trail_key) || l.trail_key })) };
+}
+// First time this device meets the shared list: line up trails/logs that are really the same thing.
+function syFirstLink(local, remote) {
+  const near = (a, b) => a.lat == null || a.lng == null || b.lat == null || b.lng == null || Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 85) < 3;
+  const rKeys = new Set(remote.trails.map(t => t.key)), claimed = new Set(), remap = new Map();
+  local.trails.forEach(t => {
+    if (rKeys.has(t.key)) return;
+    const m = remote.trails.find(r => !claimed.has(r.key) && !r.canonical_id && !local.trails.some(x => x.key === r.key) &&
+      ((t.finder_id && r.finder_id === t.finder_id) || (bkNorm(r.trail_name) === bkNorm(t.trail_name) && near(r, t))));
+    if (m) { claimed.add(m.key); remap.set(t.key, m.key); }
+  });
+  let localR = syRemapDoc(local, remap);
+  const rLogs = new Map(remote.logs.map(l => [`${l.trail_key}|${l.hiked_date}|${l.note || ''}`, l.key]));
+  localR.logs.forEach(l => { const k = rLogs.get(`${l.trail_key}|${l.hiked_date}|${l.note || ''}`); if (k && k !== l.key) remap.set(l.key, k); });
+  localR = syRemapDoc(local, remap);
+  return { merged: syMerge3(null, localR, remote), remap, localR };
+}
+
+// ── write a merged document into local storage ─────────────────────────────
+function syApply(target, remap) {
+  const inv = new Map([...remap].map(([o, n]) => [n, o]));
+  const { trails, logs } = syEnsureUids();
+  const tBy = new Map(trails.map(t => [syTrailKey(t), t])), lBy = new Map(logs.map(l => ['l:' + l.uid, l]));
+  const idByKey = new Map();
+  const q = BK.quiet; BK.quiet = true;
+  try {
+    const outT = target.trails.map(rec => {
+      const old = tBy.get(rec.key) || tBy.get(inv.get(rec.key));
+      const t = { id: old ? old.id : nextId(), trail_name: '', nearest_town: '', driving_dist: '', difficulty: '', length: '', elevation_gain: '', lat: null, lng: null,
+        has_lake: 0, water_feature_details: '', alltrails_link: '', notes: '', completed: 0, created_at: '' };
+      BK_TRAIL_FIELDS.forEach(f => { if (rec[f] !== undefined) t[f] = rec[f]; });
+      if (rec.key.startsWith('u:')) t.uid = rec.key.slice(2);
+      idByKey.set(rec.key, t.id);
+      return t;
+    });
+    const outL = target.logs.map(rec => {
+      const old = lBy.get(rec.key) || lBy.get(inv.get(rec.key));
+      return { id: old ? old.id : nextId(), uid: rec.key.slice(2), trail_id: idByKey.get(rec.trail_key), hiked_date: rec.hiked_date, note: rec.note || null, ...bkLogExtras(rec), created_at: rec.created_at || '' };
+    });
+    saveStoredTrails(outT); saveStoredLogs(outL);
+  } finally { BK.quiet = q; }
+}
+
+// ── server ─────────────────────────────────────────────────────────────────
+async function syRpc(fn, body) {
+  const cfg = syCfg();
+  const headers = { 'Content-Type': 'application/json', apikey: cfg.key };
+  if (cfg.key.startsWith('eyJ')) headers.Authorization = `Bearer ${cfg.key}`;
+  const res = await fetch(`${cfg.url.replace(/\/+$/, '')}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(25000) });
+  if (!res.ok) {
+    let m = ''; try { m = (await res.json()).message || ''; } catch { /* ignore */ }
+    const e = new Error(res.status === 404 ? 'The sync service isn’t set up on the server yet.' : res.status === 401 || res.status === 403 ? 'The server refused the request (check the project key).' : m || `Server error ${res.status}`);
+    e.http = res.status; throw e;
+  }
+  return res.json();
+}
+function syStatus(s, err) { SY.status = s; SY.error = err || ''; if (document.getElementById('bkOverlay').classList.contains('open')) bkRender(); bkRefreshBadge(); }
+
+async function syncRun() {
+  const cfg = syCfg(), st0 = syState();
+  if (!cfg || !st0 || !st0.code) return;
+  if (SY.busy) { SY.again = true; return; }
+  SY.busy = true; clearTimeout(SY.retry); syStatus('syncing');
+  let applied = false;
+  try {
+    let st = { ...st0 }, carried = null, done = false;
+    for (let attempt = 0; attempt < 5 && !done; attempt++) {
+      const localStart = syLocalDoc();
+      let remote, rv;
+      if (carried) { remote = sySanitize(carried.doc); rv = carried.version; carried = null; }
+      else {
+        const p = await syRpc('sync_pull', { p_code: st.code, p_since: st.base ? st.version : null });
+        if (!p.found) {
+          const c = await syRpc('sync_create', { p_code: st.code, p_doc: localStart });
+          if (!c.ok) throw new Error('The shared list couldn’t be found.');
+          sySave({ ...st, version: c.version, base: localStart, lastAt: new Date().toISOString() });
+          done = true; break;
+        }
+        remote = p.unchanged ? st.base : sySanitize(p.doc); rv = p.version;
+      }
+      let merged, remap = new Map(), localR = localStart;
+      if (!st.base) { const f = syFirstLink(localStart, remote); merged = f.merged; remap = f.remap; localR = f.localR; }
+      else merged = syMerge3(st.base, localStart, remote);
+      let ver = rv;
+      if (!syEq(merged, remote)) {
+        const pr = await syRpc('sync_push', { p_code: st.code, p_doc: merged, p_base: rv });
+        if (pr.conflict) { carried = { doc: pr.doc, version: pr.version }; continue; }
+        if (!pr.ok) throw new Error('The server didn’t accept the update.');
+        ver = pr.version;
+      }
+      // Anything edited while we were talking to the server is folded in, not overwritten.
+      const nowDoc = syRemapDoc(syLocalDoc(), remap), final = syMerge3(localR, nowDoc, merged);
+      if (!syEq(final, nowDoc)) { syApply(final, remap); applied = true; }
+      if (!syEq(final, merged)) SY.again = true;
+      st = { ...st, version: ver, base: merged, lastAt: new Date().toISOString() };
+      sySave(st); done = true;
+    }
+    if (!done) throw new Error('Other devices are saving at the same time — will retry shortly.');
+    syStatus('ok');
+  } catch (e) {
+    const offline = e.name === 'TypeError' || e.name === 'TimeoutError' || !navigator.onLine;
+    syStatus(offline ? 'offline' : 'error', offline ? '' : e.message);
+    SY.retry = setTimeout(syncRun, offline ? 20000 : 60000);
+  } finally {
+    SY.busy = false;
+    if (applied) { fetchAllTrails(); loadAllConditions(); if (typeof fdRender === 'function' && FD.open) fdRender(); }
+    if (SY.again) { SY.again = false; sySchedule(800); }
+  }
+}
+function sySchedule(ms) { if (!syLinked()) return; clearTimeout(SY.timer); SY.timer = setTimeout(syncRun, ms); }
+
+// ── user actions ───────────────────────────────────────────────────────────
+async function syStart() {
+  if (!syCfg() || syLinked() || SY.busy) return;
+  SY.busy = true; syStatus('syncing');
+  try {
+    const code = syNewCode(), local = syLocalDoc();
+    const r = await syRpc('sync_create', { p_code: code, p_doc: local });
+    if (!r.ok) throw new Error('Couldn’t create the list — try again.');
+    sySave({ code, version: r.version, base: local, lastAt: new Date().toISOString() });
+    SY.reveal = true; syStatus('ok');
+    toast('Sync is on — copy your code to link another device', 'success');
+  } catch (e) { syStatus(e.name === 'TypeError' ? 'offline' : 'error', e.name === 'TypeError' ? 'You’re offline — connect and try again.' : e.message); }
+  finally { SY.busy = false; bkRender(); }
+}
+function syStageJoin(input) {
+  const code = syNormCode(input);
+  if (!code) { toast('That doesn’t look like a sync code (5 groups of 5 letters/numbers).', 'error'); return; }
+  SY.joinCode = code; bkRender();
+}
+async function syJoin() {
+  const code = SY.joinCode;
+  if (!code || !syCfg() || SY.busy) return;
+  try {
+    const p = await syRpc('sync_pull', { p_code: code, p_since: null });
+    if (!p.found) { SY.joinCode = ''; bkRender(); toast('No shared list found for that code.', 'error'); return; }
+  } catch (e) { toast(e.name === 'TypeError' ? 'You’re offline — connect and try again.' : e.message, 'error'); return; }
+  sySave({ code, version: 0, base: null, lastAt: null });
+  SY.joinCode = ''; SY.reveal = false;
+  await syncRun();
+  if (SY.status === 'ok') toast('Joined — your list is now shared', 'success');
+}
+function syCancelJoin() { SY.joinCode = ''; bkRender(); }
+function syStop() {
+  if (!SY.confirmStop) { SY.confirmStop = true; bkRender(); return; }
+  clearTimeout(SY.timer); clearTimeout(SY.retry);
+  try { localStorage.removeItem(SY_LS); } catch { /* ignore */ }
+  SY.confirmStop = false; SY.reveal = false; SY.status = 'idle'; SY.error = '';
+  bkRender(); bkRefreshBadge();
+  toast('Sync stopped on this device. Your list here is unchanged.', 'success');
+}
+const syLink = code => `${location.href.split('#')[0]}#sync=${code}`;
+async function syCopy(kind) {
+  const s = syState(); if (!s) return;
+  try { await navigator.clipboard.writeText(kind === 'link' ? syLink(s.code) : s.code); toast(kind === 'link' ? 'Link copied' : 'Code copied', 'success'); }
+  catch { toast('Couldn’t copy automatically — select and copy the code instead.', 'error'); }
+}
+function syToggleReveal() { SY.reveal = !SY.reveal; bkRender(); }
+function syInit() {
+  const m = /#sync=([A-Za-z0-9-]+)/.exec(location.hash || '');
+  if (m) {
+    history.replaceState(null, '', location.href.split('#')[0]);
+    const code = syNormCode(m[1]);
+    if (code && syCfg() && !syLinked()) { SY.joinCode = code; openBackup(); }
+  }
+  if (syLinked()) syncRun();
+  setInterval(() => { if (document.visibilityState === 'visible') syncRun(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncRun(); });
+  window.addEventListener('online', () => syncRun());
+}
+function syHtml() {
+  if (!syCfg()) return `<div class="bk-sec sy"><h3>Sync across devices</h3><p class="bk-note"><span class="bk-muted">Cross-device sync isn’t connected to a server yet. Use backup files below to move your list between devices.</span></p></div>`;
+  const s = syState();
+  if (SY.joinCode && !(s && s.code)) {
+    return `<div class="bk-sec sy"><h3>Sync across devices</h3><div class="bk-preview"><div><b>Join the shared list?</b><br><span class="bk-muted">Code ${esc(SY.joinCode.slice(0, 5))}-•••••</span></div>
+      <div class="bk-plan">Your trails and hikes on this device will be merged with the shared list, and from then on every device with this code stays in sync. Nothing is deleted by joining.</div>
+      <div class="bk-actions"><button class="btn btn-primary" onclick="syJoin()">Join and merge</button><button class="btn" onclick="syCancelJoin()">Cancel</button></div></div></div>`;
+  }
+  if (!s || !s.code) {
+    return `<div class="bk-sec sy"><h3>Sync across devices</h3>
+      <p class="bk-note"><span class="bk-muted">Keep one list on your phone, laptop and with anyone you share the code with. Everyone with the code edits the same list.</span></p>
+      <div class="bk-actions"><button class="btn btn-primary" onclick="syStart()" ${SY.busy ? 'disabled' : ''}>☁ Start syncing this list</button></div>
+      <div class="sy-join"><input id="syJoinInput" type="text" placeholder="Have a code? Paste it here" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')syStageJoin(this.value)"><button class="btn" onclick="syStageJoin(document.getElementById('syJoinInput').value)">Join</button></div></div>`;
+  }
+  const st = SY.status;
+  const line = st === 'syncing' ? '<span class="sy-dot busy"></span>Syncing…' : st === 'offline' ? '<span class="sy-dot off"></span>Offline — changes will sync when you’re back online'
+    : st === 'error' ? `<span class="sy-dot err"></span>${esc(SY.error)}` : `<span class="sy-dot"></span>${s.lastAt ? 'Synced ' + esc(bkAgo(s.lastAt)) : 'Waiting to sync'}`;
+  const shown = SY.reveal ? s.code : s.code.slice(0, 5) + '-•••••-•••••-•••••-•••••';
+  return `<div class="bk-sec sy"><h3>Sync across devices</h3>
+    <div class="sy-status">${line}<button class="btn" onclick="syncRun()" ${SY.busy ? 'disabled' : ''}>Sync now</button></div>
+    <div class="sy-code"><code id="syCode">${esc(shown)}</code><button class="btn" onclick="syToggleReveal()">${SY.reveal ? 'Hide' : 'Show'}</button><button class="btn" onclick="syCopy('code')">Copy code</button><button class="btn" onclick="syCopy('link')">Copy link</button></div>
+    <p class="bk-note"><span class="bk-warn">Anyone with this code can see and change your list.</span> <span class="bk-muted">Enter it (or open the link) on another device to join.</span></p>
+    <div class="bk-actions">${SY.confirmStop ? '<span class="bk-muted" style="align-self:center">Stop syncing here? Your list on this device stays.</span><button class="btn btn-danger" onclick="syStop()">Yes, stop</button><button class="btn" onclick="SY.confirmStop=false;bkRender()">Keep syncing</button>' : '<button class="btn" onclick="syStop()">Stop syncing on this device</button>'}</div></div>`;
+}
+
 // ── Column picker ─────────────────────────────────────────────────────────────
 const LS_COLS = 'hike_col_visibility';
 const ALL_COLS = ['town','drive','cond','length','elev','lake','water','coords','link'];
@@ -2223,18 +3882,25 @@ document.addEventListener('click', () => {
 
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeModal(); closeConfirm(); closeLogModal(); closeCondDetail(); }
+  if (e.key === 'Escape') {
+    if (FD.pickingHome) { fdEndPick(); return; }
+    const modalOpen = document.querySelector('.modal-overlay.open');
+    closeModal(); closeConfirm(); closeLogModal(); closeCondDetail(); closeBackup();
+    if (FD.open && !modalOpen) closeFinder();
+  }
 });
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 (async function boot() {
   initMap();
-  await detectStorageMode();
-  if (storageMode === 'local') syncCanonicalTrailsLocal();
+  syncCanonicalTrails();
   await fetchAllTrails();
   applyColVisibility();
   loadAllConditions();
   switchTab('map');
+  BK.quiet = false;
+  bkRefreshBadge();
+  syInit();
 })();
 </script>
 </body>
