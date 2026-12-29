@@ -3531,7 +3531,11 @@ function bkRender() {
 //   • Sync = 3-way merge of  last-agreed copy (base) / this device / server,  so deletes propagate.
 //   • The server only accepts a push built on its latest version; otherwise we merge and retry.
 // ═══════════════════════════════════════════════════════════════════════════
-const SYNC_DEFAULT = { url: '', key: '' };   // ← your Supabase project URL and public (anon / publishable) key
+// The anon key is meant to be public: tables are sealed and only the sync functions are callable.
+const SYNC_DEFAULT = {
+  url: 'https://npbdkresoynkicnxrhqf.supabase.co',
+  key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5wYmRrcmVzb3lua2ljbnhyaHFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MTM5MjUsImV4cCI6MjExNDA4OTkyNX0.gr2TzVrDbEhN_G2C132aPVmXtXx1Y3AF3zLj1Lox5aI',
+};
 const SY_LS = 'hike_sync';
 const SY = { busy: false, again: false, timer: null, retry: null, status: 'idle', error: '', reveal: false, joinCode: '', confirmStop: false };
 function syCfg() {
