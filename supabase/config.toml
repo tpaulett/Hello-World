@@ -4,3 +4,7 @@ project_id = "colorado-hiking-trails"
 [api]
 enabled = true
 schemas = ["public"]
+
+# The function does its own auth (a private per-browser key), and Strava's redirect carries no Supabase key.
+[functions.strava]
+verify_jwt = false
