@@ -455,6 +455,10 @@
   .st-zone-add select { padding: 6px 8px; }
   .st-hit { display: block; width: 100%; text-align: left; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; padding: 7px 11px; margin-top: 6px; font-size: .8rem; cursor: pointer; }
   .st-hit:hover { border-color: var(--green); }
+  #actHeatWrap { padding: 14px 32px 20px; }
+  #actHeat { height: calc(100vh - 385px); min-height: 380px; background: #1f2937; border-radius: var(--radius); box-shadow: var(--shadow); }
+  #actHeat .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(.85) contrast(.9); }   /* dark base so the lines glow */
+  @media (max-width: 768px) { #actHeatWrap { padding: 12px 12px 16px; } }
   .bk-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .85rem; background: var(--gray-50); border-radius: 10px; padding: 10px 14px; }
 
   /* Log modal specifics */
@@ -1055,8 +1059,16 @@
   <div class="act-bar">
     <div class="st-chips" id="actChips"></div>
     <div class="act-totals" id="actTotals"></div>
+    <div class="st-chips" role="group" aria-label="View">
+      <button class="st-chip on" id="actViewList" onclick="actView('list')">☰ List</button>
+      <button class="st-chip" id="actViewHeat" onclick="actView('heat')">🔥 Heatmap</button>
+    </div>
   </div>
-  <div class="table-wrap">
+  <div id="actHeatWrap" style="display:none">
+    <div id="actHeat"></div>
+    <p class="bk-note" id="actHeatNote"></p>
+  </div>
+  <div class="table-wrap" id="actTableWrap">
     <table id="actTable">
       <thead><tr id="actHead"></tr></thead>
       <tbody id="actBody"></tbody>
@@ -4183,8 +4195,8 @@ function stConfirm() {
   saveStoredTrails(trails);
   saveStoredLogs(logs.filter(l => !drop.has(l.id)));
   stSave({ skipped: [...skipped].slice(-5000), lastSync: ST.checkedAt, lastCheck: ST.checkedAt });
-  ST.view = 'home'; ST.items = []; ST.gone = [];
-  fetchAllTrails(); stRender();
+  closeStrava();
+  fetchAllTrails();
   toast([`${added} activit${added === 1 ? 'y' : 'ies'} added`, created ? `${created} new trail${created === 1 ? '' : 's'}` : '', removed ? `${removed} removed` : ''].filter(Boolean).join(', '), 'success');
 }
 
@@ -4329,7 +4341,27 @@ function stInit() {
 }
 
 // ── Activities list: every logged activity, linked to a trail or not ──────────
-const ACT = { sort: 'date', dir: -1, type: '', shown: 100 };
+const ACT = { sort: 'date', dir: -1, type: '', shown: 100, view: 'list', heat: null, heatLayer: null, heatKey: '' };
+function actView(v) { ACT.view = v; renderActivities(); }
+// Every saved route drawn faintly: the more often you've covered a stretch, the brighter it gets.
+function actDrawHeat(rows) {
+  const routes = rows.map(r => ({ id: r.log.id, pts: stDecode(r.log.route || '') })).filter(r => r.pts.length > 1);
+  document.getElementById('actHeatNote').textContent = routes.length
+    ? `${routes.length} of ${rows.length} activities have a route map. Brighter lines are places you’ve been more often.`
+    : 'No route maps to draw. Import from Strava with “Save route maps” ticked.';
+  if (!ACT.heat) {
+    ACT.heat = L.map('actHeat', { preferCanvas: true }).setView([39.5, -105.6], 8);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap contributors' }).addTo(ACT.heat);
+    ACT.heatLayer = L.layerGroup().addTo(ACT.heat);
+  }
+  ACT.heat.invalidateSize();
+  const key = routes.map(r => r.id).sort((a, b) => a - b).join();
+  if (key === ACT.heatKey) return;                       // unchanged: keep the user's zoom
+  ACT.heatKey = key;
+  ACT.heatLayer.clearLayers();
+  routes.forEach(r => L.polyline(r.pts, { color: '#ff5a1f', weight: 3, opacity: .4, interactive: false }).addTo(ACT.heatLayer));
+  if (routes.length) ACT.heat.fitBounds(L.latLngBounds(routes.flatMap(r => r.pts)), { padding: [30, 30], maxZoom: 15, animate: false });
+}
 const ACT_COLS = [['date', 'Date'], ['title', 'Activity'], ['type', 'Type'], ['miles', 'Distance'], ['gain', 'Elev. Gain'], ['mins', 'Time'], ['trail', 'Trail']];
 function actRows() {
   return allLogs.map(l => {
@@ -4391,6 +4423,13 @@ function renderActivities() {
       </div></td>
     </tr>`;
   }).join('');
+  const heat = ACT.view === 'heat';
+  document.getElementById('actViewList').classList.toggle('on', !heat);
+  document.getElementById('actViewHeat').classList.toggle('on', heat);
+  document.getElementById('actHeatWrap').style.display = heat ? 'block' : 'none';
+  document.getElementById('actTableWrap').style.display = heat ? 'none' : '';
+  document.getElementById('actMore').style.display = heat ? 'none' : '';
+  if (heat) actDrawHeat(rows);
   document.getElementById('actTable').style.display = rows.length ? '' : 'none';
   document.getElementById('actEmpty').style.display = rows.length ? 'none' : 'block';
   document.getElementById('actEmptyText').textContent = all.length ? 'No activities match your filters.' : 'No activities yet. Log a hike from the List tab, or import from Strava.';
