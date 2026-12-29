@@ -446,6 +446,15 @@
     .tab-bar .btn-primary { margin-left: auto; }
   }
   .toolbar .search-wrap input { padding-left: 36px; }   /* a later generic input rule was hiding the text under the icon */
+  .st-zones { border-top: 1px solid var(--gray-200); margin-top: 16px; padding-top: 12px; }
+  .st-zones .bk-note { margin: 0 0 8px; }
+  .st-zone { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .83rem; padding: 6px 0; }
+  .st-zone em { font-style: normal; color: var(--gray-500); } .st-zone .btn { padding: 4px 10px; font-size: .76rem; }
+  .st-zone.warn { background: #fffbeb; border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+  .st-zone-add { display: flex; gap: 8px; margin: 6px 0; } .st-zone-add input { flex: 1; min-width: 0; padding: 7px 11px; border: 1px solid var(--gray-200); border-radius: var(--radius); font-size: .85rem; }
+  .st-zone-add select { padding: 6px 8px; }
+  .st-hit { display: block; width: 100%; text-align: left; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; padding: 7px 11px; margin-top: 6px; font-size: .8rem; cursor: pointer; }
+  .st-hit:hover { border-color: var(--green); }
   .bk-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .85rem; background: var(--gray-50); border-radius: 10px; padding: 10px 14px; }
 
   /* Log modal specifics */
@@ -4028,6 +4037,62 @@ const stHidden = () => new Set(stState().hiddenTypes || []);
 const stVisible = () => { const h = stHidden(); return ST.items.filter(i => !h.has(i.a.type)); };
 function stToggleType(t) { const h = stHidden(); if (h.has(t)) h.delete(t); else h.add(t); stSave({ hiddenTypes: [...h] }); stRender(); }
 function stSelectAll(on) { stVisible().forEach(i => { i.on = on; }); stRender(); }
+// ── Excluded areas ─────────────────────────────────────────────────────────
+// Activities that start or finish inside one are never offered. Kept only in this browser:
+// deliberately not part of backups or sync, because it's usually where you live.
+const stZones = () => stState().zones || [];
+const stInZone = (pts, zones = stZones()) => pts.some(p => zones.some(z => fdDist(p, [z.lat, z.lng]) <= z.mi * 1609.344));
+function stEnds(start, encoded) { const t = stDecode(encoded || ''); return [start, t[0], t[t.length - 1]].filter(Boolean); }
+const stLogEnds = l => stEnds(typeof l.start_lat === 'number' ? [l.start_lat, l.start_lng] : null, l.route);
+const stSavedInZones = () => getStoredLogs().filter(l => l.strava_id && stInZone(stLogEnds(l)));
+function stAddZone(lat, lng, label) {
+  const mi = Number(document.getElementById('stZoneMi')?.value) || ST.zoneMi || 1;
+  ST.zoneMi = mi; ST.zoneHits = []; ST.zoneMsg = '';
+  stSave({ zones: [...stZones(), { lat: +lat.toFixed(5), lng: +lng.toFixed(5), mi, label: String(label).slice(0, 80) }] });
+  ST.newCount = 0; stBadge(); stRender();
+}
+function stRemoveZone(i) { stSave({ zones: stZones().filter((_, n) => n !== i) }); stRender(); }
+async function stFindZone() {
+  const q = document.getElementById('stZoneQ').value.trim();
+  ST.zoneMi = Number(document.getElementById('stZoneMi').value) || 1; ST.zoneHits = []; ST.zoneMsg = '';
+  if (!q) return;
+  const c = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(q);       // coordinates need no lookup
+  if (c && Math.abs(c[1]) <= 90 && Math.abs(c[2]) <= 180) { stAddZone(+c[1], +c[2], `${(+c[1]).toFixed(3)}, ${(+c[2]).toFixed(3)}`); return; }
+  try {
+    const hits = await fetch(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q, format: 'json', limit: '4', countrycodes: 'us' })}`).then(r => r.json());
+    ST.zoneHits = hits.map(h => ({ lat: +h.lat, lng: +h.lon, label: h.display_name.split(',').slice(0, 3).join(',') }));
+    if (!hits.length) ST.zoneMsg = 'No match. Try a fuller address, or paste coordinates like 39.7392, -104.9903.';
+  } catch { ST.zoneMsg = 'Address lookup is unavailable. Paste coordinates or use your current location.'; }
+  stRender();
+}
+const stPickZone = i => { const h = ST.zoneHits[i]; if (h) stAddZone(h.lat, h.lng, h.label); };
+function stZoneHere() {
+  ST.zoneMi = Number(document.getElementById('stZoneMi').value) || 1;
+  if (!navigator.geolocation) { ST.zoneMsg = 'This browser can’t share its location.'; stRender(); return; }
+  navigator.geolocation.getCurrentPosition(p => stAddZone(p.coords.latitude, p.coords.longitude, 'My location'),
+    () => { ST.zoneMsg = 'Location wasn’t shared. Type an address or coordinates instead.'; stRender(); }, { timeout: 15000 });
+}
+function stPurgeZones() {
+  const hit = stSavedInZones();
+  if (!hit.length || !confirm(`Remove ${hit.length} saved activit${hit.length === 1 ? 'y' : 'ies'} that start or finish in an excluded area?${syLinked() ? ' This also removes them from your synced list.' : ''}`)) return;
+  const ids = new Set(hit.map(l => l.id));
+  saveStoredLogs(getStoredLogs().filter(l => !ids.has(l.id)));
+  fetchAllTrails(); stRender();
+  toast(`Removed ${hit.length}`, 'success');
+}
+function stZonesHtml() {
+  const zones = stZones(), saved = zones.length ? stSavedInZones().length : 0, mi = ST.zoneMi || 1;
+  return `<div class="st-zones"><h3 class="st-h">Excluded areas</h3>
+    <p class="bk-note"><span class="bk-muted">Activities that start or finish inside an area are never offered. Saved only in this browser — it isn’t synced or backed up.</span></p>
+    ${zones.map((z, i) => `<div class="st-zone"><span>📍 ${esc(z.label)} <em>within ${z.mi} mi</em></span><button class="btn" onclick="stRemoveZone(${i})">Remove</button></div>`).join('')}
+    <div class="st-zone-add"><input id="stZoneQ" type="text" placeholder="Address or lat, lng" autocomplete="off" onkeydown="if(event.key==='Enter')stFindZone()">
+      <select id="stZoneMi" aria-label="Radius">${[0.5, 1, 2, 5].map(v => `<option value="${v}" ${v === mi ? 'selected' : ''}>${v} mi</option>`).join('')}</select>
+      <button class="btn" onclick="stFindZone()">Add</button></div>
+    <button class="fdp-link" onclick="stZoneHere()">Use my current location</button>
+    ${(ST.zoneHits || []).map((h, i) => `<button class="st-hit" onclick="stPickZone(${i})">${esc(h.label)}</button>`).join('')}
+    ${ST.zoneMsg ? `<p class="bk-note bk-warn">${esc(ST.zoneMsg)}</p>` : ''}
+    ${saved ? `<div class="st-zone warn"><span>${saved} saved activit${saved === 1 ? 'y starts or finishes' : 'ies start or finish'} inside</span><button class="btn btn-danger" onclick="stPurgeZones()">Remove ${saved === 1 ? 'it' : 'them'}</button></div>` : ''}</div>`;
+}
 const stWords = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !ST_FILLER.has(w));
 function stMatch(act, trails) {
   let track = stDecode(act.polyline || '');
@@ -4066,7 +4131,10 @@ async function stFetch() {
     const { after } = stWindow(range);
     const r = await stApi(`activities${after ? `?after=${after}` : ''}`);
     const done = stImported(), skipped = new Set(stState().skipped || []), trails = getStoredTrails();
-    ST.items = r.activities.filter(a => !done.has(a.id) && (ST.showSkipped || !skipped.has(a.id)))
+    const fresh = r.activities.filter(a => !done.has(a.id) && (ST.showSkipped || !skipped.has(a.id)));
+    const allowed = fresh.filter(a => !stInZone(stEnds(a.start, a.polyline)));
+    ST.excluded = fresh.length - allowed.length;
+    ST.items = allowed
       .sort((a, b) => b.date.localeCompare(a.date))
       .map(a => { const c = stMatch(a, trails); return { a, cands: c, pick: c.length && c[0].sure ? String(c[0].id) : '', on: true }; });   // no trail needed
     // Hikes imported from this athlete that Strava no longer has (only inside the range we asked for).
@@ -4169,7 +4237,7 @@ async function stAutoCheck() {
     const r = await stApi(`activities?after=${s.lastSync - 14 * 86400}`);
     const done = stImported(), skipped = new Set(s.skipped || []);
     const hidden = stHidden();
-    ST.newCount = r.activities.filter(a => !done.has(a.id) && !skipped.has(a.id) && !hidden.has(a.type)).length;
+    ST.newCount = r.activities.filter(a => !done.has(a.id) && !skipped.has(a.id) && !hidden.has(a.type) && !stInZone(stEnds(a.start, a.polyline))).length;
     stSave({ lastCheck: nowS }); stBadge();
   } catch { /* try again next time */ }
 }
@@ -4212,6 +4280,7 @@ function stPaint(el) {
     </select></div>
     <label class="st-check"><input type="checkbox" id="stSkipped" ${ST.showSkipped ? 'checked' : ''}> Include ones I skipped before</label>
     <div class="bk-actions"><button class="btn btn-primary" onclick="stFetch()">Find activities</button><button class="btn" onclick="stDisconnect()">Disconnect</button></div>
+    ${stZonesHtml()}
     <p class="bk-note"><span class="bk-muted">Powered by Strava</span></p>`;
 }
 function stReviewHtml() {
@@ -4239,6 +4308,7 @@ function stReviewHtml() {
   const head = ST.items.length ? `<div class="st-chips">${chips}</div>
     <label class="st-check st-all"><input type="checkbox" id="stAll" ${shown.length && n === shown.length ? 'checked' : ''} ${n && n < shown.length ? 'data-some="1"' : ''} onchange="stSelectAll(this.checked)" ${shown.length ? '' : 'disabled'}> Select all <span class="bk-muted">${n} of ${shown.length} selected</span></label>` : '';
   return `${ST.incomplete ? '<p class="bk-note bk-warn">That’s a lot of activities — only the first batch was checked. Choose a shorter range to see the rest.</p>' : ''}
+    ${ST.excluded ? `<p class="bk-note"><span class="bk-muted">${ST.excluded} activit${ST.excluded === 1 ? 'y is' : 'ies are'} hidden by your excluded areas.</span></p>` : ''}
     ${head}${ST.items.length ? `<div class="st-list">${rows || '<p class="bk-note">Turn a type back on to see activities.</p>'}</div>` : '<p class="bk-note">No new activities in that range.</p>'}${gone}
     ${shown.length ? `<label class="st-check"><input type="checkbox" ${stState().keepRoutes !== false ? 'checked' : ''} onchange="stSave({keepRoutes:this.checked})"> Save route maps (needed to draw a trail from an activity)</label>` : ''}
     ${syLinked() && shown.length ? '<p class="bk-note"><span class="bk-warn">Saved activities join your synced list. Anyone with your code can see them, and route maps of walks or runs from home show where you live.</span></p>' : ''}
