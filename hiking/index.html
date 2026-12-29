@@ -1432,7 +1432,7 @@ function getLocalTrailsWithStats() {
     const dates = tl.map(l => l.hiked_date).sort().reverse();
     const ratings = tl.map(l => l.rating).filter(Boolean);
     const avg_rating = ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null;
-    return { ...t, log_count: tl.length, last_hiked: dates[0] || null, avg_rating };
+    return { ...t, completed: !t.completed_off && (t.completed || tl.some(l => l.strava_id)) ? 1 : 0, log_count: tl.length, last_hiked: dates[0] || null, avg_rating };
   }).sort((a, b) => a.trail_name.localeCompare(b.trail_name));
 }
 
@@ -1562,7 +1562,7 @@ function sortBy(col) {
   if (sortCol === col) sortDir *= -1;
   else { sortCol = col; sortDir = 1; }
   sortAndRender();
-  document.querySelectorAll('thead th').forEach(th => th.classList.remove('sorted'));
+  document.querySelectorAll('#listView thead th').forEach(th => th.classList.toggle('sorted', th.getAttribute('onclick') === `sortBy('${col}')`));
 }
 
 function sortVal(trail, col) {
@@ -1833,10 +1833,16 @@ function esc(str) {
 }
 
 // ── CRUD Operations (API or localStorage) ─────────────────────────────────────
+// "Done" can come from a Strava activity without being stored (stored values sync), so unticking needs a marker.
+function stSetDone(trail, done) {
+  const fromStrava = getStoredLogs().some(l => l.strava_id && l.trail_id === trail.id);
+  if (done) { delete trail.completed_off; if (!fromStrava) trail.completed = 1; }
+  else { trail.completed = 0; if (fromStrava) trail.completed_off = 1; }
+}
 async function toggleComplete(id) {
   const stored = getStoredTrails();
   const t = stored.find(t => t.id === id);
-  if (t) t.completed = t.completed ? 0 : 1;
+  if (t) stSetDone(t, !(allTrails.find(x => x.id === id) || t).completed);
   saveStoredTrails(stored);
   await fetchAllTrails();
 }
@@ -2834,12 +2840,19 @@ async function saveTrail() {
   const stored = getStoredTrails();
   if (idStr) {
     const idx = stored.findIndex(t => t.id === Number(idStr));
-    if (idx >= 0) stored[idx] = { ...stored[idx], ...payload, updated_at: new Date().toISOString() };
+    if (idx >= 0) {
+      const { completed, ...rest } = payload, before = stored[idx], was = (allTrails.find(x => x.id === before.id) || before).completed;
+      stored[idx] = { ...before, ...rest, updated_at: new Date().toISOString() };
+      if (!!completed !== !!was) stSetDone(stored[idx], !!completed);
+      if (before.lat !== stored[idx].lat || before.lng !== stored[idx].lng) delete conditionsCache[before.canonical_id || String(before.id)];
+    }
   } else {
     stored.push({ ...payload, ...(pendingExtras || {}), id: nextId(), created_at: new Date().toISOString() });
     pendingExtras = null;
   }
   saveStoredTrails(stored);
+  await fetchAllTrails();
+  loadAllConditions();
   toast(idStr ? 'Trail updated!' : 'Trail added!', 'success');
   closeModal();
   await fetchAllTrails();
@@ -2881,7 +2894,7 @@ function fmtDate(iso) {
 async function openLogModal(id, name) {
   logTrailId = id;
   document.getElementById('logTrailName').textContent = name;
-  document.getElementById('logDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('logDate').value = new Date().toLocaleDateString('en-CA');   // local date, not UTC
   document.getElementById('logDuration').value = '';
   document.getElementById('logRating').value = '';
   document.getElementById('logCondition').value = '';
@@ -2943,6 +2956,7 @@ async function submitLog() {
 }
 
 async function deleteLog(logId) {
+  stForget(getStoredLogs().filter(l => l.id === logId));
   saveStoredLogs(getStoredLogs().filter(l => l.id !== logId));
   await refreshLogList();
   await fetchAllTrails();
@@ -3022,6 +3036,10 @@ function focusTrailOnMap(id) {
   if (!t || !t.lat || !t.lng) return;
   switchTab('map');
   setTimeout(() => {
+    if (!markerById.get(id)) {                       // hidden by a map filter: clear them so the pin can show
+      ['mapSearch', 'mapFilterDiff', 'mapFilterCond', 'mapFilterDone'].forEach(f => { const el = document.getElementById(f); if (el) el.value = ''; });
+      applyMapFilter();
+    }
     showGpxOnMap(t);
     const m = markerById.get(id);
     if (m) {
@@ -3356,7 +3374,7 @@ window.addEventListener('scroll', () => { if (Date.now() - tlShownAt > 400) hide
 // ═══════════════════════════════════════════════════════════════════════════
 const BK_LAST = 'hike_last_backup', BK_CHANGES = 'hike_changes', BK_UNDO = 'hike_undo';
 const BK = { quiet: true, incoming: null, fileName: '' };
-const BK_TRAIL_FIELDS = ['road_access', 'permit_info', 'dog_friendly', 'gpx_data', 'uid', 'canonical_id', 'trail_name', 'nearest_town', 'driving_dist', 'difficulty', 'length', 'elevation_gain', 'lat', 'lng', 'has_lake', 'water_feature_details', 'alltrails_link', 'notes', 'completed', 'created_at', 'updated_at', 'source', 'source_url', 'manager', 'surface', 'dogs', 'trail_num', 'trailhead', 'route_type', 'route_trails', 'finder_id'];
+const BK_TRAIL_FIELDS = ['completed_off', 'from_strava', 'road_access', 'permit_info', 'dog_friendly', 'gpx_data', 'uid', 'canonical_id', 'trail_name', 'nearest_town', 'driving_dist', 'difficulty', 'length', 'elevation_gain', 'lat', 'lng', 'has_lake', 'water_feature_details', 'alltrails_link', 'notes', 'completed', 'created_at', 'updated_at', 'source', 'source_url', 'manager', 'surface', 'dogs', 'trail_num', 'trailhead', 'route_type', 'route_trails', 'finder_id'];
 const bkNorm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const bkChanges = () => parseInt(localStorage.getItem(BK_CHANGES) || '0', 10) || 0;
 function bkTouch() {
@@ -3390,6 +3408,8 @@ function bkCleanTrail(t) {
   c.lat = num(c.lat); c.lng = num(c.lng);
   c.difficulty = ['Easy', 'Moderate', 'Hard'].includes(c.difficulty) ? c.difficulty : '';
   c.has_lake = c.has_lake ? 1 : 0; c.completed = c.completed ? 1 : 0;
+  if (c.from_strava) c.from_strava = 1; else delete c.from_strava;
+  if (c.completed_off) c.completed_off = 1; else delete c.completed_off;
   // dog_friendly is three-state: yes / no / unknown
   if (c.dog_friendly === undefined || c.dog_friendly === null) delete c.dog_friendly; else c.dog_friendly = c.dog_friendly ? 1 : 0;
   const gpx = bkCleanGpx(c.gpx_data);
@@ -3472,7 +3492,7 @@ function bkMerge(local, inc, alloc) {
     if (t.has_lake && !m.has_lake) { m.has_lake = 1; changed = true; }
     const a = m.notes || '', b = t.notes || '';
     if (b && b !== a && !a.includes(b)) { m.notes = !a || b.includes(a) ? b : `${a}\n${b}`; changed = true; }
-    Object.keys(t).forEach(k => { if (!['id', 'created_at', 'notes'].includes(k) && (m[k] == null || m[k] === '') && t[k] != null && t[k] !== '') { m[k] = t[k]; changed = true; } });
+    Object.keys(t).forEach(k => { if (!['id', 'created_at', 'notes', 'from_strava', 'completed_off'].includes(k) && (m[k] == null || m[k] === '') && t[k] != null && t[k] !== '') { m[k] = t[k]; changed = true; } });
     if (changed) updated++;
     idMap.set(t.id, m.id);
   });
@@ -3531,6 +3551,8 @@ function bkPlan(mode) {
 function bkApply() {
   const mode = (document.querySelector('input[name=bkMode]:checked') || {}).value || 'merge';
   const cur = bkSnapshot(), inc = BK.incoming.data;
+  // Restoring a file is deliberate: treat the Strava accounts in it as this person's.
+  stSave({ ownAthletes: [...new Set([...(stState().ownAthletes || []), ...inc.logs.map(l => l.strava_athlete)].filter(Boolean))] });
   try { localStorage.setItem(BK_UNDO, JSON.stringify({ at: new Date().toISOString(), ...cur })); }
   catch { toast('Not enough browser storage for a safety copy — download a backup first.', 'error'); return; }
   BK.quiet = true;
@@ -3695,8 +3717,18 @@ function syNormTrail(t, key) {
   });
   return o;
 }
+// Strava data may only be shown to the person it came from, so it never leaves this browser via sync:
+// imported activities, and trails built from them.
+const syPrivateTrail = t => !!t.from_strava && !t.canonical_id;
+function syStripPrivate(doc) {
+  if (!doc) return doc;
+  const gone = new Set(doc.trails.filter(syPrivateTrail).map(t => t.key));
+  return { ...doc, trails: doc.trails.filter(t => !gone.has(t.key)), logs: doc.logs.filter(l => !l.strava_id && !gone.has(l.trail_key)) };
+}
+const syHasPrivate = d => !!d && Array.isArray(d.trails) && Array.isArray(d.logs) && (d.trails.some(t => t && t.from_strava && !t.canonical_id) || d.logs.some(l => l && l.strava_id));
 function syLocalDoc() {
-  const { trails, logs } = syEnsureUids();
+  const all = syEnsureUids();
+  const trails = all.trails.filter(t => !syPrivateTrail(t)), logs = all.logs.filter(l => !l.strava_id);
   const keyById = new Map(trails.map(t => [t.id, syTrailKey(t)]));
   return {
     v: 1,
@@ -3808,11 +3840,27 @@ function syFirstLink(local, remote) {
 }
 
 // ── write a merged document into local storage ─────────────────────────────
+// Removes Strava copies that reached this browser through the shared list from an account never connected here.
+function syPurgeForeign() {
+  const st = stState(), own = new Set([...(st.ownAthletes || []), st.athlete].filter(Boolean));
+  const logs = getStoredLogs(), foreign = logs.filter(l => l.strava_id && l.strava_athlete && !own.has(l.strava_athlete));
+  if (!foreign.length) return false;
+  const rest = logs.filter(l => !foreign.includes(l));
+  const theirs = new Set(foreign.map(l => l.trail_id).filter(id => id != null && !rest.some(l => l.trail_id === id)));
+  const q = BK.quiet; BK.quiet = true;
+  saveStoredTrails(getStoredTrails().filter(t => !(syPrivateTrail(t) && theirs.has(t.id))));
+  saveStoredLogs(rest);
+  BK.quiet = q;
+  return true;
+}
 function syApply(target, remap) {
   const inv = new Map([...remap].map(([o, n]) => [n, o]));
   const { trails, logs } = syEnsureUids();
   const tBy = new Map(trails.map(t => [syTrailKey(t), t])), lBy = new Map(logs.map(l => ['l:' + l.uid, l]));
   const idByKey = new Map();
+  // Keep this browser's own Strava data. Activities from an account never connected here don't belong to this person.
+  const st = stState(), own = new Set([...(st.ownAthletes || []), st.athlete].filter(Boolean));
+  const keepTrails = trails.filter(syPrivateTrail);
   const q = BK.quiet; BK.quiet = true;
   try {
     const outT = target.trails.map(rec => {
@@ -3828,7 +3876,10 @@ function syApply(target, remap) {
       const old = lBy.get(rec.key) || lBy.get(inv.get(rec.key));
       return { id: old ? old.id : nextId(), uid: rec.key.slice(2), trail_id: rec.trail_key ? idByKey.get(rec.trail_key) : null, hiked_date: rec.hiked_date, note: rec.note || null, ...bkLogExtras(rec), created_at: rec.created_at || '' };
     });
-    saveStoredTrails(outT); saveStoredLogs(outL);
+    const have = new Set([...outT, ...keepTrails].map(t => t.id));
+    const keepLogs = logs.filter(l => (l.strava_id && (!l.strava_athlete || own.has(l.strava_athlete))) || (!l.strava_id && keepTrails.some(t => t.id === l.trail_id)))
+      .map(l => (l.trail_id != null && !have.has(l.trail_id) ? { ...l, trail_id: null } : l));
+    saveStoredTrails([...outT, ...keepTrails]); saveStoredLogs([...outL, ...keepLogs]);
   } finally { BK.quiet = q; }
 }
 
@@ -3857,8 +3908,8 @@ async function syncRun() {
     let st = { ...st0 }, carried = null, done = false;
     for (let attempt = 0; attempt < 5 && !done; attempt++) {
       const localStart = syLocalDoc();
-      let remote, rv;
-      if (carried) { remote = sySanitize(carried.doc); rv = carried.version; carried = null; }
+      let remote, rv, leaked = false;
+      if (carried) { leaked = syHasPrivate(carried.doc); remote = syStripPrivate(sySanitize(carried.doc)); rv = carried.version; carried = null; }
       else {
         const p = await syRpc('sync_pull', { p_code: st.code, p_since: st.base ? st.version : null });
         if (!p.found) {
@@ -3867,13 +3918,14 @@ async function syncRun() {
           sySave({ ...st, version: c.version, base: localStart, lastAt: new Date().toISOString() });
           done = true; break;
         }
-        remote = p.unchanged ? st.base : sySanitize(p.doc); rv = p.version;
+        leaked = syHasPrivate(p.unchanged ? st.base : p.doc);
+        remote = syStripPrivate(p.unchanged ? st.base : sySanitize(p.doc)); rv = p.version;
       }
       let merged, remap = new Map(), localR = localStart;
       if (!st.base) { const f = syFirstLink(localStart, remote); merged = f.merged; remap = f.remap; localR = f.localR; }
-      else merged = syMerge3(st.base, localStart, remote);
+      else merged = syMerge3(syStripPrivate(st.base), localStart, remote);
       let ver = rv;
-      if (!syEq(merged, remote)) {
+      if (leaked || !syEq(merged, remote)) {
         const pr = await syRpc('sync_push', { p_code: st.code, p_doc: merged, p_base: rv });
         if (pr.conflict) { carried = { doc: pr.doc, version: pr.version }; continue; }
         if (!pr.ok) throw new Error('The server didn’t accept the update.');
@@ -3882,6 +3934,7 @@ async function syncRun() {
       // Anything edited while we were talking to the server is folded in, not overwritten.
       const nowDoc = syRemapDoc(syLocalDoc(), remap), final = syMerge3(localR, nowDoc, merged);
       if (!syEq(final, nowDoc)) { syApply(final, remap); applied = true; }
+      if (syPurgeForeign()) applied = true;
       if (!syEq(final, merged)) SY.again = true;
       st = { ...st, version: ver, base: merged, lastAt: new Date().toISOString() };
       sySave(st); done = true;
@@ -4159,11 +4212,19 @@ async function stFetch() {
   } catch (e) { ST.view = 'home'; ST.error = e.name === 'TypeError' ? 'You’re offline or the server can’t be reached.' : e.message; }
   stRender();
 }
+function stMarkBuiltTrails() {
+  const trails = getStoredTrails(), logs = getStoredLogs(); let changed = false;
+  trails.forEach(t => {
+    if (t.canonical_id || t.from_strava || !t.gpx_data) return;
+    if (logs.some(l => l.strava_id && l.trail_id === t.id && l.start_lat === t.lat && l.start_lng === t.lng)) { t.from_strava = 1; changed = true; }
+  });
+  if (changed) saveStoredTrails(trails);
+}
 function stTrailFromActivity(log) {
   const pts = stDecode(log.route || ''), mi = log.miles || 0, ft = log.gain_ft || 0;
   return { id: nextId(), trail_name: log.title || `${stSport(log.sport)} on ${log.hiked_date}`, nearest_town: '', driving_dist: '',
     difficulty: mi && ft ? fdRate(mi, ft) : '', length: mi ? `~${mi.toFixed(1)} mi` : '', elevation_gain: ft ? `~${fdInt(Math.round(ft / 10) * 10)} ft` : '',
-    lat: log.start_lat ?? null, lng: log.start_lng ?? null, has_lake: 0, water_feature_details: '', alltrails_link: '', notes: '', completed: 1,
+    from_strava: log.strava_id ? 1 : 0, lat: log.start_lat ?? null, lng: log.start_lng ?? null, has_lake: 0, water_feature_details: '', alltrails_link: '', notes: '', completed: 1,
     gpx_data: pts.length >= 2 ? JSON.stringify(pts.map(p => [p[0], p[1], null])) : null, created_at: new Date().toISOString() };
 }
 function stConfirm() {
@@ -4187,7 +4248,7 @@ function stConfirm() {
     }
     let trail = it.pick && it.pick !== 'new' ? trails.find(t => t.id === Number(it.pick)) : null;
     if (it.pick === 'new') { trail = stTrailFromActivity(log); trails.push(trail); created++; }
-    if (trail) { trail.completed = 1; log.trail_id = trail.id; }
+    if (trail) log.trail_id = trail.id;
     logs.push(log); skipped.delete(a.id); added++;
   });
   const drop = new Set(ST.gone.filter(g => g.on).map(g => g.log.id));
@@ -4206,7 +4267,7 @@ function stLinkLog(logId, trailId) {
   const log = logs.find(l => l.id === logId), trail = trails.find(t => t.id === Number(trailId));
   if (!log) return;
   log.trail_id = trail ? trail.id : null;
-  if (trail) { trail.completed = 1; saveStoredTrails(trails); }
+  if (trail && !log.strava_id) { trail.completed = 1; saveStoredTrails(trails); }
   saveStoredLogs(logs); fetchAllTrails();
   toast(trail ? `Linked to ${trail.trail_name}` : 'Unlinked from the trail', 'success');
 }
@@ -4219,8 +4280,13 @@ function stBuildTrail(logId) {
   fetchAllTrails().then(() => { loadAllConditions(); openEdit(trail.id); });   // open it so the name can be tidied up
   toast('Trail created from this activity', 'success');
 }
+function stForget(logs) {
+  const ids = logs.map(l => l.strava_id).filter(Boolean);
+  if (ids.length) stSave({ skipped: [...new Set([...(stState().skipped || []), ...ids])].slice(-5000) });
+}
 function stRemoveLog(logId) {
   if (!confirm('Remove this activity from your list?')) return;
+  stForget(getStoredLogs().filter(l => l.id === logId));
   saveStoredLogs(getStoredLogs().filter(l => l.id !== logId)); fetchAllTrails();
 }
 function stCancel() { ST.view = 'home'; ST.items = []; ST.gone = []; stRender(); }
@@ -4231,7 +4297,7 @@ async function stConnect() {
   catch (e) { ST.busy = false; ST.error = e.name === 'TypeError' ? 'Couldn’t reach the server.' : e.message; stRender(); }
 }
 async function stRefresh() {
-  try { const r = await stApi('status'); stSave({ connected: r.connected, name: r.name || '', athlete: r.athlete || null }); }
+  try { const r = await stApi('status'); stSave({ connected: r.connected, name: r.name || '', athlete: r.athlete || null, ownAthletes: [...new Set([...(stState().ownAthletes || []), r.athlete].filter(Boolean))] }); }
   catch (e) { ST.error = e.name === 'TypeError' ? '' : e.message; }
   stRender(); stBadge();
 }
@@ -4323,7 +4389,7 @@ function stReviewHtml() {
     ${ST.excluded ? `<p class="bk-note"><span class="bk-muted">${ST.excluded} activit${ST.excluded === 1 ? 'y is' : 'ies are'} hidden by your excluded areas.</span></p>` : ''}
     ${head}${ST.items.length ? `<div class="st-list">${rows || '<p class="bk-note">Turn a type back on to see activities.</p>'}</div>` : '<p class="bk-note">No new activities in that range.</p>'}${gone}
     ${shown.length ? `<label class="st-check"><input type="checkbox" ${stState().keepRoutes !== false ? 'checked' : ''} onchange="stSave({keepRoutes:this.checked})"> Save route maps (needed to draw a trail from an activity)</label>` : ''}
-    ${syLinked() && shown.length ? '<p class="bk-note"><span class="bk-warn">Saved activities join your synced list. Anyone with your code can see them, and route maps of walks or runs from home show where you live.</span></p>' : ''}
+    ${shown.length ? '<p class="bk-note"><span class="bk-muted">Strava activities stay in this browser. They are never added to your synced list.</span></p>' : ''}
     <div class="bk-actions">${shown.length || ST.gone.length ? `<button class="btn btn-primary" onclick="stConfirm()">${n ? `Save ${n} activit${n === 1 ? 'y' : 'ies'}` : g ? `Remove ${g}` : 'Skip all shown'}</button>` : ''}<button class="btn" onclick="stCancel()">Cancel</button></div>
     <p class="bk-note"><span class="bk-muted">Unticked activities won’t be offered again unless you include skipped ones. Types you switch off stay new. Powered by Strava.</span></p>`;
 }
@@ -4487,6 +4553,7 @@ document.addEventListener('keydown', e => {
 (async function boot() {
   initMap();
   syncCanonicalTrails();
+  stMarkBuiltTrails();
   await fetchAllTrails();
   applyColVisibility();
   loadAllConditions();
