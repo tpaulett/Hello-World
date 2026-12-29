@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#2d6a4f">
 <title>Colorado Hiking Trails</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -426,6 +431,21 @@
   .feed-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .feed-actions .btn, .feed-actions select { padding: 4px 9px; font-size: .76rem; max-width: 190px; }
   .feed-side { display: flex; flex-direction: column; gap: 6px; }
+  .act-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 32px 0; }
+  .act-bar .st-chips { margin: 0; }
+  .act-totals { font-size: .84rem; color: var(--gray-600); }
+  .act-trail { padding: 5px 8px; font-size: .8rem; max-width: 210px; } .act-trail.none { color: var(--gray-500); border-style: dashed; }
+  .act-strava { text-decoration: none; color: #fc5200; display: inline-flex; align-items: center; justify-content: center; }
+  @media (max-width: 768px) { .act-bar { padding: 12px 16px 0; } }
+  /* Phones: tabs share the first row, the action buttons get their own */
+  @media (max-width: 768px) {
+    .tab-bar { flex-wrap: wrap; row-gap: 0; padding-left: 8px; padding-right: 8px; }
+    .tab-bar .tab { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; font-size: .8rem; white-space: nowrap; }
+    .tab-bar .tab-spacer { flex-basis: 100%; height: 0; }
+    .tab-bar .btn { margin-top: 6px; margin-bottom: 6px; }
+    .tab-bar .btn-primary { margin-left: auto; }
+  }
+  .toolbar .search-wrap input { padding-left: 36px; }   /* a later generic input rule was hiding the text under the icon */
   .bk-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .85rem; background: var(--gray-50); border-radius: 10px; padding: 10px 14px; }
 
   /* Log modal specifics */
@@ -869,6 +889,7 @@
 <div class="tab-bar">
   <button class="tab active" id="tabMap"     onclick="switchTab('map')">🗺️ Map</button>
   <button class="tab"        id="tabList"    onclick="switchTab('list')">📋 List</button>
+  <button class="tab"        id="tabActivity" onclick="switchTab('activity')">🥾 Activities</button>
   <button class="tab"        id="tabJournal" onclick="switchTab('journal')">📓 Journal &amp; Stats</button>
   <div class="tab-spacer"></div>
   <button class="btn bk-btn" id="stBtn" onclick="openStrava()" style="display:none">⟳ Strava</button>
@@ -1009,6 +1030,33 @@
 </div>
 
 <!-- Journal & Stats view -->
+<div id="activityView" style="display:none">
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="actSearch" placeholder="Search activities or trails…" oninput="ACT.shown=100;renderActivities()">
+    </div>
+    <span class="filter-label">Trail:</span>
+    <select id="actLink" onchange="ACT.shown=100;renderActivities()">
+      <option value="">All</option>
+      <option value="linked">Linked to a trail</option>
+      <option value="none">No trail yet</option>
+    </select>
+  </div>
+  <div class="act-bar">
+    <div class="st-chips" id="actChips"></div>
+    <div class="act-totals" id="actTotals"></div>
+  </div>
+  <div class="table-wrap">
+    <table id="actTable">
+      <thead><tr id="actHead"></tr></thead>
+      <tbody id="actBody"></tbody>
+    </table>
+    <div class="empty-state" id="actEmpty" style="display:none"><div class="empty-icon">🥾</div><p id="actEmptyText"></p></div>
+  </div>
+  <div id="actMore" style="padding:0 32px 24px"></div>
+</div>
+
 <div id="journalView" style="display:none">
   <div class="progress-card">
     <div class="progress-head">
@@ -1391,6 +1439,7 @@ async function fetchAllTrails() {
   applyFilters();
   applyMapFilter();
   if (document.getElementById('journalView').style.display !== 'none') renderJournal();
+  if (document.getElementById('activityView').style.display !== 'none') renderActivities();
 }
 
 function updateStats() {
@@ -3069,11 +3118,14 @@ function switchTab(tab) {
   document.getElementById('mapView').style.display     = tab === 'map'     ? 'block' : 'none';
   document.getElementById('listView').style.display    = tab === 'list'    ? 'block' : 'none';
   document.getElementById('journalView').style.display = tab === 'journal' ? 'block' : 'none';
+  document.getElementById('activityView').style.display = tab === 'activity' ? 'block' : 'none';
+  document.getElementById('tabActivity').classList.toggle('active', tab === 'activity');
   document.getElementById('tabMap').classList.toggle('active',     tab === 'map');
   document.getElementById('tabList').classList.toggle('active',    tab === 'list');
   document.getElementById('tabJournal').classList.toggle('active', tab === 'journal');
   if (tab === 'map') { setTimeout(() => map.invalidateSize(), 10); applyMapFilter(); }
   if (tab === 'journal') renderJournal();
+  if (tab === 'activity') renderActivities();
 }
 
 function renderJournal() {
@@ -4204,6 +4256,75 @@ function stInit() {
     return;
   }
   if (syCfg()) stAutoCheck();
+}
+
+// ── Activities list: every logged activity, linked to a trail or not ──────────
+const ACT = { sort: 'date', dir: -1, type: '', shown: 100 };
+const ACT_COLS = [['date', 'Date'], ['title', 'Activity'], ['type', 'Type'], ['miles', 'Distance'], ['gain', 'Elev. Gain'], ['mins', 'Time'], ['trail', 'Trail']];
+function actRows() {
+  return allLogs.map(l => {
+    const linked = l.trail_id != null;
+    return {
+      log: l, linked, date: l.hiked_date,
+      title: l.title || (linked ? l.trail_name : 'Activity'),
+      type: l.sport || 'Hike',                                   // hikes logged by hand have no sport
+      miles: l.miles || (linked ? parseNum(l.length) : 0) || 0,  // the activity's own numbers first
+      gain: l.gain_ft || (linked ? parseNum(l.elevation_gain) : 0) || 0,
+      mins: l.duration_mins || 0,
+      trail: linked ? l.trail_name : '',
+    };
+  });
+}
+function actSort(col) {
+  if (ACT.sort === col) ACT.dir = -ACT.dir;
+  else { ACT.sort = col; ACT.dir = ['title', 'type', 'trail'].includes(col) ? 1 : -1; }
+  renderActivities();
+}
+function actType(t) { ACT.type = t; ACT.shown = 100; renderActivities(); }
+function actMore() { ACT.shown += 100; renderActivities(); }
+function actDuration(m) { return !m ? '—' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; }
+function renderActivities() {
+  const all = actRows(), q = document.getElementById('actSearch').value.trim().toLowerCase(), link = document.getElementById('actLink').value;
+  const base = all.filter(r => (!link || (link === 'linked') === r.linked) && (!q || `${r.title} ${r.trail} ${r.log.note || ''}`.toLowerCase().includes(q)));
+  const types = [...new Set(all.map(r => r.type))].sort();
+  if (ACT.type && !types.includes(ACT.type)) ACT.type = '';
+  document.getElementById('actChips').innerHTML = all.length ? [['', 'All', base.length], ...types.map(t => [t, stSport(t), base.filter(r => r.type === t).length])]
+    .map(([t, label, n]) => `<button class="st-chip ${ACT.type === t ? 'on' : ''}" onclick="actType('${esc(t)}')">${esc(label)} ${n}</button>`).join('') : '';
+  const rows = base.filter(r => !ACT.type || r.type === ACT.type).sort((a, b) => {
+    const x = a[ACT.sort], y = b[ACT.sort];
+    const c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y));
+    return c * ACT.dir || b.date.localeCompare(a.date) || b.log.id - a.log.id;
+  });
+  const sum = k => rows.reduce((t, r) => t + r[k], 0);
+  document.getElementById('actTotals').innerHTML = rows.length
+    ? `<b>${rows.length}</b> activit${rows.length === 1 ? 'y' : 'ies'} · <b>${sum('miles').toFixed(1)}</b> mi · <b>${fdInt(sum('gain'))}</b> ft · <b>${(sum('mins') / 60).toFixed(1)}</b> hrs` : '';
+  document.getElementById('actHead').innerHTML = ACT_COLS.map(([k, label]) =>
+    `<th class="${ACT.sort === k ? 'sorted' : ''}" onclick="actSort('${k}')">${label} <span class="sort-icon">${ACT.sort === k ? (ACT.dir > 0 ? '↑' : '↓') : '↕'}</span></th>`).join('') + '<th style="cursor:default">Actions</th>';
+  const trails = [...allTrails].sort((a, b) => a.trail_name.localeCompare(b.trail_name));
+  document.getElementById('actBody').innerHTML = rows.slice(0, ACT.shown).map(r => {
+    const l = r.log;
+    const pick = `<select class="act-trail ${r.linked ? '' : 'none'}" onchange="stLinkLog(${l.id}, this.value)" aria-label="Trail">
+      ${!r.linked || l.strava_id ? `<option value="">${r.linked ? '— Remove link —' : 'Link to a trail…'}</option>` : ''}
+      ${trails.map(t => `<option value="${t.id}" ${t.id === l.trail_id ? 'selected' : ''}>${esc(t.trail_name)}</option>`).join('')}</select>`;
+    return `<tr>
+      <td style="white-space:nowrap">${fmtDate(r.date)}</td>
+      <td><strong>${esc(r.title)}</strong>${l.note ? `<br><small style="color:var(--gray-500)">${esc(l.note.slice(0, 80))}</small>` : ''}</td>
+      <td style="white-space:nowrap">${esc(stSport(r.type))}</td>
+      <td style="white-space:nowrap">${r.miles ? r.miles.toFixed(1) + ' mi' : '—'}</td>
+      <td style="white-space:nowrap">${r.gain ? fdInt(r.gain) + ' ft' : '—'}</td>
+      <td style="white-space:nowrap">${actDuration(r.mins)}</td>
+      <td>${pick}</td>
+      <td><div class="actions">
+        ${r.linked ? '' : `<button class="btn-icon" onclick="stBuildTrail(${l.id})" title="Build a trail from this activity">➕</button>`}
+        ${l.strava_id ? `<a class="btn-icon act-strava" href="https://www.strava.com/activities/${Number(l.strava_id)}" target="_blank" rel="noopener" title="View on Strava">↗</a>` : ''}
+        <button class="btn-icon del" onclick="stRemoveLog(${l.id})" title="Remove this activity">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('actTable').style.display = rows.length ? '' : 'none';
+  document.getElementById('actEmpty').style.display = rows.length ? 'none' : 'block';
+  document.getElementById('actEmptyText').textContent = all.length ? 'No activities match your filters.' : 'No activities yet. Log a hike from the List tab, or import from Strava.';
+  document.getElementById('actMore').innerHTML = rows.length > ACT.shown ? `<button class="btn" style="width:100%" onclick="actMore()">Show more (${rows.length - ACT.shown} left)</button>` : '';
 }
 
 // ── Column picker ─────────────────────────────────────────────────────────────
