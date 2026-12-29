@@ -27,7 +27,8 @@ Both features stay switched off until the app has your Supabase project URL and 
 ## What is stored
 - `sync_lists`: your shared list, one document per sync code (only a hash of the code).
 - `strava_*`: your Strava login tokens. Activities are never written to the database.
-- The app saves a hike only after you confirm it: date, duration and Strava activity id.
+- The app saves an activity only after you confirm it: title, type, date, distance, climb, duration,
+  Strava activity id and (unless you untick it) a simplified route map and start point.
 
 ## A note on Strava's terms
 Strava's API Policy (sections 5.5 and 6.2) says API data, and data derived from it, may not be kept

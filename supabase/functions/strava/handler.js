@@ -2,7 +2,7 @@
 // Pure (no Deno APIs) so it can be tested in Node. env, rpc and fetch are injected.
 const API = 'https://www.strava.com/api/v3';
 const OAUTH = 'https://www.strava.com/oauth';
-export const FOOT_SPORTS = ['Hike', 'Walk', 'TrailRun', 'Snowshoe'];
+export const FOOT_SPORTS = ['Hike', 'Walk', 'Run', 'TrailRun', 'Snowshoe'];
 
 export function createHandler({ env, rpc, fetch: http = fetch, now = () => Math.floor(Date.now() / 1000) }) {
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
