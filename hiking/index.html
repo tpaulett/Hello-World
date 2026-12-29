@@ -403,6 +403,12 @@
   .bk-radio input { margin-top: 4px; accent-color: var(--green); }
   .bk-radio small { display: block; color: var(--gray-500); font-size: .75rem; margin-top: 1px; }
   .bk-plan { background: #eff6ff; color: #1e3a8a; border-radius: 8px; padding: 8px 11px; font-size: .8rem; }
+  .sy-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .88rem; margin-bottom: 10px; }
+  .sy-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; margin-right: 8px; }
+  .sy-dot.busy { background: #3b82f6; animation: fdpulse 1s infinite; } .sy-dot.off { background: #94a3b8; } .sy-dot.err { background: #ef4444; }
+  .sy-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .sy-code code { flex: 1 1 100%; background: var(--gray-50); border-radius: 8px; padding: 9px 12px; font-size: .95rem; letter-spacing: .06em; word-break: break-all; }
+  .sy-join { display: flex; gap: 8px; margin-top: 10px; } .sy-join input { flex: 1; padding: 8px 12px; border: 1px solid var(--gray-200); border-radius: var(--radius); font-size: .88rem; }
   .bk-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .85rem; background: var(--gray-50); border-radius: 10px; padding: 10px 14px; }
 
   /* Log modal specifics */
@@ -732,7 +738,7 @@
   <button class="tab active" id="tabMap"  onclick="switchTab('map')">🗺️ Map</button>
   <button class="tab"        id="tabList" onclick="switchTab('list')">📋 List</button>
   <div class="tab-spacer"></div>
-  <button class="btn bk-btn" id="bkBtn" onclick="openBackup()" title="Backup &amp; restore">💾 Backup</button>
+  <button class="btn bk-btn" id="bkBtn" onclick="openBackup()" title="Backup &amp; restore">☁ Sync</button>
   <button class="btn btn-primary" onclick="openFinder()" style="margin:8px 0">+ Add Trail</button>
 </div>
 
@@ -915,7 +921,7 @@
 <!-- Backup & restore modal -->
 <div class="modal-overlay" id="bkOverlay" onclick="if(event.target===this)closeBackup()">
   <div class="modal bk-modal">
-    <div class="modal-header"><h2>💾 Backup &amp; restore</h2><button class="modal-close" onclick="closeBackup()">✕</button></div>
+    <div class="modal-header"><h2>☁ Sync &amp; backup</h2><button class="modal-close" onclick="closeBackup()">✕</button></div>
     <div class="modal-body" id="bkBody"></div>
   </div>
 </div>
@@ -2574,13 +2580,14 @@ window.addEventListener('scroll', () => { if (Date.now() - tlShownAt > 400) hide
 // ═══════════════════════════════════════════════════════════════════════════
 const BK_LAST = 'hike_last_backup', BK_CHANGES = 'hike_changes', BK_UNDO = 'hike_undo';
 const BK = { quiet: true, incoming: null, fileName: '' };
-const BK_TRAIL_FIELDS = ['canonical_id', 'trail_name', 'nearest_town', 'driving_dist', 'difficulty', 'length', 'elevation_gain', 'lat', 'lng', 'has_lake', 'water_feature_details', 'alltrails_link', 'notes', 'completed', 'created_at', 'updated_at', 'source', 'source_url', 'manager', 'surface', 'dogs', 'trail_num', 'trailhead', 'route_type', 'route_trails', 'finder_id'];
+const BK_TRAIL_FIELDS = ['uid', 'canonical_id', 'trail_name', 'nearest_town', 'driving_dist', 'difficulty', 'length', 'elevation_gain', 'lat', 'lng', 'has_lake', 'water_feature_details', 'alltrails_link', 'notes', 'completed', 'created_at', 'updated_at', 'source', 'source_url', 'manager', 'surface', 'dogs', 'trail_num', 'trailhead', 'route_type', 'route_trails', 'finder_id'];
 const bkNorm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const bkChanges = () => parseInt(localStorage.getItem(BK_CHANGES) || '0', 10) || 0;
 function bkTouch() {
   if (BK.quiet) return;
   try { localStorage.setItem(BK_CHANGES, String(bkChanges() + 1)); } catch { /* ignore */ }
   bkRefreshBadge();
+  sySchedule(2500);
 }
 function bkAgo(iso) {
   if (!iso) return 'never';
@@ -2596,6 +2603,20 @@ function bkSnapshot() {
   return { trails: getStoredTrails(), logs: getStoredLogs(), seq: parseInt(localStorage.getItem(LS_SEQ) || '0', 10) || 0, home: j('hike_home'), columns: j(LS_COLS) };
 }
 
+function bkCleanTrail(t) {
+  const str = (v, n = 500) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+  const url = v => (/^https?:\/\//i.test(String(v || '')) ? String(v).slice(0, 1000) : '');
+  const c = {};
+  BK_TRAIL_FIELDS.forEach(k => { if (t[k] !== undefined) c[k] = t[k]; });
+  ['uid', 'canonical_id', 'trail_name', 'nearest_town', 'driving_dist', 'length', 'elevation_gain', 'water_feature_details', 'created_at', 'updated_at', 'source', 'manager', 'surface', 'dogs', 'trail_num', 'trailhead', 'route_type', 'route_trails', 'finder_id'].forEach(k => { if (k in c) c[k] = str(c[k]); });
+  c.notes = str(c.notes, 5000); c.alltrails_link = url(c.alltrails_link); c.source_url = url(c.source_url);
+  c.lat = num(c.lat); c.lng = num(c.lng);
+  c.difficulty = ['Easy', 'Moderate', 'Hard'].includes(c.difficulty) ? c.difficulty : '';
+  c.has_lake = c.has_lake ? 1 : 0; c.completed = c.completed ? 1 : 0;
+  return c;
+}
+
 // Validate + sanitize an untrusted backup. Returns { ok, error?, data? }.
 function bkValidate(raw) {
   let o;
@@ -2607,25 +2628,18 @@ function bkValidate(raw) {
   if (d.trails.length > 5000 || d.logs.length > 50000) return { ok: false, error: 'The backup is unexpectedly large.' };
   const str = (v, n = 500) => (typeof v === 'string' ? v.slice(0, n) : '');
   const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
-  const url = v => (/^https?:\/\//i.test(String(v || '')) ? String(v).slice(0, 1000) : '');
   const seenIds = new Set(), trails = [];
   for (const t of d.trails) {
     if (!t || typeof t !== 'object' || !Number.isInteger(t.id) || t.id < 1 || seenIds.has(t.id) || !str(t.trail_name).trim()) continue;
     seenIds.add(t.id);
-    const c = { id: t.id };
-    BK_TRAIL_FIELDS.forEach(k => { if (t[k] !== undefined) c[k] = t[k]; });
-    ['canonical_id', 'trail_name', 'nearest_town', 'driving_dist', 'length', 'elevation_gain', 'water_feature_details', 'created_at', 'updated_at', 'source', 'manager', 'surface', 'dogs', 'trail_num', 'trailhead', 'route_type', 'route_trails', 'finder_id'].forEach(k => { if (k in c) c[k] = str(c[k]); });
-    c.notes = str(c.notes, 5000); c.alltrails_link = url(c.alltrails_link); c.source_url = url(c.source_url);
-    c.lat = num(c.lat); c.lng = num(c.lng);
-    c.difficulty = ['Easy', 'Moderate', 'Hard'].includes(c.difficulty) ? c.difficulty : '';
-    c.has_lake = c.has_lake ? 1 : 0; c.completed = c.completed ? 1 : 0;
+    const c = { id: t.id, ...bkCleanTrail(t) };
     trails.push(c);
   }
   const logSeen = new Set(), logs = [];
   for (const l of d.logs) {
     if (!l || !Number.isInteger(l.id) || !Number.isInteger(l.trail_id) || !seenIds.has(l.trail_id) || !/^\d{4}-\d{2}-\d{2}$/.test(String(l.hiked_date)) || logSeen.has(l.id)) continue;
     logSeen.add(l.id);
-    logs.push({ id: l.id, trail_id: l.trail_id, hiked_date: l.hiked_date, note: typeof l.note === 'string' && l.note ? l.note.slice(0, 500) : null, created_at: str(l.created_at, 40) });
+    logs.push({ id: l.id, uid: /^[A-Za-z0-9-]{1,64}$/.test(String(l.uid || '')) ? l.uid : undefined, trail_id: l.trail_id, hiked_date: l.hiked_date, note: typeof l.note === 'string' && l.note ? l.note.slice(0, 500) : null, created_at: str(l.created_at, 40) });
   }
   const skipped = (d.trails.length - trails.length) + (d.logs.length - logs.length);
   const home = d.home && num(d.home.lat) != null && num(d.home.lng) != null ? { lat: d.home.lat, lng: d.home.lng, label: str(d.home.label, 60) || 'Home' } : null;
@@ -2729,6 +2743,7 @@ function bkApply() {
   applyColVisibility(); fetchAllTrails(); loadAllConditions();
   bkRefreshBadge(); bkRender();
   toast(mode === 'replace' ? 'Backup restored' : 'Backup merged into your list', 'success');
+  sySchedule(500);
 }
 function bkUndo() {
   let u; try { u = JSON.parse(localStorage.getItem(BK_UNDO) || 'null'); } catch { u = null; }
@@ -2742,10 +2757,12 @@ function bkUndo() {
   localStorage.removeItem(BK_UNDO);
   bkTouch(); applyColVisibility(); fetchAllTrails(); bkRender();
   toast('Restore undone', 'success');
+  sySchedule(500);
 }
 
 // ── UI ─────────────────────────────────────────────────────────────────────
 function bkState() {
+  if (syLinked() && SY.status !== 'error' && SY.status !== 'offline') return 'ok';
   const last = localStorage.getItem(BK_LAST), ch = bkChanges();
   const stale = !last || (Date.now() - new Date(last).getTime()) > 14 * 86400000;
   const userData = getStoredLogs().length > 0 || getStoredTrails().some(t => !t.canonical_id);
@@ -2798,6 +2815,7 @@ function bkRender() {
       <b>Choose a backup file</b><span>or drop it here</span></label>`;
   }
   body.innerHTML = `
+    ${syHtml()}
     <div class="bk-sec">
       <div class="bk-stats"><div><b>${trails.length}</b><span>trails</span></div><div><b>${logs.length}</b><span>hike logs</span></div>
         <div><b>${esc(bkAgo(last))}</b><span>last backup</span></div><div><b class="${ch ? 'bk-warn' : ''}">${ch}</b><span>change${ch === 1 ? '' : 's'} since</span></div></div>
@@ -2807,6 +2825,341 @@ function bkRender() {
     <div class="bk-sec"><h3>Restore or combine devices</h3>${restore}</div>
     ${undo ? `<div class="bk-sec bk-undo"><span>Last restore was ${esc(bkAgo(undo.at))}.</span><button class="btn" onclick="bkUndo()">Undo it</button></div>` : ''}`;
   bkPersistStatus(false).then(p => { const el = document.getElementById('bkPersist'); if (el) el.innerHTML = bkPersistHtml(p); });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Cross-device sync (Supabase). One shared list per secret sync code.
+//   • Every trail/log has a stable key (seed id, or a random uid) that is the same on all devices.
+//   • Sync = 3-way merge of  last-agreed copy (base) / this device / server,  so deletes propagate.
+//   • The server only accepts a push built on its latest version; otherwise we merge and retry.
+// ═══════════════════════════════════════════════════════════════════════════
+const SYNC_DEFAULT = { url: '', key: '' };   // ← your Supabase project URL and public (anon / publishable) key
+const SY_LS = 'hike_sync';
+const SY = { busy: false, again: false, timer: null, retry: null, status: 'idle', error: '', reveal: false, joinCode: '', confirmStop: false };
+function syCfg() {
+  let o = {}; try { o = JSON.parse(localStorage.getItem('hike_sync_cfg') || '{}'); } catch { /* ignore */ }
+  const c = { ...SYNC_DEFAULT, ...o };
+  return c.url && c.key ? c : null;
+}
+function syState() { try { return JSON.parse(localStorage.getItem(SY_LS) || 'null'); } catch { return null; } }
+function sySave(s) { try { localStorage.setItem(SY_LS, JSON.stringify(s)); } catch { /* ignore */ } }
+const syLinked = () => { const s = syState(); return !!(syCfg() && s && s.code); };
+
+// ── identity ───────────────────────────────────────────────────────────────
+const syUid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
+const syTrailKey = t => (t.canonical_id ? 'c:' + t.canonical_id : 'u:' + t.uid);
+function syNewCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const b = crypto.getRandomValues(new Uint8Array(25));
+  return Array.from(b, x => A[x & 31]).join('').match(/.{5}/g).join('-');
+}
+function syNormCode(s) {
+  const c = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return /^[A-HJ-NP-Z2-9]{25}$/.test(c) ? c.match(/.{5}/g).join('-') : null;
+}
+function syEnsureUids() {
+  const trails = getStoredTrails(), logs = getStoredLogs();
+  let tc = false, lc = false;
+  trails.forEach(t => { if (!t.canonical_id && !t.uid) { t.uid = syUid(); tc = true; } });
+  logs.forEach(l => { if (!l.uid) { l.uid = syUid(); lc = true; } });
+  const q = BK.quiet; BK.quiet = true;
+  try { if (tc) saveStoredTrails(trails); if (lc) saveStoredLogs(logs); } finally { BK.quiet = q; }
+  return { trails, logs };
+}
+
+// ── documents (pure) ───────────────────────────────────────────────────────
+const syStable = o => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v));
+const syEq = (a, b) => syStable(a) === syStable(b);
+const syByKey = (a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+function syNormTrail(t, key) {
+  const o = { key };
+  BK_TRAIL_FIELDS.forEach(f => {
+    let v = t[f];
+    if (v === undefined || v === null || v === '') return;
+    if (f === 'completed' || f === 'has_lake') { if (!v) return; v = 1; }
+    o[f] = v;
+  });
+  return o;
+}
+function syLocalDoc() {
+  const { trails, logs } = syEnsureUids();
+  const keyById = new Map(trails.map(t => [t.id, syTrailKey(t)]));
+  return {
+    v: 1,
+    trails: trails.map(t => syNormTrail(t, syTrailKey(t))).sort(syByKey),
+    logs: logs.filter(l => keyById.has(l.trail_id)).map(l => {
+      const o = { key: 'l:' + l.uid, trail_key: keyById.get(l.trail_id), hiked_date: l.hiked_date };
+      if (l.note) o.note = l.note;
+      if (l.created_at) o.created_at = l.created_at;
+      return o;
+    }).sort(syByKey),
+  };
+}
+// The server is shared, so treat what it returns like any untrusted file.
+function sySanitize(doc) {
+  const d = doc && typeof doc === 'object' ? doc : {};
+  const seen = new Set(), trails = [];
+  (Array.isArray(d.trails) ? d.trails : []).slice(0, 5000).forEach(t => {
+    if (!t || typeof t.key !== 'string' || !/^[cu]:[A-Za-z0-9_.-]{1,80}$/.test(t.key) || seen.has(t.key)) return;
+    const c = bkCleanTrail(t);
+    if (!String(c.trail_name || '').trim()) return;
+    seen.add(t.key); trails.push(syNormTrail(c, t.key));
+  });
+  const lseen = new Set(), logs = [];
+  (Array.isArray(d.logs) ? d.logs : []).slice(0, 50000).forEach(l => {
+    if (!l || typeof l.key !== 'string' || !/^l:[A-Za-z0-9-]{1,64}$/.test(l.key) || lseen.has(l.key) || !seen.has(l.trail_key) || !/^\d{4}-\d{2}-\d{2}$/.test(String(l.hiked_date))) return;
+    lseen.add(l.key);
+    const o = { key: l.key, trail_key: l.trail_key, hiked_date: l.hiked_date };
+    if (typeof l.note === 'string' && l.note) o.note = l.note.slice(0, 500);
+    if (typeof l.created_at === 'string' && l.created_at) o.created_at = l.created_at.slice(0, 40);
+    logs.push(o);
+  });
+  return { v: 1, trails: trails.sort(syByKey), logs: logs.sort(syByKey) };
+}
+function syNoteMerge(a, b) {
+  a = a || ''; b = b || '';
+  if (!a) return b || undefined;
+  if (!b || a.includes(b)) return a;
+  return b.includes(a) ? b : `${a}\n${b}`;
+}
+function syMergeRec(b, l, r) {
+  const bb = b || {}, out = { key: l.key };
+  new Set([...Object.keys(l), ...Object.keys(r)]).forEach(f => {
+    if (f === 'key') return;
+    const lv = l[f], rv = r[f], bv = bb[f];
+    let v;
+    if (syStable(lv) === syStable(rv)) v = lv;
+    else if (syStable(lv) === syStable(bv)) v = rv;
+    else if (syStable(rv) === syStable(bv)) v = lv;
+    else if (f === 'completed' || f === 'has_lake') v = lv || rv ? 1 : undefined;
+    else if (f === 'notes') v = syNoteMerge(lv, rv);
+    else v = lv !== undefined ? lv : rv;          // true conflict: this device's edit wins
+    if (v !== undefined) out[f] = v;
+  });
+  return out;
+}
+// 3-way merge: base = last copy both sides agreed on.
+function syMerge3(base, local, remote) {
+  const mapOf = (d, k) => new Map(((d && d[k]) || []).map(x => [x.key, x]));
+  const out = { v: 1, trails: [], logs: [] };
+  ['trails', 'logs'].forEach(kind => {
+    const B = mapOf(base, kind), L = mapOf(local, kind), R = mapOf(remote, kind);
+    new Set([...B.keys(), ...L.keys(), ...R.keys()]).forEach(k => {
+      const b = B.get(k), l = L.get(k), r = R.get(k);
+      let v;
+      if (syEq(l, r)) v = l;
+      else if (syEq(l, b)) v = r;                 // only the other side changed (or deleted) it
+      else if (syEq(r, b)) v = l;
+      else if (!l) v = r;                         // edit beats delete
+      else if (!r) v = l;
+      else v = kind === 'trails' ? syMergeRec(b, l, r) : { ...r, ...l };
+      if (v) out[kind].push(v);
+    });
+  });
+  const tk = new Set(out.trails.map(t => t.key));
+  out.logs = out.logs.filter(l => tk.has(l.trail_key));
+  const hiked = new Set(out.logs.map(l => l.trail_key));
+  out.trails.forEach(t => { if (hiked.has(t.key)) t.completed = 1; });
+  out.trails.sort(syByKey); out.logs.sort(syByKey);
+  return out;
+}
+function syRemapDoc(doc, remap) {
+  if (!remap.size) return doc;
+  return { ...doc, trails: doc.trails.map(t => (remap.has(t.key) ? { ...t, key: remap.get(t.key) } : t)),
+    logs: doc.logs.map(l => ({ ...l, key: remap.get(l.key) || l.key, trail_key: remap.get(l.trail_key) || l.trail_key })) };
+}
+// First time this device meets the shared list: line up trails/logs that are really the same thing.
+function syFirstLink(local, remote) {
+  const near = (a, b) => a.lat == null || a.lng == null || b.lat == null || b.lng == null || Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 85) < 3;
+  const rKeys = new Set(remote.trails.map(t => t.key)), claimed = new Set(), remap = new Map();
+  local.trails.forEach(t => {
+    if (rKeys.has(t.key)) return;
+    const m = remote.trails.find(r => !claimed.has(r.key) && !r.canonical_id && !local.trails.some(x => x.key === r.key) &&
+      ((t.finder_id && r.finder_id === t.finder_id) || (bkNorm(r.trail_name) === bkNorm(t.trail_name) && near(r, t))));
+    if (m) { claimed.add(m.key); remap.set(t.key, m.key); }
+  });
+  let localR = syRemapDoc(local, remap);
+  const rLogs = new Map(remote.logs.map(l => [`${l.trail_key}|${l.hiked_date}|${l.note || ''}`, l.key]));
+  localR.logs.forEach(l => { const k = rLogs.get(`${l.trail_key}|${l.hiked_date}|${l.note || ''}`); if (k && k !== l.key) remap.set(l.key, k); });
+  localR = syRemapDoc(local, remap);
+  return { merged: syMerge3(null, localR, remote), remap, localR };
+}
+
+// ── write a merged document into local storage ─────────────────────────────
+function syApply(target, remap) {
+  const inv = new Map([...remap].map(([o, n]) => [n, o]));
+  const { trails, logs } = syEnsureUids();
+  const tBy = new Map(trails.map(t => [syTrailKey(t), t])), lBy = new Map(logs.map(l => ['l:' + l.uid, l]));
+  const idByKey = new Map(), now = new Date().toISOString();
+  const q = BK.quiet; BK.quiet = true;
+  try {
+    const outT = target.trails.map(rec => {
+      const old = tBy.get(rec.key) || tBy.get(inv.get(rec.key));
+      const t = { id: old ? old.id : nextId(), trail_name: '', nearest_town: '', driving_dist: '', difficulty: '', length: '', elevation_gain: '', lat: null, lng: null,
+        has_lake: 0, water_feature_details: '', alltrails_link: '', notes: '', completed: 0, created_at: now };
+      BK_TRAIL_FIELDS.forEach(f => { if (rec[f] !== undefined) t[f] = rec[f]; });
+      if (rec.key.startsWith('u:')) t.uid = rec.key.slice(2);
+      idByKey.set(rec.key, t.id);
+      return t;
+    });
+    const outL = target.logs.map(rec => {
+      const old = lBy.get(rec.key) || lBy.get(inv.get(rec.key));
+      return { id: old ? old.id : nextId(), uid: rec.key.slice(2), trail_id: idByKey.get(rec.trail_key), hiked_date: rec.hiked_date, note: rec.note || null, created_at: rec.created_at || now };
+    });
+    saveStoredTrails(outT); saveStoredLogs(outL);
+  } finally { BK.quiet = q; }
+}
+
+// ── server ─────────────────────────────────────────────────────────────────
+async function syRpc(fn, body) {
+  const cfg = syCfg();
+  const headers = { 'Content-Type': 'application/json', apikey: cfg.key };
+  if (cfg.key.startsWith('eyJ')) headers.Authorization = `Bearer ${cfg.key}`;
+  const res = await fetch(`${cfg.url.replace(/\/+$/, '')}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(25000) });
+  if (!res.ok) {
+    let m = ''; try { m = (await res.json()).message || ''; } catch { /* ignore */ }
+    const e = new Error(res.status === 404 ? 'The sync service isn’t set up on the server yet.' : res.status === 401 || res.status === 403 ? 'The server refused the request (check the project key).' : m || `Server error ${res.status}`);
+    e.http = res.status; throw e;
+  }
+  return res.json();
+}
+function syStatus(s, err) { SY.status = s; SY.error = err || ''; if (document.getElementById('bkOverlay').classList.contains('open')) bkRender(); bkRefreshBadge(); }
+
+async function syncRun() {
+  const cfg = syCfg(), st0 = syState();
+  if (!cfg || !st0 || !st0.code) return;
+  if (SY.busy) { SY.again = true; return; }
+  SY.busy = true; clearTimeout(SY.retry); syStatus('syncing');
+  let applied = false;
+  try {
+    let st = { ...st0 }, carried = null, done = false;
+    for (let attempt = 0; attempt < 5 && !done; attempt++) {
+      const localStart = syLocalDoc();
+      let remote, rv;
+      if (carried) { remote = sySanitize(carried.doc); rv = carried.version; carried = null; }
+      else {
+        const p = await syRpc('sync_pull', { p_code: st.code, p_since: st.base ? st.version : null });
+        if (!p.found) {
+          const c = await syRpc('sync_create', { p_code: st.code, p_doc: localStart });
+          if (!c.ok) throw new Error('The shared list couldn’t be found.');
+          sySave({ ...st, version: c.version, base: localStart, lastAt: new Date().toISOString() });
+          done = true; break;
+        }
+        remote = p.unchanged ? st.base : sySanitize(p.doc); rv = p.version;
+      }
+      let merged, remap = new Map(), localR = localStart;
+      if (!st.base) { const f = syFirstLink(localStart, remote); merged = f.merged; remap = f.remap; localR = f.localR; }
+      else merged = syMerge3(st.base, localStart, remote);
+      let ver = rv;
+      if (!syEq(merged, remote)) {
+        const pr = await syRpc('sync_push', { p_code: st.code, p_doc: merged, p_base: rv });
+        if (pr.conflict) { carried = { doc: pr.doc, version: pr.version }; continue; }
+        if (!pr.ok) throw new Error('The server didn’t accept the update.');
+        ver = pr.version;
+      }
+      // Anything edited while we were talking to the server is folded in, not overwritten.
+      const nowDoc = syRemapDoc(syLocalDoc(), remap), final = syMerge3(localR, nowDoc, merged);
+      if (!syEq(final, nowDoc)) { syApply(final, remap); applied = true; }
+      if (!syEq(final, merged)) SY.again = true;
+      st = { ...st, version: ver, base: merged, lastAt: new Date().toISOString() };
+      sySave(st); done = true;
+    }
+    if (!done) throw new Error('Other devices are saving at the same time — will retry shortly.');
+    syStatus('ok');
+  } catch (e) {
+    const offline = e.name === 'TypeError' || e.name === 'TimeoutError' || !navigator.onLine;
+    syStatus(offline ? 'offline' : 'error', offline ? '' : e.message);
+    SY.retry = setTimeout(syncRun, offline ? 20000 : 60000);
+  } finally {
+    SY.busy = false;
+    if (applied) { fetchAllTrails(); loadAllConditions(); if (typeof fdRender === 'function' && FD.open) fdRender(); }
+    if (SY.again) { SY.again = false; sySchedule(800); }
+  }
+}
+function sySchedule(ms) { if (!syLinked()) return; clearTimeout(SY.timer); SY.timer = setTimeout(syncRun, ms); }
+
+// ── user actions ───────────────────────────────────────────────────────────
+async function syStart() {
+  if (!syCfg() || syLinked() || SY.busy) return;
+  SY.busy = true; syStatus('syncing');
+  try {
+    const code = syNewCode(), local = syLocalDoc();
+    const r = await syRpc('sync_create', { p_code: code, p_doc: local });
+    if (!r.ok) throw new Error('Couldn’t create the list — try again.');
+    sySave({ code, version: r.version, base: local, lastAt: new Date().toISOString() });
+    SY.reveal = true; syStatus('ok');
+    toast('Sync is on — copy your code to link another device', 'success');
+  } catch (e) { syStatus(e.name === 'TypeError' ? 'offline' : 'error', e.name === 'TypeError' ? 'You’re offline — connect and try again.' : e.message); }
+  finally { SY.busy = false; bkRender(); }
+}
+function syStageJoin(input) {
+  const code = syNormCode(input);
+  if (!code) { toast('That doesn’t look like a sync code (5 groups of 5 letters/numbers).', 'error'); return; }
+  SY.joinCode = code; bkRender();
+}
+async function syJoin() {
+  const code = SY.joinCode;
+  if (!code || !syCfg() || SY.busy) return;
+  try {
+    const p = await syRpc('sync_pull', { p_code: code, p_since: null });
+    if (!p.found) { SY.joinCode = ''; bkRender(); toast('No shared list found for that code.', 'error'); return; }
+  } catch (e) { toast(e.name === 'TypeError' ? 'You’re offline — connect and try again.' : e.message, 'error'); return; }
+  sySave({ code, version: 0, base: null, lastAt: null });
+  SY.joinCode = ''; SY.reveal = false;
+  await syncRun();
+  if (SY.status === 'ok') toast('Joined — your list is now shared', 'success');
+}
+function syCancelJoin() { SY.joinCode = ''; bkRender(); }
+function syStop() {
+  if (!SY.confirmStop) { SY.confirmStop = true; bkRender(); return; }
+  clearTimeout(SY.timer); clearTimeout(SY.retry);
+  try { localStorage.removeItem(SY_LS); } catch { /* ignore */ }
+  SY.confirmStop = false; SY.reveal = false; SY.status = 'idle'; SY.error = '';
+  bkRender(); bkRefreshBadge();
+  toast('Sync stopped on this device. Your list here is unchanged.', 'success');
+}
+const syLink = code => `${location.href.split('#')[0]}#sync=${code}`;
+async function syCopy(kind) {
+  const s = syState(); if (!s) return;
+  try { await navigator.clipboard.writeText(kind === 'link' ? syLink(s.code) : s.code); toast(kind === 'link' ? 'Link copied' : 'Code copied', 'success'); }
+  catch { toast('Couldn’t copy automatically — select and copy the code instead.', 'error'); }
+}
+function syToggleReveal() { SY.reveal = !SY.reveal; bkRender(); }
+function syInit() {
+  const m = /#sync=([A-Za-z0-9-]+)/.exec(location.hash || '');
+  if (m) {
+    history.replaceState(null, '', location.href.split('#')[0]);
+    const code = syNormCode(m[1]);
+    if (code && syCfg() && !syLinked()) { SY.joinCode = code; openBackup(); }
+  }
+  if (syLinked()) syncRun();
+  setInterval(() => { if (document.visibilityState === 'visible') syncRun(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncRun(); });
+  window.addEventListener('online', () => syncRun());
+}
+function syHtml() {
+  if (!syCfg()) return `<div class="bk-sec sy"><h3>Sync across devices</h3><p class="bk-note"><span class="bk-muted">Cross-device sync isn’t connected to a server yet. Use backup files below to move your list between devices.</span></p></div>`;
+  const s = syState();
+  if (SY.joinCode && !(s && s.code)) {
+    return `<div class="bk-sec sy"><h3>Sync across devices</h3><div class="bk-preview"><div><b>Join the shared list?</b><br><span class="bk-muted">Code ${esc(SY.joinCode.slice(0, 5))}-•••••</span></div>
+      <div class="bk-plan">Your trails and hikes on this device will be merged with the shared list, and from then on every device with this code stays in sync. Nothing is deleted by joining.</div>
+      <div class="bk-actions"><button class="btn btn-primary" onclick="syJoin()">Join and merge</button><button class="btn" onclick="syCancelJoin()">Cancel</button></div></div></div>`;
+  }
+  if (!s || !s.code) {
+    return `<div class="bk-sec sy"><h3>Sync across devices</h3>
+      <p class="bk-note"><span class="bk-muted">Keep one list on your phone, laptop and with anyone you share the code with. Everyone with the code edits the same list.</span></p>
+      <div class="bk-actions"><button class="btn btn-primary" onclick="syStart()" ${SY.busy ? 'disabled' : ''}>☁ Start syncing this list</button></div>
+      <div class="sy-join"><input id="syJoinInput" type="text" placeholder="Have a code? Paste it here" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')syStageJoin(this.value)"><button class="btn" onclick="syStageJoin(document.getElementById('syJoinInput').value)">Join</button></div></div>`;
+  }
+  const st = SY.status;
+  const line = st === 'syncing' ? '<span class="sy-dot busy"></span>Syncing…' : st === 'offline' ? '<span class="sy-dot off"></span>Offline — changes will sync when you’re back online'
+    : st === 'error' ? `<span class="sy-dot err"></span>${esc(SY.error)}` : `<span class="sy-dot"></span>${s.lastAt ? 'Synced ' + esc(bkAgo(s.lastAt)) : 'Waiting to sync'}`;
+  const shown = SY.reveal ? s.code : s.code.slice(0, 5) + '-•••••-•••••-•••••-•••••';
+  return `<div class="bk-sec sy"><h3>Sync across devices</h3>
+    <div class="sy-status">${line}<button class="btn" onclick="syncRun()" ${SY.busy ? 'disabled' : ''}>Sync now</button></div>
+    <div class="sy-code"><code id="syCode">${esc(shown)}</code><button class="btn" onclick="syToggleReveal()">${SY.reveal ? 'Hide' : 'Show'}</button><button class="btn" onclick="syCopy('code')">Copy code</button><button class="btn" onclick="syCopy('link')">Copy link</button></div>
+    <p class="bk-note"><span class="bk-warn">Anyone with this code can see and change your list.</span> <span class="bk-muted">Enter it (or open the link) on another device to join.</span></p>
+    <div class="bk-actions">${SY.confirmStop ? '<span class="bk-muted" style="align-self:center">Stop syncing here? Your list on this device stays.</span><button class="btn btn-danger" onclick="syStop()">Yes, stop</button><button class="btn" onclick="SY.confirmStop=false;bkRender()">Keep syncing</button>' : '<button class="btn" onclick="syStop()">Stop syncing on this device</button>'}</div></div>`;
 }
 
 // --- Column picker ---
@@ -2864,6 +3217,7 @@ loadAllConditions();
 switchTab('map');
 BK.quiet = false;
 bkRefreshBadge();
+syInit();
 </script>
 </body>
 </html>
