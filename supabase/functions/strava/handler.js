@@ -5,7 +5,7 @@ const OAUTH = 'https://www.strava.com/oauth';
 export const FOOT_SPORTS = ['Hike', 'Walk', 'Run', 'TrailRun', 'Snowshoe'];
 
 export function createHandler({ env, rpc, fetch: http = fetch, now = () => Math.floor(Date.now() / 1000) }) {
-  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS' };
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   // Always redirect to the configured app, never to a caller-supplied address.
   const back = result => new Response(null, { status: 302, headers: { Location: `${env.APP_URL}#strava=${result}` } });
@@ -26,6 +26,23 @@ export function createHandler({ env, rpc, fetch: http = fetch, now = () => Math.
     const t = await res.json();
     await rpc('strava_tokens', { p_athlete: acct.athlete_id, p_access: t.access_token, p_refresh: t.refresh_token, p_expires: t.expires_at });
     return t.access_token;
+  }
+
+  async function vault(req, athlete) {
+    try {
+      if (req.method === 'GET') return json(200, (await rpc('strava_vault_get', { p_athlete: athlete })) || { version: 0, doc: null });
+      if (req.method === 'DELETE') { await rpc('strava_vault_delete', { p_athlete: athlete }); return json(200, { ok: true }); }
+      if (req.method !== 'PUT') return json(404, { error: 'Unknown request.' });
+      const text = await req.text();
+      if (text.length > 8_000_000) return json(413, { error: 'Too much data for the cloud copy. Import without route maps to shrink it.' });
+      let body; try { body = JSON.parse(text); } catch { body = null; }
+      if (!body || typeof body.doc !== 'object' || !body.doc || Array.isArray(body.doc) || !Number.isInteger(body.base) || body.base < 0) return json(400, { error: 'Bad request.' });
+      const version = await rpc('strava_vault_put', { p_athlete: athlete, p_doc: body.doc, p_base: body.base });
+      return version ? json(200, { version }) : json(409, { error: 'Changed elsewhere.' });
+    } catch (e) {
+      console.error('vault error:', e && e.message);
+      return json(503, { error: 'Cloud save isn’t set up on the server yet.' });   // usually the database step is missing
+    }
   }
 
   async function activities(token, after, before) {
@@ -91,6 +108,8 @@ export function createHandler({ env, rpc, fetch: http = fetch, now = () => Math.
       const acct = await rpc('strava_account', { p_key_hash: hash });
       if (route === 'status' && req.method === 'GET') return json(200, acct ? { connected: true, name: acct.first_name || '', athlete: acct.athlete_id } : { connected: false });
       if (!acct) return json(401, { error: 'Not connected to Strava.', reconnect: true });
+      // The private cloud copy. The athlete comes from the verified key, never from the request.
+      if (route === 'vault') return vault(req, acct.athlete_id);
       const token = await accessToken(acct);
 
       if (route === 'disconnect' && req.method === 'POST') {

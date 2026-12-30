@@ -3640,6 +3640,7 @@ function bkLogExtras(l) {
   if (inRange(l.gain_ft, 200000) && l.gain_ft > 0) o.gain_ft = l.gain_ft;
   if (inRange(l.avg_hr, 250) && l.avg_hr >= 30) o.avg_hr = l.avg_hr;
   if (inRange(l.max_hr, 250) && l.max_hr >= 30) o.max_hr = l.max_hr;
+  if (typeof l.cloud_ref === 'string' && /^[cu]:[\w-]{1,80}$/.test(l.cloud_ref)) o.cloud_ref = l.cloud_ref;
   if (inRange(l.start_lat, 90) && inRange(l.start_lng, 180)) { o.start_lat = l.start_lat; o.start_lng = l.start_lng; }
   if (typeof l.route === 'string' && l.route.length <= 2000 && /^[?-~]+$/.test(l.route)) o.route = l.route;
   return o;
@@ -4480,7 +4481,7 @@ function stLinkLog(logId, trailId) {
   const logs = getStoredLogs(), trails = getStoredTrails();
   const log = logs.find(l => l.id === logId), trail = trails.find(t => t.id === Number(trailId));
   if (!log) return;
-  log.trail_id = trail ? trail.id : null;
+  log.trail_id = trail ? trail.id : null; delete log.cloud_ref;
   if (trail && !log.strava_id) { trail.completed = 1; saveStoredTrails(trails); }
   saveStoredLogs(logs); fetchAllTrails();
   toast(trail ? `Linked to ${trail.trail_name}` : 'Unlinked from the trail', 'success');
@@ -4510,10 +4511,11 @@ async function stRefresh() {
   try { const r = await stApi('status'); stSave({ connected: r.connected, name: r.name || '', athlete: r.athlete || null, ownAthletes: [...new Set([...(stState().ownAthletes || []), r.athlete].filter(Boolean))] }); }
   catch (e) { ST.error = e.name === 'TypeError' ? '' : e.message; }
   stRender(); stBadge();
+  cvCheck();
 }
 async function stDisconnect() {
   if (!confirm('Disconnect Strava? This removes the app’s access and its stored login. Hikes you already saved stay in your list.')) return;
-  try { await stApi('disconnect', 'POST'); stSave({ connected: false, name: '', athlete: null, skipped: [], lastSync: null, lastCheck: null }); ST.view = 'home'; toast('Strava disconnected', 'success'); }
+  try { await cvSync(); await stApi('disconnect', 'POST'); localStorage.removeItem('hike_cloud'); stSave({ connected: false, name: '', athlete: null, skipped: [], lastSync: null, lastCheck: null }); ST.view = 'home'; toast('Strava disconnected', 'success'); }
   catch (e) { ST.error = e.message; }
   stRender(); stBadge();
 }
@@ -4569,6 +4571,7 @@ function stPaint(el) {
     </select></div>
     <label class="st-check"><input type="checkbox" id="stSkipped" ${ST.showSkipped ? 'checked' : ''}> Include ones I skipped before</label>
     <div class="bk-actions"><button class="btn btn-primary" onclick="stFetch()">Find activities</button><button class="btn" onclick="stDisconnect()">Disconnect</button></div>
+    ${cvHtml()}
     ${stZonesHtml()}
     <p class="bk-note"><span class="bk-muted">Powered by Strava</span></p>`;
 }
@@ -4850,6 +4853,7 @@ function renderFitness() {
     ${fitZonesHtml(rows, today)}
     ${fitRepeatsHtml(rows)}
     ${fitBestsHtml(rows)}
+    ${stState().connected ? `<p class="bk-note"><span class="bk-muted">${cvOn() ? `☁ Saved to your private cloud${cvState().at ? ' ' + cvAgo(cvState().at) : ''}.` : 'Goals and activities are only in this browser. <button class="fdp-link" onclick="openStrava()">Turn on cloud save</button>'}</span></p>` : ''}
     ${noHr ? `<p class="bk-note"><span class="bk-muted">${noHr} imported activit${noHr === 1 ? 'y has' : 'ies have'} no heart rate. To add it, open ⋯ More → Strava and search “All time”.</span></p>` : ''}`;
   const cal = el.querySelector('.fit-cal-wrap'); if (cal) cal.scrollLeft = cal.scrollWidth;   // newest weeks visible
 }
@@ -5098,6 +5102,150 @@ function fitPlanHtml(rows, today) {
     <p class="fit-sub">A general guide, not coaching. Back off if something hurts. <button class="fdp-link" onclick="fitEndPlan()">End this plan</button></p>`);
 }
 
+// ── Cloud copy ─────────────────────────────────────────────────────────────
+// Imported activities, trails built from them, goals, plan and settings, saved privately
+// against the connected Strava athlete. Everything is flattened to key → value so devices
+// merge entry by entry: whatever changed here since the last save wins, otherwise the cloud does.
+const CV = { busy: null, msg: '' };
+const cvState = () => { try { return JSON.parse(localStorage.getItem('hike_cloud')) || {}; } catch { return {}; } };
+const cvSave = patch => localStorage.setItem('hike_cloud', JSON.stringify({ ...cvState(), ...patch }));
+const cvOn = () => { const s = stState(), c = cvState(); return !!(s.connected && s.athlete && c.on && c.athlete === s.athlete); };
+const cvRef = t => (t ? (t.canonical_id ? `c:${t.canonical_id}` : `u:${t.uid}`) : undefined);
+const cvTrailId = (ref, trails) => (ref ? (trails.find(t => cvRef(t) === ref) || {}).id : undefined);
+
+function cvLocal() {
+  const { trails, logs } = syEnsureUids(), athlete = stState().athlete, out = {};
+  logs.filter(l => l.strava_id && (!l.strava_athlete || l.strava_athlete === athlete)).forEach(l => {
+    const ref = l.trail_id != null ? cvRef(trails.find(t => t.id === l.trail_id)) : l.cloud_ref;
+    out[`log:${l.strava_id}`] = { hiked_date: l.hiked_date, note: l.note || null, created_at: l.created_at || '', ...bkLogExtras(l), ...(ref ? { cloud_ref: ref } : {}) };
+  });
+  trails.filter(syPrivateTrail).forEach(t => { out[`trail:${t.uid}`] = syNormTrail(t, t.uid); });
+  Object.entries(fitGoals()).forEach(([year, g]) => Object.entries(g).forEach(([k, v]) => { out[`goal:${year}:${k}`] = v; }));
+  const plan = fitPlan();
+  if (plan) { const { trailId, ref, ...rest } = plan; out.plan = { ...rest, ref: cvRef(trails.find(t => t.id === trailId)) || ref }; }
+  const max = Number(localStorage.getItem('hike_maxhr')); if (max) out.maxhr = max;
+  (stState().skipped || []).forEach(id => { out[`skip:${id}`] = 1; });
+  const hidden = stState().hiddenTypes || []; if (hidden.length) out.hidden = [...hidden].sort();
+  return out;
+}
+function cvMerge(base, local, remote) {
+  const out = {};
+  new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)]).forEach(k => {
+    const v = syEq(local[k] ?? null, base[k] ?? null) ? remote[k] : local[k];
+    if (v !== undefined && v !== null) out[k] = v;
+  });
+  return out;
+}
+function cvApply(doc) {
+  const athlete = stState().athlete, { trails, logs } = syEnsureUids();
+  const q = BK.quiet; BK.quiet = true;
+  try {
+    // private trails first, so activities can find them
+    const keptTrails = trails.filter(t => !syPrivateTrail(t));
+    Object.keys(doc).filter(k => k.startsWith('trail:')).forEach(k => {
+      const uid = k.slice(6), old = trails.find(t => t.uid === uid && syPrivateTrail(t));
+      const clean = bkCleanTrail({ ...doc[k], uid, from_strava: 1 });
+      if (clean) keptTrails.push({ ...(old || {}), ...clean, id: old ? old.id : nextId(), uid, from_strava: 1 });
+    });
+    const mine = l => l.strava_id && (!l.strava_athlete || l.strava_athlete === athlete);
+    const keptLogs = logs.filter(l => !mine(l));
+    Object.keys(doc).filter(k => k.startsWith('log:')).forEach(k => {
+      const sid = Number(k.slice(4)), v = doc[k], old = logs.find(l => l.strava_id === sid);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.hiked_date)) return;
+      const trailId = cvTrailId(v.cloud_ref, keptTrails);
+      const log = { id: old ? old.id : nextId(), uid: old ? old.uid : syUid(), trail_id: trailId ?? null, hiked_date: v.hiked_date, note: v.note || null, created_at: v.created_at || '', ...bkLogExtras({ ...v, strava_id: sid }) };
+      if (trailId != null) delete log.cloud_ref;                       // only kept while the trail isn't here yet
+      keptLogs.push(log);
+    });
+    saveStoredTrails(keptTrails); saveStoredLogs(keptLogs);
+    const goals = {};
+    Object.keys(doc).filter(k => k.startsWith('goal:')).forEach(k => { const [, year, key] = k.split(':'); (goals[year] = goals[year] || {})[key] = Number(doc[k]) || 0; });
+    localStorage.setItem('hike_goals', JSON.stringify(goals));
+    if (doc.plan) localStorage.setItem('hike_plan', JSON.stringify({ ...doc.plan, trailId: cvTrailId(doc.plan.ref, keptTrails) || 0 })); else localStorage.removeItem('hike_plan');
+    if (doc.maxhr) localStorage.setItem('hike_maxhr', doc.maxhr); else localStorage.removeItem('hike_maxhr');
+    stSave({ skipped: Object.keys(doc).filter(k => k.startsWith('skip:')).map(k => Number(k.slice(5))), hiddenTypes: doc.hidden || [] });
+  } finally { BK.quiet = q; }
+  fetchAllTrails();
+}
+// Trails that arrive later (through ☁ Sync) get their activities re-attached.
+function cvRelink() {
+  const logs = getStoredLogs(), trails = getStoredTrails(); let changed = false;
+  logs.forEach(l => { const id = l.trail_id == null && cvTrailId(l.cloud_ref, trails); if (id) { l.trail_id = id; delete l.cloud_ref; changed = true; } });
+  if (changed) { saveStoredLogs(logs); fetchAllTrails(); }
+}
+async function cvApi(method, body) {
+  const cfg = syCfg();
+  const res = await fetch(`${cfg.url.replace(/\/+$/, '')}/functions/v1/strava/vault`, { method, headers: { Authorization: `Bearer ${stKey()}`, apikey: cfg.key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(45000) });
+  let out = {}; try { out = await res.json(); } catch { /* ignore */ }
+  if (res.ok || res.status === 409) return { ...out, clash: res.status === 409 };
+  if (res.status === 404 || res.status === 503) throw new Error('Cloud save isn’t set up on the server yet.');
+  if (out.reconnect) stSave({ connected: false });
+  throw new Error(out.error || `Server error ${res.status}`);
+}
+const cvShow = () => { if (document.getElementById('stOverlay').classList.contains('open') && ST.view === 'home') stRender(); if (document.getElementById('fitView').style.display !== 'none' && !document.activeElement?.closest('#fitBody')) renderFitness(); };
+// One round: fetch, merge, apply here, save there. Calls made while one is running share it.
+function cvSync() {
+  if (!cvOn()) return Promise.resolve();
+  return CV.busy || (CV.busy = (async () => {
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const r = await cvApi('GET'), c = cvState();
+        if (r.version > 0 && !r.doc) {                     // deleted from some device: stop, keep what's here
+          if (c.version > 0) { cvSave({ on: false, base: {}, version: 0 }); CV.msg = 'The cloud copy was deleted, so cloud save is off here.'; return; }
+        }
+        const local = cvLocal(), remote = r.doc || {}, merged = cvMerge(r.doc ? c.base || {} : {}, local, remote);
+        if (!syEq(merged, local)) cvApply(merged);
+        let version = r.version || 0;
+        if (!r.doc || !syEq(merged, remote)) {
+          const p = await cvApi('PUT', { doc: merged, base: version });
+          if (p.clash) continue;
+          version = p.version;
+        }
+        cvSave({ base: merged, version, at: Date.now() });
+        CV.msg = ''; cvRelink(); return;
+      }
+    } catch (e) { CV.msg = e.name === 'TypeError' || e.name === 'TimeoutError' ? 'Couldn’t reach the server. Will try again.' : e.message; }
+  })().finally(() => { CV.busy = null; cvShow(); }));
+}
+async function cvTurnOn() {
+  cvSave({ on: true, off: false, athlete: stState().athlete, base: {}, version: 0, at: null }); CV.msg = ''; stRender();
+  await cvSync();
+  if (cvState().at) toast('Saved to your private cloud', 'success');
+}
+function cvTurnOff() { cvSave({ on: false, off: true }); stRender(); }
+async function cvDelete() {
+  if (!confirm('Delete the cloud copy? What’s on this device stays. Other devices keep theirs but stop saving.')) return;
+  try { await cvApi('DELETE'); cvSave({ on: false, off: true, base: {}, version: 0, at: null }); CV.msg = ''; toast('Cloud copy deleted', 'success'); }
+  catch (e) { CV.msg = e.message; }
+  stRender();
+}
+// A newly connected device picks up an existing copy by itself; creating one is always your choice.
+async function cvCheck() {
+  const s = stState(), c = cvState();
+  if (!syCfg() || !s.connected || !s.athlete) return;
+  if (cvOn()) { await cvSync(); return; }
+  if (c.athlete === s.athlete && c.off) return;
+  try {
+    const r = await cvApi('GET');
+    if (r.doc) { cvSave({ on: true, off: false, athlete: s.athlete, base: {}, version: 0 }); await cvSync(); toast('Restored from your cloud copy', 'success'); }
+  } catch (e) { CV.msg = e.message; cvShow(); }
+}
+const cvAgo = at => { const m = Math.round((Date.now() - at) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+function cvHtml() {
+  if (!stState().connected) return '';
+  const c = cvState(), warn = CV.msg ? `<p class="bk-note bk-warn">${esc(CV.msg)}</p>` : '';
+  return `<div class="st-zones"><h3 class="st-h">Cloud copy</h3>${cvOn()
+    ? `<p class="bk-note">☁ On${c.at ? ` · saved ${cvAgo(c.at)}` : ''}<br><span class="bk-muted">Activities, goals and plan are saved privately. Connect this Strava account on another device to get them there.</span></p>
+       <div class="bk-actions"><button class="btn" onclick="cvSync()">Save now</button><button class="btn" onclick="cvTurnOff()">Stop on this device</button><button class="btn btn-danger" onclick="cvDelete()">Delete cloud copy</button></div>`
+    : `<p class="bk-note"><span class="bk-muted">Right now this lives only in this browser. Save a private copy to your database, readable only with your Strava login.</span></p><button class="btn btn-primary" onclick="cvTurnOn()">Save to cloud</button>`}${warn}</div>`;
+}
+function cvInit() {
+  setInterval(() => { if (cvOn() && !CV.busy && !syEq(cvLocal(), cvState().base || {})) cvSync(); }, 10000);      // save changes
+  setInterval(() => { if (document.visibilityState === 'visible') cvSync(); }, 5 * 60000);                         // pick up other devices
+  document.addEventListener('visibilitychange', () => cvSync());
+  cvCheck();
+}
+
 // ═══ UI layer ═══════════════════════════════════════════════════════════════
 const UI = { q: '', diff: '', done: '', sort: 'name', detail: null, detailMap: null, sel: new Set() };
 
@@ -5267,7 +5415,7 @@ function uiBulkLink(trailId) {
   let n = 0;
   logs.forEach(l => {
     if (!UI.sel.has(l.id) || (!trail && !l.strava_id)) return;      // hand-logged hikes always keep a trail
-    l.trail_id = trail ? trail.id : null; n++;
+    l.trail_id = trail ? trail.id : null; delete l.cloud_ref; n++;
     if (trail && !l.strava_id) trail.completed = 1;
   });
   saveStoredTrails(trails); saveStoredLogs(logs); UI.sel.clear(); fetchAllTrails();
@@ -5354,6 +5502,7 @@ document.addEventListener('keydown', e => {
   syInit();
   uiInit();
   stInit();
+  cvInit();
 })();
 </script>
 </body>
