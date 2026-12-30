@@ -1014,6 +1014,17 @@
   .fit-route th, .fit-route td { padding: 4px 6px; text-align: left; white-space: nowrap; background: none; border: none; cursor: default; }
   .fit-mini { width: 40%; } .fit-mini div { height: 8px; background: var(--green-light); border-radius: 99px; }
   @media (max-width: 768px) { .fit-mini { display: none; } .fit-axis span:nth-child(even) { visibility: hidden; } }
+  .fit-load { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; } .fit-load b { font-size: 1.4rem; } .fit-load span { color: var(--gray-600); font-size: .86rem; }
+  .fit-bars.short { height: 110px; }
+  .fit-zone { display: grid; grid-template-columns: 150px 1fr 52px; gap: 10px; align-items: center; margin-bottom: 6px; font-size: .82rem; } .fit-zone small { display: block; color: var(--gray-400); }
+  .fit-zone div { height: 12px; background: var(--gray-100); border-radius: 99px; overflow: hidden; } .fit-zone i { display: block; height: 100%; } .fit-zone b { text-align: right; }
+  .fit-zone i.z1 { background: #95d5b2; } .fit-zone i.z2 { background: #52b788; } .fit-zone i.z3 { background: #f4a261; } .fit-zone i.z4 { background: #e76f51; } .fit-zone i.z5 { background: #c1121f; }
+  .fit-card input[type=number] { width: 80px; padding: 4px 8px; border: 1px solid var(--gray-200); border-radius: 6px; }
+  .fit-trail { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--gray-100); padding: 7px 2px; cursor: pointer; color: var(--gray-800); font-size: .84rem; } .fit-trail span { color: var(--gray-600); white-space: nowrap; }
+  .fit-plan-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .fit-plan-form select, .fit-plan-form input { padding: 7px 10px; border: 1px solid var(--gray-200); border-radius: var(--radius); max-width: 100%; }
+  .fit-route tr.now td { font-weight: 700; background: var(--green-pale); }
+  .fit-kpi em { font-style: normal; font-weight: 700; }
+  @media (max-width: 420px) { .fit-zone { grid-template-columns: 112px 1fr 44px; gap: 6px; font-size: .74rem; } }
   html[data-theme=dark] .fit-card { background: #141c2b; }
   @media (max-width: 768px) { #fitView { padding: 12px; } .fit-bars span { display: none; } .fit-bars small { font-size: .56rem; } .tabs-nav .tab { font-size: .64rem; } }
 </style>
@@ -4765,6 +4776,7 @@ function renderFitness() {
 
   const noHr = rows.filter(r => r.log.strava_id && !r.hr).length;
   el.innerHTML = `
+    ${fitLoadHtml(rows, today)}
     <section class="fit-card"><div class="fit-head"><h3>This ${p}</h3>${chips('period', [['week', 'Week'], ['month', 'Month'], ['year', 'Year']])}</div>
       <div class="fit-kpis">${kpis}</div>
       <div class="fit-head"><h4>${p === 'year' ? 'By year' : `Last 12 ${p}s`}</h4>${chips('metric', Object.entries(FIT_METRICS).map(([k, [l]]) => [k, l]))}</div>
@@ -4773,8 +4785,12 @@ function renderFitness() {
     <section class="fit-card"><div class="fit-head"><h3>Consistency</h3><span class="fit-sub"><b>${activeYear}</b> active days in the past year · <b>${weeks}</b> week streak</span></div>
       <div class="fit-cal-wrap"><div class="fit-cal">${cells}</div></div></section>
     <section class="fit-card"><div class="fit-head"><h3>${today.getFullYear()} goals</h3></div>${goalRows}</section>
+    ${fitPlanHtml(rows, today)}
+    ${fitReadyHtml(rows, today)}
     ${fitTrendsHtml(rows, today)}
+    ${fitZonesHtml(rows, today)}
     ${fitRepeatsHtml(rows)}
+    ${fitBestsHtml(rows)}
     ${noHr ? `<p class="bk-note"><span class="bk-muted">${noHr} imported activit${noHr === 1 ? 'y has' : 'ies have'} no heart rate. To add it, open ⋯ More → Strava and search “All time”.</span></p>` : ''}`;
   const cal = el.querySelector('.fit-cal-wrap'); if (cal) cal.scrollLeft = cal.scrollWidth;   // newest weeks visible
 }
@@ -4866,6 +4882,148 @@ function fitRepeatsHtml(rows) {
     ${body || '<p class="fit-sub">Do a route twice and your times appear here. Routes are matched by trail, or by GPS track when “Save route maps” was ticked.</p>'}</section>`;
 }
 function fitOpen(key, open) { FIT.open = FIT.open || new Set(); if (open) FIT.open.add(key); else FIT.open.delete(key); }
+
+// ── 7–11. Personal bests, training load, heart-rate zones, trail readiness, big-hike plan ──
+const fitSince = (rows, days, today) => rows.filter(r => r.date > fitDay(fitAdd(today, -days)) && r.date <= fitDay(today));
+const fitToday = () => { const d = new Date(); d.setHours(12, 0, 0, 0); return d; };
+const fitCard = (title, sub, body) => `<section class="fit-card"><div class="fit-head"><h3>${title}</h3><span class="fit-sub">${sub}</span></div>${body}</section>`;
+
+// 7. Personal bests
+function fitBestsHtml(rows) {
+  const top = (list, by, low) => list.filter(r => by(r) > 0).sort((a, b) => (low ? by(a) - by(b) : by(b) - by(a)) || a.date.localeCompare(b.date))[0];
+  const timed = fitTimed(rows), weeks = new Map();
+  rows.forEach(r => { const k = fitDay(fitMonday(new Date(r.date + 'T12:00:00'))), w = weeks.get(k) || { date: k, miles: 0, gain: 0 }; w.miles += r.miles; w.gain += r.gain; weeks.set(k, w); });
+  const list = [...weeks.values()], fresh = fitDay(fitAdd(fitToday(), -30));
+  const card = (label, x, value, note) => (x ? `<div class="fit-kpi"><span>${label}</span><b>${value(x)}</b><small>${x.date >= fresh ? '<em class="up">New · </em>' : ''}${note ? note(x) : esc(x.title)} · ${fmtDate(x.date)}</small></div>` : '');
+  const cards = [
+    card('Longest distance', top(rows, r => r.miles), r => `${r.miles.toFixed(1)} mi`),
+    card('Biggest climb', top(rows, r => r.gain), r => `${fdInt(r.gain)} ft`),
+    card('Longest time', top(rows, r => r.mins), r => actDuration(r.mins)),
+    card('Fastest effort pace', top(timed.filter(r => r.miles >= 1), r => r.mins / fitEffort(r), true), r => `${fitPace(r.mins / fitEffort(r))} /mi`),
+    card('Steepest climb rate', top(timed.filter(r => r.gain >= 500), r => r.gain / r.mins), r => `${fdInt(r.gain / r.mins * 60)} ft/h`),
+    card('Biggest week by distance', top(list, w => w.miles), w => `${w.miles.toFixed(1)} mi`, () => 'week'),
+    card('Biggest week by climb', top(list, w => w.gain), w => `${fdInt(w.gain)} ft`, () => 'week'),
+  ].join('');
+  return fitCard('Personal bests', 'whole-activity figures', cards ? `<div class="fit-kpis">${cards}</div>` : '<p class="fit-sub">No activities yet.</p>');
+}
+
+// 8. Training load. One unit = one flat mile; climbing adds to it.
+function fitLoad(rows, today) {
+  const sum = (a, b) => rows.filter(r => r.date > fitDay(fitAdd(today, -a)) && r.date <= fitDay(fitAdd(today, -b))).reduce((t, r) => t + fitEffort(r), 0);
+  const last = sum(7, 0), base = sum(49, 7) / 6;
+  const activeWeeks = [1, 2, 3, 4, 5, 6].filter(i => sum(7 * (i + 1), 7 * i) > 0).length;
+  return { last, base, ratio: activeWeeks >= 3 ? last / base : null, weeks: Array.from({ length: 12 }, (_, i) => sum(7 * (12 - i), 7 * (11 - i))) };
+}
+function fitLoadHtml(rows, today) {
+  const l = fitLoad(rows, today), max = Math.max(1, ...l.weeks);
+  const [word, cls, advice] = l.ratio == null ? ['Not enough history', '', 'Needs activity in at least 3 of the previous 6 weeks.']
+    : l.ratio > 1.5 ? ['Big jump', 'down', 'Much more than you’re used to. An easier few days would be sensible.']
+    : l.ratio > 1.3 ? ['Ramping up', 'down', 'Climbing quickly. Hold here before adding more.']
+    : l.ratio >= 0.8 ? ['Steady', 'up', 'In line with your recent training.']
+    : ['Lighter week', '', 'Below your usual. Fine for recovery.'];
+  return fitCard('Training load', 'last 7 days vs your 6-week average', `<div class="fit-load"><b class="${cls}">${word}</b><span>${l.ratio == null ? '' : `${Math.round(l.ratio * 100)}% of usual · `}${l.last.toFixed(1)} vs ${l.base.toFixed(1)} effort miles</span></div>
+    <p class="fit-sub">${advice} Effort miles are miles plus 1.5 for every 1,000 ft climbed.</p>
+    <div class="fit-bars short">${l.weeks.map((v, i) => `<div title="${11 - i} weeks ago: ${v.toFixed(1)}"><span>${v ? v.toFixed(0) : ''}</span><i style="height:${v / max * 100}%"></i><small>${i === 11 ? 'now' : 11 - i + 'w'}</small></div>`).join('')}</div>`);
+}
+
+// 9. Heart-rate zones (from each activity's average, so approximate)
+const FIT_ZONES = [['Zone 1 · very easy', 0], ['Zone 2 · easy', 0.6], ['Zone 3 · moderate', 0.7], ['Zone 4 · hard', 0.8], ['Zone 5 · very hard', 0.9]];
+function fitMaxHr(rows) {
+  const own = Number(localStorage.getItem('hike_maxhr'));
+  return own >= 100 && own <= 250 ? own : Math.max(0, ...rows.map(r => r.log.max_hr || 0));
+}
+function fitSetMaxHr(v) { const n = Math.round(Number(v)); if (n >= 100 && n <= 250) localStorage.setItem('hike_maxhr', n); else localStorage.removeItem('hike_maxhr'); renderFitness(); }
+function fitZoneMins(rows, max) {
+  const mins = FIT_ZONES.map(() => 0);
+  rows.filter(r => r.hr && r.mins).forEach(r => { let z = 0; FIT_ZONES.forEach(([, from], i) => { if (r.hr / max >= from) z = i; }); mins[z] += r.mins; });
+  return mins;
+}
+function fitZonesHtml(rows, today) {
+  const max = fitMaxHr(rows), recent = fitSince(rows, 90, today);
+  const input = `<label class="fit-sub">Max heart rate <input type="number" min="100" max="250" aria-label="Max heart rate" value="${max || ''}" placeholder="bpm" onchange="fitSetMaxHr(this.value)"></label>`;
+  const mins = max ? fitZoneMins(recent, max) : [], total = mins.reduce((a, b) => a + b, 0);
+  if (!total) return fitCard('Heart-rate zones', '', `<p class="fit-sub">Needs activities with heart rate in the last 90 days.</p>${input}`);
+  const easy = Math.round((mins[0] + mins[1]) / total * 100);
+  return fitCard('Heart-rate zones', 'last 90 days', `<p><b>${easy}%</b> easy · <b>${100 - easy}%</b> moderate or harder</p>
+    ${FIT_ZONES.map(([label, from], i) => `<div class="fit-zone"><span>${label}<small>${i ? Math.round(from * max) : 0}${i < 4 ? '–' + (Math.round(FIT_ZONES[i + 1][1] * max) - 1) : '+'} bpm</small></span><div><i class="z${i + 1}" style="width:${mins[i] / total * 100}%"></i></div><b>${(mins[i] / 60).toFixed(1)} h</b></div>`).join('')}
+    <p class="fit-sub">Approximate: each activity’s whole moving time counts in the zone of its average heart rate. ${input}</p>`);
+}
+
+// 10. Trail readiness. "Comfortable" = your second-biggest effort of the last 90 days, so one-offs don't count.
+function fitComfort(rows, today) {
+  const recent = fitSince(rows, 90, today);
+  const second = key => { const v = recent.map(r => r[key]).filter(x => x > 0).sort((a, b) => b - a); return v.length > 1 ? v[1] : v[0] || 0; };
+  return { miles: second('miles'), gain: second('gain') };
+}
+function fitReady(t, c) {
+  const miles = parseNum(t.length), gain = parseNum(t.elevation_gain);
+  if (!c.miles || (miles == null && gain == null)) return null;
+  const r = Math.max(miles ? miles / c.miles : 0, gain ? gain / Math.max(c.gain, 100) : 0);
+  return r <= 1.1 ? { level: 0, label: 'Ready', ratio: r } : r <= 1.5 ? { level: 1, label: 'Stretch', ratio: r } : { level: 2, label: 'Big step', ratio: r };
+}
+function fitReadyHtml(rows, today) {
+  const c = fitComfort(rows, today);
+  if (!c.miles) return fitCard('Trail readiness', '', '<p class="fit-sub">Needs activities from the last 90 days.</p>');
+  const todo = allTrails.filter(t => !t.completed).map(t => ({ t, r: fitReady(t, c) })).filter(x => x.r);
+  const group = (level, title, open) => {
+    const list = todo.filter(x => x.r.level === level).sort((a, b) => (level === 0 ? b.r.ratio - a.r.ratio : a.r.ratio - b.r.ratio));
+    return `<details class="fit-route" data-k="ready${level}" ${(FIT.open || new Set()).has('ready' + level) || open ? 'open' : ''} ontoggle="fitOpen(this.dataset.k, this.open)"><summary><b>${title}</b><span>${list.length} trail${list.length === 1 ? '' : 's'}</span></summary>
+      ${list.map(x => `<button class="fit-trail" onclick="openDetail(${x.t.id})"><b>${esc(x.t.trail_name)}</b><span>${esc(x.t.length || '?')} · ${esc(x.t.elevation_gain || '?')}</span></button>`).join('') || '<p class="fit-sub">None.</p>'}</details>`;
+  };
+  return fitCard('Trail readiness', `comfortable now: ${c.miles.toFixed(1)} mi and ${fdInt(c.gain)} ft`,
+    group(0, '✅ Ready now') + group(1, '💪 A stretch') + group(2, '⛰️ A big step'));
+}
+// shown in the trail panel
+function fitReadyNote(t) {
+  const r = fitReady(t, fitComfort(actRows(), fitToday()));
+  return r && !t.completed ? `<p class="d-note">Fitness: <b class="${r.level ? 'down' : 'up'}">${r.label}</b> based on your last 90 days.</p>` : '';
+}
+
+// 11. Big-hike build-up
+const fitPlan = () => { try { return JSON.parse(localStorage.getItem('hike_plan')); } catch { return null; } };
+function fitStartPlan() {
+  const trailId = Number(document.getElementById('planTrail').value), date = document.getElementById('planDate').value, today = fitToday();
+  if (!trailId || !date || date <= fitDay(fitAdd(today, 13))) { toast('Pick a trail and a date at least 2 weeks away', 'error'); return; }
+  const recent = fitSince(actRows(), 28, today), sum = k => recent.reduce((t, r) => t + r[k], 0) / 4, max = k => Math.max(0, ...recent.map(r => r[k]));
+  localStorage.setItem('hike_plan', JSON.stringify({ trailId, date, start: fitDay(fitMonday(today)), base: { miles: sum('miles'), gain: sum('gain'), longMi: max('miles'), longFt: max('gain') } }));
+  renderFitness();
+}
+function fitEndPlan() { localStorage.removeItem('hike_plan'); renderFitness(); }
+// Weekly targets: build by about 10% a week, ease every 4th week, taper into the date.
+function fitPlanWeeks(plan, trail) {
+  const miles = parseNum(trail.length) || 5, gain = parseNum(trail.elevation_gain) || 1000;
+  const start = new Date(plan.start + 'T12:00:00'), target = new Date(plan.date + 'T12:00:00');
+  const n = Math.min(52, Math.round((fitMonday(target) - start) / (7 * 864e5)) + 1), build = Math.max(1, n - 2);
+  const goal = { miles: miles * 2, gain: gain * 1.5, longMi: miles * 0.9, longFt: gain * 0.9 };
+  const floor = { miles: 4, gain: 500, longMi: 2, longFt: 300 };
+  return Array.from({ length: n }, (_, i) => {
+    const taper = i === n - 1 ? 0.35 : i === n - 2 ? 0.65 : 0, easy = !taper && i % 4 === 3, step = Math.min(i + 1, build);
+    const w = { from: fitAdd(start, 7 * i), kind: taper ? (i === n - 1 ? 'Event week' : 'Taper') : easy ? 'Easy' : 'Build' };
+    Object.keys(goal).forEach(k => {
+      const from = Math.max(plan.base[k], floor[k]), top = Math.max(from, Math.min(goal[k], from * 1.1 ** build));   // never more than ~10% a week
+      w[k] = (from + (top - from) * step / build) * (taper || (easy ? 0.7 : 1));
+    });
+    return w;
+  });
+}
+function fitPlanHtml(rows, today) {
+  const plan = fitPlan(), trail = plan && allTrails.find(t => t.id === plan.trailId);
+  if (!trail) {
+    const opts = [...allTrails].sort((a, b) => a.trail_name.localeCompare(b.trail_name)).map(t => `<option value="${t.id}">${esc(t.trail_name)} (${esc(t.length || '?')}, ${esc(t.elevation_gain || '?')})</option>`).join('');
+    return fitCard('Big-hike build-up', '', `<p class="fit-sub">Pick a target and a date to get weekly goals.</p><div class="fit-plan-form"><select id="planTrail" aria-label="Target trail"><option value="">Target trail…</option>${opts}</select><input type="date" id="planDate" aria-label="Target date" min="${fitDay(fitAdd(today, 14))}"><button class="btn btn-primary" onclick="fitStartPlan()">Make plan</button></div>`);
+  }
+  const weeks = fitPlanWeeks(plan, trail), peak = Math.max(...weeks.map(w => w.longFt)), peakMi = Math.max(...weeks.map(w => w.longMi));
+  const short = peak < (parseNum(trail.elevation_gain) || 0) * 0.75 || peakMi < (parseNum(trail.length) || 0) * 0.75;
+  const days = Math.round((new Date(plan.date + 'T12:00:00') - today) / 864e5);
+  const body = weeks.map(w => {
+    const a = fitDay(w.from), b = fitDay(fitAdd(w.from, 6)), now = a <= fitDay(today) && b >= fitDay(today), s = fitSum(rows, a, b);
+    return `<tr class="${now ? 'now' : ''}"><td>${w.from.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} <small>${w.kind}</small></td><td>${w.longMi.toFixed(1)} mi · ${fdInt(Math.round(w.longFt / 50) * 50)} ft</td><td>${w.miles.toFixed(0)} mi · ${fdInt(Math.round(w.gain / 100) * 100)} ft</td><td>${a <= fitDay(today) ? `${s.miles.toFixed(0)} mi · ${fdInt(s.gain)} ft` : ''}</td></tr>`;
+  }).join('');
+  return fitCard('Big-hike build-up', `${esc(trail.trail_name)} · ${days < 0 ? 'date passed' : days + ' days to go'}`,
+    `${short ? '<p class="fit-sub down">There isn’t time to build up to this safely from where you started. Consider a later date.</p>' : ''}
+    <div class="fit-route"><table><thead><tr><th>Week of</th><th>Long outing</th><th>Week total</th><th>You did</th></tr></thead><tbody>${body}</tbody></table></div>
+    <p class="fit-sub">A general guide, not coaching. Back off if something hurts. <button class="fdp-link" onclick="fitEndPlan()">End this plan</button></p>`);
+}
 
 // ═══ UI layer ═══════════════════════════════════════════════════════════════
 const UI = { q: '', diff: '', done: '', sort: 'name', detail: null, detailMap: null, sel: new Set() };
@@ -4982,6 +5140,7 @@ function uiRenderDetail() {
     <div class="d-body">
       ${has || pts ? '<div id="detailMap"></div>' : ''}
       <div class="d-grid">${cell('Length', esc(t.length || '—'))}${cell('Elevation gain', esc(t.elevation_gain || '—'))}${cell('Drive', esc(getDisplayDist(t)))}${cell('Nearest town', esc(t.nearest_town || '—'))}${cell('Conditions', uiCondBadge(t) || '—')}${cell('Status', t.completed ? '✓ Done' : 'To do')}</div>
+      ${fitReadyNote(t)}
       ${c && c.forecast ? `<div class="d-days">${c.forecast.map(f => `<div><b>${esc(f.dayName)}</b><br>${f.icon}<br>${f.hiF}° / ${f.loF}°<br>${f.pop}%</div>`).join('')}</div>` : ''}
       ${pts ? renderElevationSvg(pts, 380, 60) : ''}
       ${[t.water_feature_details, t.road_access && `Road: ${t.road_access}`, t.permit_info && `Permit: ${t.permit_info}`, t.dog_friendly === 0 && 'No dogs', t.notes].filter(Boolean).map(x => `<p class="d-note">${esc(x)}</p>`).join('')}
