@@ -1014,6 +1014,8 @@
   .fit-cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 3px; width: max-content; }
   .fit-cal i { border-radius: 2px; background: var(--gray-200); } .fit-cal i.l1 { background: #b7e4c7; } .fit-cal i.l2 { background: #74c69d; } .fit-cal i.l3 { background: #40916c; } .fit-cal i.l4 { background: #1b4332; }
   .fit-goal { margin-bottom: 14px; } .fit-goal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: .9rem; }
+  .fit-goal small { display: block; }
+  .fit-goal-base { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; font-size: .8rem; color: var(--gray-600); margin-bottom: 6px; } .fit-goal-base .st-chips { margin: 0; }
   .fit-goal input { width: 100px; padding: 4px 8px; border: 1px solid var(--gray-200); border-radius: 6px; }
   .fit-track { position: relative; height: 10px; background: var(--gray-200); border-radius: 99px; margin-bottom: 4px; } .fit-track div { height: 100%; background: var(--green); border-radius: 99px; }
   .fit-track em { position: absolute; top: -3px; width: 2px; height: 16px; background: #b45309; } .fit-goal small { font-size: .78rem; color: var(--gray-600); }
@@ -4742,11 +4744,51 @@ function fitProject(rows, period, today) {
   Object.keys(FIT_METRICS).forEach(k => { const v = now[k] + (usual.count ? usual[k] / span : now[k] / done) * out.left; out[k] = k === 'count' ? Math.round(v) : v; });
   return out;
 }
-const fitGoals = () => { try { return JSON.parse(localStorage.getItem('hike_goals')) || {}; } catch { return {}; } };
-function fitSetGoal(key, v) {
-  const g = fitGoals(), n = Math.max(0, Math.round(Number(v) || 0));
+// Goals are kept per year: { "2027": { miles, gain, days } }. Early goals had no year and belong to 2026.
+function fitGoals() {
+  try { const g = JSON.parse(localStorage.getItem('hike_goals')) || {}; return g.miles || g.gain || g.days ? { 2026: g } : g; } catch { return {}; }
+}
+function fitSetGoal(year, key, v) {
+  const all = fitGoals(), g = all[year] || {}, n = Math.max(0, Math.round(Number(v) || 0));
   if (n) g[key] = n; else delete g[key];
-  localStorage.setItem('hike_goals', JSON.stringify(g)); renderFitness();
+  all[year] = g;
+  localStorage.setItem('hike_goals', JSON.stringify(all)); renderFitness();
+}
+function fitYear(rows, year, upTo = `${year}-12-31`) {
+  const from = `${year}-01-01`, t = fitSum(rows, from, upTo);
+  return { miles: t.miles, gain: t.gain, days: new Set(rows.filter(r => r.date >= from && r.date <= upTo).map(r => r.date)).size };
+}
+function fitGoalsHtml(rows, today) {
+  const now = today.getFullYear(), years = [now, now + 1];
+  const year = years.includes(FIT.year) ? FIT.year : today.getMonth() === 11 ? now + 1 : now;    // in December, plan ahead
+  const prev = year - 1, goals = fitGoals()[year] || {};
+  const jan1 = new Date(year, 0, 1, 12), len = new Date(year, 1, 29).getDate() === 29 ? 366 : 365;
+  const future = year > now, dayNo = Math.round((today - jan1) / 864e5) + 1;
+  const last = fitYear(rows, prev), soFar = fitYear(rows, year, fitDay(today));
+  const samePoint = fitYear(rows, prev, `${prev}-${fitDay(today).slice(5)}`);
+  const lastLabel = `${prev} actual${prev === now ? ' so far' : ''}`;
+  const rowsHtml = [['miles', 'Miles', 'mi'], ['gain', 'Feet climbed', 'ft'], ['days', 'Active days', 'days']].map(([k, label, unit]) => {
+    const target = goals[k], base = last[k], have = soFar[k];
+    const num = v => fdInt(Math.round(v));
+    const vsBase = target && base ? `${target >= base ? '+' : '−'}${Math.abs(Math.round((target - base) / base * 100))}% on ${prev}` : '';
+    const quick = base ? [['Match', 1], ['+10%', 1.1], ['+25%', 1.25]].map(([text, m]) => `<button class="st-chip" onclick="fitSetGoal(${year},'${k}',${Math.round(base * m)})">${text}</button>`).join('') : '';
+    let progress = '';
+    if (!future) {
+      const expected = target ? target * dayNo / len : 0, diff = have - expected;
+      progress = `${target ? `<div class="fit-track"><div style="width:${Math.min(100, have / target * 100)}%"></div><em style="left:${Math.min(100, expected / target * 100)}%" title="where an even pace would be today"></em></div>
+        <small>${num(have)} of ${num(target)} ${unit} · <span class="${diff >= 0 ? 'up' : 'down'}">${num(Math.abs(diff))} ${unit} ${diff >= 0 ? 'ahead of' : 'behind'} pace</span></small>` : `<small>${num(have)} ${unit} so far</small>`}
+        <small>By this date in ${prev}: ${num(samePoint[k])} ${unit} (<span class="${have >= samePoint[k] ? 'up' : 'down'}">${have >= samePoint[k] ? '+' : '−'}${num(Math.abs(have - samePoint[k]))}</span>)</small>`;
+    } else if (target) {
+      progress = `<small>Needs ${k === 'days' ? (target / (len / 7)).toFixed(1) : num(target / (len / 7))} ${unit} a week${base ? ` · ${prev} averaged ${k === 'days' ? (base / (len / 7)).toFixed(1) : num(base / (len / 7))}` : ''}</small>`;
+    }
+    return `<div class="fit-goal"><div class="fit-goal-top"><b>${label}</b><label>Goal <input type="number" min="0" step="1" value="${target || ''}" placeholder="set" aria-label="${label} goal" onchange="fitSetGoal(${year},'${k}', this.value)"></label></div>
+      <div class="fit-goal-base"><span>${lastLabel}: <b>${num(base)} ${unit}</b>${vsBase ? ` · goal is ${vsBase}` : ''}</span><span class="st-chips">${quick}</span></div>${progress}</div>`;
+  }).join('');
+  const first = rows.map(r => r.date).sort()[0];
+  const partial = !first || first > `${prev}-01-31`;
+  return `<section class="fit-card"><div class="fit-head"><h3>${year} goals</h3><div class="st-chips">${years.map(y => `<button class="st-chip ${y === year ? 'on' : ''}" aria-pressed="${y === year}" onclick="fitSet('year',${y})">${y}</button>`).join('')}</div></div>
+    ${rowsHtml}
+    ${partial ? `<p class="fit-sub">${first ? `Your activities start ${fmtDate(first)}` : 'No activities yet'}, so ${prev} may be incomplete. In ⋯ More → Strava, search “All time” to bring in the rest.</p>` : ''}</section>`;
 }
 function fitSet(k, v) { FIT[k] = v; renderFitness(); }
 function renderFitness() {
@@ -4790,18 +4832,6 @@ function renderFitness() {
     if (any) weeks++; else if (i > 0) break;                              // this week can still happen
   }
 
-  // 3. Goals for the calendar year
-  const ytd = fitSum(rows, `${today.getFullYear()}-01-01`, fitDay(today));
-  const yearDays = new Set(rows.filter(r => r.date.startsWith(String(today.getFullYear()))).map(r => r.date)).size;
-  const dayNo = Math.round((today - new Date(today.getFullYear(), 0, 1, 12)) / 864e5) + 1, len = new Date(today.getFullYear(), 1, 29).getDate() === 29 ? 366 : 365;
-  const goals = fitGoals();
-  const goalRows = [['miles', 'Miles', ytd.miles, 'mi'], ['gain', 'Feet climbed', ytd.gain, 'ft'], ['days', 'Active days', yearDays, 'days']].map(([k, label, have, unit]) => {
-    const target = goals[k], expected = target ? target * dayNo / len : 0, diff = have - expected;
-    return `<div class="fit-goal"><div class="fit-goal-top"><b>${label}</b><label>Goal <input type="number" min="0" step="1" value="${target || ''}" placeholder="set" aria-label="${label} goal" onchange="fitSetGoal('${k}', this.value)"></label></div>
-      ${target ? `<div class="fit-track"><div style="width:${Math.min(100, have / target * 100)}%"></div><em style="left:${Math.min(100, expected / target * 100)}%" title="where an even pace would be today"></em></div>
-      <small>${fdInt(have)} of ${fdInt(target)} ${unit} · <span class="${diff >= 0 ? 'up' : 'down'}">${fdInt(Math.abs(diff))} ${unit} ${diff >= 0 ? 'ahead of' : 'behind'} pace</span></small>` : `<small>${fdInt(have)} ${unit} so far this year</small>`}</div>`;
-  }).join('');
-
   const noHr = rows.filter(r => r.log.strava_id && !r.hr).length;
   el.innerHTML = `
     ${fitLoadHtml(rows, today)}
@@ -4813,7 +4843,7 @@ function renderFitness() {
     </section>
     <section class="fit-card"><div class="fit-head"><h3>Consistency</h3><span class="fit-sub"><b>${activeYear}</b> active days in the past year · <b>${weeks}</b> week streak</span></div>
       <div class="fit-calbox"><div class="fit-days">${['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map(d => `<span>${d}</span>`).join('')}</div><div class="fit-cal-wrap"><div class="fit-cal">${cells}</div></div></div></section>
-    <section class="fit-card"><div class="fit-head"><h3>${today.getFullYear()} goals</h3></div>${goalRows}</section>
+    ${fitGoalsHtml(rows, today)}
     ${fitPlanHtml(rows, today)}
     ${fitReadyHtml(rows, today)}
     ${fitTrendsHtml(rows, today)}
