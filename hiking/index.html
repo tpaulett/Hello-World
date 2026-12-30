@@ -984,6 +984,28 @@
     .filters-toggle { display: block; width: calc(100% - 24px); margin: 10px 12px 0; }
     #listView .toolbar:not(.open) { display: none; }
   }
+  /* Fitness */
+  #fitView { padding: 14px 32px 28px; max-width: 1100px; margin: 0 auto; }
+  .fit-card { background: #fff; border-radius: 12px; box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 14px; }
+  .fit-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; } .fit-head h3, .fit-head h4 { margin: 0; } .fit-head .st-chips { margin: 0; }
+  .fit-sub { font-size: .84rem; color: var(--gray-600); }
+  .fit-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 18px; }
+  .fit-kpi { background: var(--gray-50); border-radius: 10px; padding: 10px 12px; } .fit-kpi span { display: block; font-size: .66rem; text-transform: uppercase; color: var(--gray-400); }
+  .fit-kpi b { display: block; font-size: 1.25rem; } .fit-kpi small { font-size: .72rem; color: var(--gray-600); }
+  .up { color: #15803d !important; } .down { color: #b45309 !important; }
+  .fit-bars { display: flex; align-items: flex-end; gap: 6px; height: 170px; }
+  .fit-bars > div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+  .fit-bars i { display: block; width: 100%; max-width: 46px; background: var(--green-light); border-radius: 4px 4px 0 0; min-height: 2px; max-height: calc(100% - 34px); }
+  .fit-bars > div:last-child i { background: var(--green); } .fit-bars span, .fit-bars small { font-size: .66rem; color: var(--gray-600); white-space: nowrap; }
+  .fit-cal-wrap { overflow-x: auto; }
+  .fit-cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 3px; width: max-content; }
+  .fit-cal i { border-radius: 2px; background: var(--gray-200); } .fit-cal i.l1 { background: #b7e4c7; } .fit-cal i.l2 { background: #74c69d; } .fit-cal i.l3 { background: #40916c; } .fit-cal i.l4 { background: #1b4332; }
+  .fit-goal { margin-bottom: 14px; } .fit-goal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: .9rem; }
+  .fit-goal input { width: 100px; padding: 4px 8px; border: 1px solid var(--gray-200); border-radius: 6px; }
+  .fit-track { position: relative; height: 10px; background: var(--gray-200); border-radius: 99px; margin-bottom: 4px; } .fit-track div { height: 100%; background: var(--green); border-radius: 99px; }
+  .fit-track em { position: absolute; top: -3px; width: 2px; height: 16px; background: #b45309; } .fit-goal small { font-size: .78rem; color: var(--gray-600); }
+  html[data-theme=dark] .fit-card { background: #141c2b; }
+  @media (max-width: 768px) { #fitView { padding: 12px; } .fit-bars span { display: none; } .fit-bars small { font-size: .56rem; } .tabs-nav .tab { font-size: .64rem; } }
 </style>
 </head>
 <body>
@@ -1017,6 +1039,7 @@
   <button class="tab active" id="tabMap"     onclick="switchTab('map')">🗺️ Map</button>
   <button class="tab"        id="tabList"    onclick="switchTab('list')">📋 List</button>
   <button class="tab"        id="tabActivity" onclick="switchTab('activity')">🥾 Activities</button>
+  <button class="tab"        id="tabFit" onclick="switchTab('fit')">💪 Fitness</button>
   <button class="tab"        id="tabJournal" onclick="switchTab('journal')">📓 Journal</button>
   </nav>
   <div class="tab-spacer"></div>
@@ -1209,6 +1232,8 @@
   </div>
   <div id="actMore" style="padding:0 32px 24px"></div>
 </div>
+
+<div id="fitView" style="display:none"><div id="fitBody"></div></div>
 
 <div id="journalView" style="display:none">
   <div class="progress-card">
@@ -1595,6 +1620,7 @@ async function fetchAllTrails() {
   applyMapFilter();
   if (document.getElementById('journalView').style.display !== 'none') renderJournal();
   if (document.getElementById('activityView').style.display !== 'none') renderActivities();
+  if (document.getElementById('fitView').style.display !== 'none') renderFitness();
   uiAfterData();
 }
 
@@ -3293,6 +3319,9 @@ function switchTab(tab) {
   document.getElementById('journalView').style.display = tab === 'journal' ? 'block' : 'none';
   document.getElementById('activityView').style.display = tab === 'activity' ? 'block' : 'none';
   document.getElementById('tabActivity').classList.toggle('active', tab === 'activity');
+  document.getElementById('fitView').style.display = tab === 'fit' ? 'block' : 'none';
+  document.getElementById('tabFit').classList.toggle('active', tab === 'fit');
+  if (tab === 'fit') renderFitness();
   document.getElementById('tabMap').classList.toggle('active',     tab === 'map');
   document.getElementById('tabList').classList.toggle('active',    tab === 'list');
   document.getElementById('tabJournal').classList.toggle('active', tab === 'journal');
@@ -3574,6 +3603,8 @@ function bkLogExtras(l) {
   if (typeof l.sport === 'string' && /^[A-Za-z]{2,30}$/.test(l.sport)) o.sport = l.sport;
   if (inRange(l.miles, 2000) && l.miles > 0) o.miles = l.miles;
   if (inRange(l.gain_ft, 200000) && l.gain_ft > 0) o.gain_ft = l.gain_ft;
+  if (inRange(l.avg_hr, 250) && l.avg_hr >= 30) o.avg_hr = l.avg_hr;
+  if (inRange(l.max_hr, 250) && l.max_hr >= 30) o.max_hr = l.max_hr;
   if (inRange(l.start_lat, 90) && inRange(l.start_lng, 180)) { o.start_lat = l.start_lat; o.start_lng = l.start_lng; }
   if (typeof l.route === 'string' && l.route.length <= 2000 && /^[?-~]+$/.test(l.route)) o.route = l.route;
   return o;
@@ -4333,6 +4364,8 @@ async function stFetch() {
     const { after } = stWindow(range);
     const r = await stApi(`activities${after ? `?after=${after}` : ''}`);
     const done = stImported(), skipped = new Set(stState().skipped || []), trails = getStoredTrails();
+    const lacking = new Set(getStoredLogs().filter(l => l.strava_id && !l.avg_hr).map(l => l.strava_id));
+    ST.hrFill = new Map(r.activities.filter(a => lacking.has(a.id) && a.hr >= 30).map(a => [a.id, stHr(a)]));
     const fresh = r.activities.filter(a => !done.has(a.id) && (ST.showSkipped || !skipped.has(a.id)));
     const allowed = fresh.filter(a => !stInZone(stEnds(a.start, a.polyline)));
     ST.excluded = fresh.length - allowed.length;
@@ -4357,6 +4390,14 @@ function stMarkBuiltTrails() {
   });
   if (changed) saveStoredTrails(trails);
 }
+const stHr = a => ({ ...(a.hr >= 30 ? { avg_hr: Math.round(a.hr) } : {}), ...(a.hr_max >= 30 ? { max_hr: Math.round(a.hr_max) } : {}) });
+// Fill heart rate into activities saved before it was imported.
+function stAddHr() {
+  const logs = getStoredLogs(); let n = 0;
+  logs.forEach(l => { const h = ST.hrFill.get(l.strava_id); if (h && !l.avg_hr) { Object.assign(l, h); n++; } });
+  saveStoredLogs(logs); ST.hrFill = new Map(); fetchAllTrails(); stRender();
+  toast(`Heart rate added to ${n} activit${n === 1 ? 'y' : 'ies'}`, 'success');
+}
 function stTrailFromActivity(log) {
   const pts = stDecode(log.route || ''), mi = log.miles || 0, ft = log.gain_ft || 0;
   return { id: nextId(), trail_name: log.title || `${stSport(log.sport)} on ${log.hiked_date}`, nearest_town: '', driving_dist: '',
@@ -4378,6 +4419,7 @@ function stConfirm() {
     if (a.distance_m > 0) log.miles = +(a.distance_m / 1609.344).toFixed(2);
     if (a.elev_m > 0) log.gain_ft = Math.round(a.elev_m * 3.28084);
     if (a.moving_s >= 60) log.duration_mins = Math.round(a.moving_s / 60);
+    Object.assign(log, stHr(a));
     if (keepRoutes) {
       const p = a.start || stDecode(a.polyline || '')[0], route = stSlimRoute(a.polyline);
       if (p) { log.start_lat = +p[0].toFixed(5); log.start_lng = +p[1].toFixed(5); }
@@ -4521,6 +4563,7 @@ function stReviewHtml() {
     <label class="st-check st-all"><input type="checkbox" id="stAll" ${shown.length && n === shown.length ? 'checked' : ''} ${n && n < shown.length ? 'data-some="1"' : ''} onchange="stSelectAll(this.checked)" ${shown.length ? '' : 'disabled'}> Select all <span class="bk-muted">${n} of ${shown.length} selected</span></label>` : '';
   return `${ST.incomplete ? '<p class="bk-note bk-warn">That’s a lot of activities — only the first batch was checked. Choose a shorter range to see the rest.</p>' : ''}
     ${ST.excluded ? `<p class="bk-note"><span class="bk-muted">${ST.excluded} activit${ST.excluded === 1 ? 'y is' : 'ies are'} hidden by your excluded areas.</span></p>` : ''}
+    ${ST.hrFill && ST.hrFill.size ? `<p class="bk-note"><button class="btn" onclick="stAddHr()">❤️ Add heart rate to ${ST.hrFill.size} saved activit${ST.hrFill.size === 1 ? 'y' : 'ies'}</button></p>` : ''}
     ${head}${ST.items.length ? `<div class="st-list">${rows || '<p class="bk-note">Turn a type back on to see activities.</p>'}</div>` : '<p class="bk-note">No new activities in that range.</p>'}${gone}
     ${shown.length ? `<label class="st-check"><input type="checkbox" ${stState().keepRoutes !== false ? 'checked' : ''} onchange="stSave({keepRoutes:this.checked})"> Save route maps (needed to draw a trail from an activity)</label>` : ''}
     ${shown.length ? '<p class="bk-note"><span class="bk-muted">Strava activities stay in this browser. They are never added to your synced list.</span></p>' : ''}
@@ -4562,7 +4605,7 @@ function actDrawHeat(rows) {
   routes.forEach(r => L.polyline(r.pts, { color: '#ff5a1f', weight: 3, opacity: .4, interactive: false }).addTo(ACT.heatLayer));
   if (routes.length) ACT.heat.fitBounds(L.latLngBounds(routes.flatMap(r => r.pts)), { padding: [30, 30], maxZoom: 15, animate: false });
 }
-const ACT_COLS = [['date', 'Date'], ['title', 'Activity'], ['type', 'Type'], ['miles', 'Distance'], ['gain', 'Elev. Gain'], ['mins', 'Time'], ['trail', 'Trail']];
+const ACT_COLS = [['date', 'Date'], ['title', 'Activity'], ['type', 'Type'], ['miles', 'Distance'], ['gain', 'Elev. Gain'], ['mins', 'Time'], ['hr', 'Avg HR'], ['trail', 'Trail']];
 function actRows() {
   return allLogs.map(l => {
     const linked = l.trail_id != null;
@@ -4573,6 +4616,7 @@ function actRows() {
       miles: l.miles || (linked ? parseNum(l.length) : 0) || 0,  // the activity's own numbers first
       gain: l.gain_ft || (linked ? parseNum(l.elevation_gain) : 0) || 0,
       mins: l.duration_mins || 0,
+      hr: l.avg_hr || 0,
       trail: linked ? l.trail_name : '',
     };
   });
@@ -4615,6 +4659,7 @@ function renderActivities() {
       <td style="white-space:nowrap">${r.miles ? r.miles.toFixed(1) + ' mi' : '—'}</td>
       <td style="white-space:nowrap">${r.gain ? fdInt(r.gain) + ' ft' : '—'}</td>
       <td style="white-space:nowrap">${actDuration(r.mins)}</td>
+      <td style="white-space:nowrap">${r.hr ? r.hr + ' bpm' : '—'}</td>
       <td>${pick}</td>
       <td><div class="actions">
         ${r.linked ? '' : `<button class="btn-icon" onclick="stBuildTrail(${l.id})" title="Build a trail from this activity">➕</button>`}
@@ -4635,6 +4680,91 @@ function renderActivities() {
   document.getElementById('actEmpty').style.display = rows.length ? 'none' : 'block';
   document.getElementById('actEmptyText').textContent = all.length ? 'No activities match your filters.' : 'No activities yet. Log a hike from the List tab, or import from Strava.';
   document.getElementById('actMore').innerHTML = rows.length > ACT.shown ? `<button class="btn" style="width:100%" onclick="actMore()">Show more (${rows.length - ACT.shown} left)</button>` : '';
+}
+
+// ═══ Fitness: built from foot activities (imported and hand-logged). Private to this browser. ═══
+const FIT = { period: 'week', metric: 'miles' };
+const FIT_METRICS = { miles: ['Distance', v => `${v.toFixed(1)} mi`], gain: ['Climb', v => `${fdInt(v)} ft`], mins: ['Time', v => `${(v / 60).toFixed(1)} h`], count: ['Activities', v => String(v)] };
+const fitDay = d => d.toLocaleDateString('en-CA');                       // local YYYY-MM-DD
+const fitAdd = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fitMonday = d => fitAdd(d, -((d.getDay() + 6) % 7));
+function fitStart(period, back, today) {
+  if (period === 'week') return fitAdd(fitMonday(today), -7 * back);
+  if (period === 'month') return new Date(today.getFullYear(), today.getMonth() - back, 1, 12);
+  return new Date(today.getFullYear() - back, 0, 1, 12);
+}
+function fitSum(rows, from, to) {                                        // inclusive YYYY-MM-DD bounds
+  const r = rows.filter(x => x.date >= from && x.date <= to), hr = r.filter(x => x.hr && x.mins);
+  return { count: r.length, miles: r.reduce((t, x) => t + x.miles, 0), gain: r.reduce((t, x) => t + x.gain, 0), mins: r.reduce((t, x) => t + x.mins, 0),
+    hr: hr.length ? Math.round(hr.reduce((t, x) => t + x.hr * x.mins, 0) / hr.reduce((t, x) => t + x.mins, 0)) : 0 };
+}
+const fitGoals = () => { try { return JSON.parse(localStorage.getItem('hike_goals')) || {}; } catch { return {}; } };
+function fitSetGoal(key, v) {
+  const g = fitGoals(), n = Math.max(0, Math.round(Number(v) || 0));
+  if (n) g[key] = n; else delete g[key];
+  localStorage.setItem('hike_goals', JSON.stringify(g)); renderFitness();
+}
+function fitSet(k, v) { FIT[k] = v; renderFitness(); }
+function renderFitness() {
+  const el = document.getElementById('fitBody'); if (!el) return;
+  const rows = actRows(), today = new Date(); today.setHours(12, 0, 0, 0);
+  const chips = (key, options) => `<div class="st-chips">${options.map(([v, l]) => `<button class="st-chip ${FIT[key] === v ? 'on' : ''}" aria-pressed="${FIT[key] === v}" onclick="fitSet('${key}','${v}')">${l}</button>`).join('')}</div>`;
+
+  // 1. Totals: this period so far against the same number of days of the one before
+  const p = FIT.period, start = fitStart(p, 0, today), prevStart = fitStart(p, 1, today);
+  const elapsed = Math.round((today - start) / 864e5), lastDayPrev = fitAdd(start, -1);
+  const prevEnd = new Date(Math.min(fitAdd(prevStart, elapsed), lastDayPrev));
+  const now = fitSum(rows, fitDay(start), fitDay(today)), before = fitSum(rows, fitDay(prevStart), fitDay(prevEnd));
+  const delta = (a, b) => (!b ? '<small>nothing to compare</small>' : `<small class="${a >= b ? 'up' : 'down'}">${a >= b ? '▲' : '▼'} ${Math.abs(Math.round((a - b) / b * 100))}% vs last ${p}</small>`);
+  const kpis = Object.entries(FIT_METRICS).map(([k, [label, fmt]]) => `<div class="fit-kpi"><span>${label}</span><b>${fmt(now[k])}</b>${delta(now[k], before[k])}</div>`).join('') +
+    `<div class="fit-kpi"><span>Avg heart rate</span><b>${now.hr ? now.hr + ' bpm' : '—'}</b>${before.hr ? `<small>${before.hr} bpm last ${p}</small>` : '<small>by moving time</small>'}</div>`;
+  const bars = Array.from({ length: p === 'year' ? 5 : 12 }, (_, i, a) => (p === 'year' ? 4 : 11) - i).map(back => {
+    const from = fitStart(p, back, today), to = back ? fitAdd(fitStart(p, back - 1, today), -1) : today;
+    const label = p === 'week' ? from.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }) : p === 'month' ? from.toLocaleDateString('en-US', { month: 'short' }) : String(from.getFullYear());
+    return { label, v: fitSum(rows, fitDay(from), fitDay(to))[FIT.metric] };
+  });
+  const max = Math.max(1, ...bars.map(b => b.v)), fmt = FIT_METRICS[FIT.metric][1];
+
+  // 2. Consistency: 53 weeks, shaded by moving time (or presence, when time is unknown)
+  const byDay = new Map();
+  rows.forEach(r => byDay.set(r.date, (byDay.get(r.date) || 0) + (r.mins || 30)));
+  const first = fitAdd(fitMonday(today), -52 * 7);
+  let cells = '', activeYear = 0;
+  for (let d = new Date(first); d <= today; d = fitAdd(d, 1)) {
+    const key = fitDay(d), m = byDay.get(key) || 0, level = !m ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 150 ? 3 : 4;
+    if (m && d > fitAdd(today, -365)) activeYear++;
+    cells += `<i class="l${level}" title="${key}${m ? ' · active' : ''}"></i>`;
+  }
+  let weeks = 0;                                                          // consecutive weeks with any activity
+  for (let w = fitMonday(today), i = 0; i < 520; i++, w = fitAdd(w, -7)) {
+    const any = rows.some(r => r.date >= fitDay(w) && r.date <= fitDay(fitAdd(w, 6)));
+    if (any) weeks++; else if (i > 0) break;                              // this week can still happen
+  }
+
+  // 3. Goals for the calendar year
+  const ytd = fitSum(rows, `${today.getFullYear()}-01-01`, fitDay(today));
+  const yearDays = new Set(rows.filter(r => r.date.startsWith(String(today.getFullYear()))).map(r => r.date)).size;
+  const dayNo = Math.round((today - new Date(today.getFullYear(), 0, 1, 12)) / 864e5) + 1, len = new Date(today.getFullYear(), 1, 29).getDate() === 29 ? 366 : 365;
+  const goals = fitGoals();
+  const goalRows = [['miles', 'Miles', ytd.miles, 'mi'], ['gain', 'Feet climbed', ytd.gain, 'ft'], ['days', 'Active days', yearDays, 'days']].map(([k, label, have, unit]) => {
+    const target = goals[k], expected = target ? target * dayNo / len : 0, diff = have - expected;
+    return `<div class="fit-goal"><div class="fit-goal-top"><b>${label}</b><label>Goal <input type="number" min="0" step="1" value="${target || ''}" placeholder="set" aria-label="${label} goal" onchange="fitSetGoal('${k}', this.value)"></label></div>
+      ${target ? `<div class="fit-track"><div style="width:${Math.min(100, have / target * 100)}%"></div><em style="left:${Math.min(100, expected / target * 100)}%" title="where an even pace would be today"></em></div>
+      <small>${fdInt(have)} of ${fdInt(target)} ${unit} · <span class="${diff >= 0 ? 'up' : 'down'}">${fdInt(Math.abs(diff))} ${unit} ${diff >= 0 ? 'ahead of' : 'behind'} pace</span></small>` : `<small>${fdInt(have)} ${unit} so far this year</small>`}</div>`;
+  }).join('');
+
+  const noHr = rows.filter(r => r.log.strava_id && !r.hr).length;
+  el.innerHTML = `
+    <section class="fit-card"><div class="fit-head"><h3>This ${p}</h3>${chips('period', [['week', 'Week'], ['month', 'Month'], ['year', 'Year']])}</div>
+      <div class="fit-kpis">${kpis}</div>
+      <div class="fit-head"><h4>${p === 'year' ? 'By year' : `Last 12 ${p}s`}</h4>${chips('metric', Object.entries(FIT_METRICS).map(([k, [l]]) => [k, l]))}</div>
+      <div class="fit-bars">${bars.map(b => `<div title="${b.label}: ${fmt(b.v)}"><span>${b.v ? (FIT.metric === 'mins' ? (b.v / 60).toFixed(0) : fdInt(b.v)) : ''}</span><i style="height:${b.v / max * 100}%"></i><small>${b.label}</small></div>`).join('')}</div>
+    </section>
+    <section class="fit-card"><div class="fit-head"><h3>Consistency</h3><span class="fit-sub"><b>${activeYear}</b> active days in the past year · <b>${weeks}</b> week streak</span></div>
+      <div class="fit-cal-wrap"><div class="fit-cal">${cells}</div></div></section>
+    <section class="fit-card"><div class="fit-head"><h3>${today.getFullYear()} goals</h3></div>${goalRows}</section>
+    ${noHr ? `<p class="bk-note"><span class="bk-muted">${noHr} imported activit${noHr === 1 ? 'y has' : 'ies have'} no heart rate. To add it, open ⋯ More → Strava and search “All time”.</span></p>` : ''}`;
+  const cal = el.querySelector('.fit-cal-wrap'); if (cal) cal.scrollLeft = cal.scrollWidth;   // newest weeks visible
 }
 
 // ═══ UI layer ═══════════════════════════════════════════════════════════════
@@ -4715,7 +4845,7 @@ function uiClearFilters() {
   UI.q = UI.diff = ''; uiSet('done', '');
 }
 function uiTabChanged(tab) {
-  document.getElementById('filterBar').style.display = tab === 'journal' ? 'none' : '';
+  document.getElementById('filterBar').style.display = tab === 'journal' || tab === 'fit' ? 'none' : '';
   document.getElementById('doneChips').style.display = tab === 'activity' ? 'none' : '';
 }
 

@@ -28,7 +28,7 @@ Both features stay switched off until the app has your Supabase project URL and 
 - `sync_lists`: your shared list, one document per sync code (only a hash of the code).
 - `strava_*`: your Strava login tokens. Activities are never written to the database.
 - Saved Strava activities, and trails built from them, stay in your browser and are never synced.
-- The app saves an activity only after you confirm it: title, type, date, distance, climb, duration,
+- The app saves an activity only after you confirm it: title, type, date, distance, climb, duration, heart rate,
   Strava activity id and (unless you untick it) a simplified route map and start point.
 
 ## A note on Strava's terms

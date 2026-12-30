@@ -49,6 +49,7 @@ export function createHandler({ env, rpc, fetch: http = fetch, now = () => Math.
           distance_m: a.distance || 0, moving_s: a.moving_time || 0, elev_m: a.total_elevation_gain || 0,
           start: Array.isArray(a.start_latlng) && a.start_latlng.length === 2 ? a.start_latlng : null,
           polyline: (a.map && a.map.summary_polyline) || '',
+          hr: a.average_heartrate || 0, hr_max: a.max_heartrate || 0,
         });
       }
       if (rows.length < 200) { complete = true; break; }
