@@ -1004,6 +1004,16 @@
   .fit-goal input { width: 100px; padding: 4px 8px; border: 1px solid var(--gray-200); border-radius: 6px; }
   .fit-track { position: relative; height: 10px; background: var(--gray-200); border-radius: 99px; margin-bottom: 4px; } .fit-track div { height: 100%; background: var(--green); border-radius: 99px; }
   .fit-track em { position: absolute; top: -3px; width: 2px; height: 16px; background: #b45309; } .fit-goal small { font-size: .78rem; color: var(--gray-600); }
+  .fit-trend { padding: 10px 0; border-top: 1px solid var(--gray-100); } .fit-trend p { margin: 0 0 6px; }
+  .fit-line { width: 100%; height: auto; display: block; background: var(--gray-50); border-radius: 8px; }
+  .fit-axis { display: flex; justify-content: space-between; font-size: .62rem; color: var(--gray-400); padding: 2px 4px 0; }
+  .fit-route { border-top: 1px solid var(--gray-100); padding: 8px 0; overflow-x: auto; }
+  @media (max-width: 420px) { .fit-route table { font-size: .72rem !important; } .fit-route th, .fit-route td { padding: 3px !important; } .fit-card { padding: 12px 10px !important; } }
+  .fit-route summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; cursor: pointer; } .fit-route summary span { font-size: .8rem; color: var(--gray-600); }
+  .fit-route table { min-width: 0; width: 100%; margin-top: 8px; font-size: .8rem; background: none; box-shadow: none; }
+  .fit-route th, .fit-route td { padding: 4px 6px; text-align: left; white-space: nowrap; background: none; border: none; cursor: default; }
+  .fit-mini { width: 40%; } .fit-mini div { height: 8px; background: var(--green-light); border-radius: 99px; }
+  @media (max-width: 768px) { .fit-mini { display: none; } .fit-axis span:nth-child(even) { visibility: hidden; } }
   html[data-theme=dark] .fit-card { background: #141c2b; }
   @media (max-width: 768px) { #fitView { padding: 12px; } .fit-bars span { display: none; } .fit-bars small { font-size: .56rem; } .tabs-nav .tab { font-size: .64rem; } }
 </style>
@@ -4683,7 +4693,7 @@ function renderActivities() {
 }
 
 // ═══ Fitness: built from foot activities (imported and hand-logged). Private to this browser. ═══
-const FIT = { period: 'week', metric: 'miles' };
+const FIT = { period: 'week', metric: 'miles', type: '' };
 const FIT_METRICS = { miles: ['Distance', v => `${v.toFixed(1)} mi`], gain: ['Climb', v => `${fdInt(v)} ft`], mins: ['Time', v => `${(v / 60).toFixed(1)} h`], count: ['Activities', v => String(v)] };
 const fitDay = d => d.toLocaleDateString('en-CA');                       // local YYYY-MM-DD
 const fitAdd = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -4763,9 +4773,99 @@ function renderFitness() {
     <section class="fit-card"><div class="fit-head"><h3>Consistency</h3><span class="fit-sub"><b>${activeYear}</b> active days in the past year · <b>${weeks}</b> week streak</span></div>
       <div class="fit-cal-wrap"><div class="fit-cal">${cells}</div></div></section>
     <section class="fit-card"><div class="fit-head"><h3>${today.getFullYear()} goals</h3></div>${goalRows}</section>
+    ${fitTrendsHtml(rows, today)}
+    ${fitRepeatsHtml(rows)}
     ${noHr ? `<p class="bk-note"><span class="bk-muted">${noHr} imported activit${noHr === 1 ? 'y has' : 'ies have'} no heart rate. To add it, open ⋯ More → Strava and search “All time”.</span></p>` : ''}`;
   const cal = el.querySelector('.fit-cal-wrap'); if (cal) cal.scrollLeft = cal.scrollWidth;   // newest weeks visible
 }
+
+// ── 4. Trends and 6. Repeat routes ─────────────────────────────────────────
+// Effort distance (Naismith): 2,000 ft of climbing costs about the same as 3 flat miles.
+const fitEffort = r => r.miles + r.gain / 667;
+const fitPace = minPerMile => (!minPerMile || !isFinite(minPerMile) ? '—' : `${Math.floor(Math.round(minPerMile * 60) / 60)}:${String(Math.round(minPerMile * 60) % 60).padStart(2, '0')}`);
+const fitTimed = rows => rows.filter(r => r.mins > 0 && r.miles > 0.1);
+const FIT_TRENDS = [
+  // [key, title, help, higherIsBetter, value(rows) | null, format]
+  ['pace', 'Effort pace', 'Minutes per mile after adding distance for climbing. Lower is better.', false,
+    rs => (rs.length ? rs.reduce((t, r) => t + r.mins, 0) / rs.reduce((t, r) => t + fitEffort(r), 0) : null), v => `${fitPace(v)} /mi`],
+  ['climb', 'Climb rate', 'Feet climbed per hour of moving time, on outings with real climbing.', true,
+    rs => { const c = rs.filter(r => r.gain / r.miles >= 150); return c.length ? c.reduce((t, r) => t + r.gain, 0) / c.reduce((t, r) => t + r.mins / 60, 0) : null; }, v => `${fdInt(v)} ft/h`],
+  ['eff', 'Heart-rate efficiency', 'Effort metres covered per heartbeat. Higher means fitter at the same effort.', true,
+    rs => { const h = rs.filter(r => r.hr); return h.length ? h.reduce((t, r) => t + fitEffort(r) * 1609.344, 0) / h.reduce((t, r) => t + r.hr * r.mins, 0) : null; }, v => `${v.toFixed(2)} m/beat`],
+];
+function fitLine(points, better, fmt) {
+  const have = points.filter(p => p.v != null);
+  if (have.length < 2) return '<p class="fit-sub">Needs at least two months with data.</p>';
+  const W = 600, H = 110, min = Math.min(...have.map(p => p.v)), max = Math.max(...have.map(p => p.v)), rng = max - min || 1;
+  const xy = (p, i) => [10 + i / (points.length - 1) * (W - 20), H - 12 - (p.v - min) / rng * (H - 24)];
+  const drawn = points.map((p, i) => (p.v == null ? null : { p, c: xy(p, i) })).filter(Boolean);
+  return `<svg class="fit-line" viewBox="0 0 ${W} ${H}" role="img"><polyline points="${drawn.map(d => d.c.join(',')).join(' ')}" fill="none" stroke="#40916c" stroke-width="2.5"/>${drawn.map(d => `<circle cx="${d.c[0]}" cy="${d.c[1]}" r="4" fill="#2d6a4f"><title>${d.p.label}: ${fmt(d.p.v)}</title></circle>`).join('')}</svg>
+    <div class="fit-axis">${points.map(p => `<span>${p.label}</span>`).join('')}</div>`;
+}
+function fitTrendsHtml(rows, today) {
+  const timed = fitTimed(rows), types = [...new Set(timed.map(r => r.type))].sort((a, b) => timed.filter(r => r.type === b).length - timed.filter(r => r.type === a).length);
+  if (!types.length) return `<section class="fit-card"><div class="fit-head"><h3>Trends</h3></div><p class="fit-sub">Trends need activities with a distance and a time.</p></section>`;
+  if (!types.includes(FIT.type)) FIT.type = types[0];                      // don't mix walking and running speeds
+  const mine = timed.filter(r => r.type === FIT.type);
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const from = fitStart('month', 11 - i, today), to = i === 11 ? today : fitAdd(fitStart('month', 10 - i, today), -1);
+    return { label: from.toLocaleDateString('en-US', { month: 'short' }), from: fitDay(from), to: fitDay(to) };
+  });
+  const within = (a, b) => mine.filter(r => r.date >= a && r.date <= b);
+  const cut = fitDay(fitAdd(today, -90)), cut2 = fitDay(fitAdd(today, -180));
+  const blocks = FIT_TRENDS.map(([, title, help, up, value, fmt]) => {
+    const now = value(within(fitDay(fitAdd(today, -89)), fitDay(today))), before = value(within(cut2, cut));
+    let change = '<small>Not enough history to compare yet</small>';
+    if (now != null && before != null) {
+      const pct = Math.round((now - before) / before * 100), good = up ? pct >= 0 : pct <= 0;
+      change = `<small class="${pct === 0 ? '' : good ? 'up' : 'down'}">${pct === 0 ? 'No change' : `${Math.abs(pct)}% ${good ? 'better' : 'worse'}`} than the 3 months before</small>`;
+    }
+    return `<div class="fit-trend"><div class="fit-goal-top"><b>${title}</b><span><b>${now == null ? '—' : fmt(now)}</b> ${change}</span></div>
+      <p class="fit-sub">${help}</p>${fitLine(months.map(m => ({ label: m.label, v: value(within(m.from, m.to)) })), up, fmt)}</div>`;
+  }).join('');
+  return `<section class="fit-card"><div class="fit-head"><h3>Trends</h3><div class="st-chips">${types.map(t => `<button class="st-chip ${FIT.type === t ? 'on' : ''}" onclick="fitSet('type','${esc(t)}')">${esc(stSport(t))}</button>`).join('')}</div></div>${blocks}</section>`;
+}
+
+// Do two activities follow the same path? Same start, similar length, and most points of each close to the other.
+function fitSameRoute(a, b) {
+  if (a.type !== b.type || Math.abs(a.miles - b.miles) > 0.12 * Math.max(a.miles, b.miles)) return false;
+  if (fdDist(a.pts[0], b.pts[0]) > 300) return false;
+  const covers = (x, y) => { const s = x.filter((_, i) => i % 3 === 0); return s.filter(p => stTrackDist(p, y) <= 150).length / s.length >= 0.85; };
+  return covers(a.pts, b.pts) && covers(b.pts, a.pts);
+}
+function fitRepeats(rows) {
+  const groups = [], byTrail = new Map();
+  fitTimed(rows).forEach(r => {
+    const x = { ...r, pts: stDecode(r.log.route || '') };
+    if (r.linked) {                                                        // same trail = same route
+      const k = `${r.log.trail_id}|${r.type}`;
+      if (!byTrail.has(k)) { const g = { name: r.trail, items: [] }; byTrail.set(k, g); groups.push(g); }
+      byTrail.get(k).items.push(x);
+    } else if (x.pts.length > 1) {
+      const g = groups.find(g => g.head && fitSameRoute(g.head, x));
+      if (g) g.items.push(x); else groups.push({ head: x, items: [x] });
+    }
+  });
+  return groups.filter(g => g.items.length > 1).map(g => {
+    const items = g.items.sort((a, b) => b.date.localeCompare(a.date));
+    const titles = items.map(i => i.title), common = titles.sort((a, b) => titles.filter(t => t === b).length - titles.filter(t => t === a).length)[0];
+    return { name: g.name || common, type: items[0].type, items, best: Math.min(...items.map(i => i.mins)), worst: Math.max(...items.map(i => i.mins)) };
+  }).sort((a, b) => b.items.length - a.items.length || b.items[0].date.localeCompare(a.items[0].date));
+}
+function fitRepeatsHtml(rows) {
+  const groups = fitRepeats(rows), open = FIT.open || new Set();
+  const body = groups.slice(0, 25).map((g, n) => {
+    const key = `${g.name}|${g.type}`;
+    return `<details class="fit-route" data-k="${esc(key)}" ${open.has(key) ? 'open' : ''} ontoggle="fitOpen(this.dataset.k, this.open)">
+      <summary><b>${esc(g.name)}</b><span>${esc(stSport(g.type))} · ${g.items.length}× · best ${actDuration(g.best)} · last ${actDuration(g.items[0].mins)}</span></summary>
+      <table><thead><tr><th>Date</th><th>Time</th><th></th><th>Pace</th><th>Avg HR</th></tr></thead><tbody>${g.items.map(i => `<tr><td>${fmtDate(i.date)}</td>
+        <td>${actDuration(i.mins)} ${i.mins === g.best ? '🏆' : `<small class="down">+${i.mins - g.best} min</small>`}</td>
+        <td class="fit-mini"><div style="width:${Math.max(4, i.mins / g.worst * 100)}%"></div></td><td>${fitPace(i.mins / i.miles)} /mi</td><td>${i.hr ? i.hr + ' bpm' : '—'}</td></tr>`).join('')}</tbody></table></details>`;
+  }).join('');
+  return `<section class="fit-card"><div class="fit-head"><h3>Repeat routes</h3><span class="fit-sub">${groups.length ? `${groups.length} route${groups.length === 1 ? '' : 's'} done more than once` : ''}</span></div>
+    ${body || '<p class="fit-sub">Do a route twice and your times appear here. Routes are matched by trail, or by GPS track when “Save route maps” was ticked.</p>'}</section>`;
+}
+function fitOpen(key, open) { FIT.open = FIT.open || new Set(); if (open) FIT.open.add(key); else FIT.open.delete(key); }
 
 // ═══ UI layer ═══════════════════════════════════════════════════════════════
 const UI = { q: '', diff: '', done: '', sort: 'name', detail: null, detailMap: null, sel: new Set() };
