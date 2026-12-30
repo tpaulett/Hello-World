@@ -1001,6 +1001,8 @@
   .fit-plot { position: relative; width: 100%; height: var(--plot); margin: 16px 0 3px; border-bottom: 1px solid var(--gray-400);
     background: linear-gradient(var(--gray-200), var(--gray-200)) top / 100% 1px no-repeat, linear-gradient(var(--gray-200), var(--gray-200)) center / 100% 1px no-repeat; }
   .fit-plot i { position: absolute; bottom: 0; left: 8%; right: 8%; background: var(--green-light); border-radius: 4px 4px 0 0; }
+  .fit-plot em { position: absolute; bottom: 0; left: 8%; right: 8%; border: 2px dashed var(--green); border-radius: 4px 4px 0 0; box-sizing: border-box; }
+  .fit-proj { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--gray-200); } .fit-proj strong { display: block; font-size: 1rem; }
   .fit-plot span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-style: normal; font-size: .66rem; color: var(--gray-600); white-space: nowrap; }
   .fit-bars > div:last-child i { background: var(--green); } .fit-bars small { font-size: .66rem; color: var(--gray-600); white-space: nowrap; }
   .fit-linebox { display: flex; gap: 6px; } .fit-linebox svg { flex: 1; min-width: 0; }
@@ -4729,6 +4731,17 @@ function fitSum(rows, from, to) {                                        // incl
   return { count: r.length, miles: r.reduce((t, x) => t + x.miles, 0), gain: r.reduce((t, x) => t + x.gain, 0), mins: r.reduce((t, x) => t + x.mins, 0),
     hr: hr.length ? Math.round(hr.reduce((t, x) => t + x.hr * x.mins, 0) / hr.reduce((t, x) => t + x.mins, 0)) : 0 };
 }
+// Where the current period is heading: what's done, plus your usual daily rate for the days left.
+// "Usual" is the 4 weeks before this period (the year before, for years); with no history, this period's own pace.
+function fitProject(rows, period, today) {
+  const start = fitStart(period, 0, today), end = fitAdd(fitStart(period, -1, today), -1);
+  const total = Math.round((end - start) / 864e5) + 1, done = Math.round((today - start) / 864e5) + 1;
+  const span = period === 'year' ? 365 : 28;
+  const now = fitSum(rows, fitDay(start), fitDay(today)), usual = fitSum(rows, fitDay(fitAdd(start, -span)), fitDay(fitAdd(start, -1)));
+  const out = { left: total - done };
+  Object.keys(FIT_METRICS).forEach(k => { const v = now[k] + (usual.count ? usual[k] / span : now[k] / done) * out.left; out[k] = k === 'count' ? Math.round(v) : v; });
+  return out;
+}
 const fitGoals = () => { try { return JSON.parse(localStorage.getItem('hike_goals')) || {}; } catch { return {}; } };
 function fitSetGoal(key, v) {
   const g = fitGoals(), n = Math.max(0, Math.round(Number(v) || 0));
@@ -4746,8 +4759,10 @@ function renderFitness() {
   const elapsed = Math.round((today - start) / 864e5), lastDayPrev = fitAdd(start, -1);
   const prevEnd = new Date(Math.min(fitAdd(prevStart, elapsed), lastDayPrev));
   const now = fitSum(rows, fitDay(start), fitDay(today)), before = fitSum(rows, fitDay(prevStart), fitDay(prevEnd));
-  const delta = (a, b) => (!b ? '<small>nothing to compare</small>' : `<small class="${a >= b ? 'up' : 'down'}">${a >= b ? '▲' : '▼'} ${Math.abs(Math.round((a - b) / b * 100))}% vs last ${p}</small>`);
-  const kpis = Object.entries(FIT_METRICS).map(([k, [label, fmt]]) => `<div class="fit-kpi"><span>${label}</span><b>${fmt(now[k])}</b>${delta(now[k], before[k])}</div>`).join('') +
+  const proj = fitProject(rows, p, today), lastFull = fitSum(rows, fitDay(prevStart), fitDay(lastDayPrev));
+  const delta = (a, b, than) => (!b ? '<small>nothing to compare</small>' : `<small class="${a >= b ? 'up' : 'down'}">${a >= b ? '▲' : '▼'} ${Math.abs(Math.round((a - b) / b * 100))}% vs ${than}</small>`);
+  const kpis = Object.entries(FIT_METRICS).map(([k, [label, fmt]]) => `<div class="fit-kpi"><span>${label}</span><b>${fmt(now[k])}</b>${delta(now[k], before[k], `same days last ${p}`)}
+      ${proj.left ? `<div class="fit-proj"><span>Projected</span><strong>${fmt(proj[k])}</strong>${delta(proj[k], lastFull[k], `all of last ${p}`)}</div>` : ''}</div>`).join('') +
     `<div class="fit-kpi"><span>Avg heart rate</span><b>${now.hr ? now.hr + ' bpm' : '—'}</b>${before.hr ? `<small>${before.hr} bpm last ${p}</small>` : '<small>by moving time</small>'}</div>`;
   const bars = Array.from({ length: p === 'year' ? 5 : 12 }, (_, i, a) => (p === 'year' ? 4 : 11) - i).map(back => {
     const from = fitStart(p, back, today), to = back ? fitAdd(fitStart(p, back - 1, today), -1) : today;
@@ -4755,7 +4770,9 @@ function renderFitness() {
     return { label, v: fitSum(rows, fitDay(from), fitDay(to))[FIT.metric] };
   });
   const fmt = FIT_METRICS[FIT.metric][1], unit = { miles: 'miles', gain: 'feet', mins: 'hours', count: 'activities' }[FIT.metric];
-  const axisBars = bars.map(b => ({ label: b.label, v: FIT.metric === 'mins' ? b.v / 60 : b.v, tip: `${b.label}: ${fmt(b.v)}` }));
+  const toAxis = v => (FIT.metric === 'mins' ? v / 60 : v);
+  const axisBars = bars.map((b, i) => ({ label: b.label, v: toAxis(b.v), tip: `${b.label}: ${fmt(b.v)}`,
+    ...(i === bars.length - 1 && proj.left ? { proj: toAxis(proj[FIT.metric]), tip: `${b.label}: ${fmt(b.v)} so far, ${fmt(proj[FIT.metric])} projected` } : {}) }));
 
   // 2. Consistency: 53 weeks, shaded by moving time (or presence, when time is unknown)
   const byDay = new Map();
@@ -4792,6 +4809,7 @@ function renderFitness() {
       <div class="fit-kpis">${kpis}</div>
       <div class="fit-head"><h4>${p === 'year' ? 'By year' : `Last 12 ${p}s`}</h4>${chips('metric', Object.entries(FIT_METRICS).map(([k, [l]]) => [k, l]))}</div>
       ${fitBarChart(axisBars, unit)}
+      ${proj.left ? `<p class="fit-sub">Solid is actual, dashed is projected: what you’ve done plus your usual daily rate for the ${proj.left} day${proj.left === 1 ? '' : 's'} left.</p>` : ''}
     </section>
     <section class="fit-card"><div class="fit-head"><h3>Consistency</h3><span class="fit-sub"><b>${activeYear}</b> active days in the past year · <b>${weeks}</b> week streak</span></div>
       <div class="fit-calbox"><div class="fit-days">${['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map(d => `<span>${d}</span>`).join('')}</div><div class="fit-cal-wrap"><div class="fit-cal">${cells}</div></div></div></section>
@@ -4811,9 +4829,9 @@ function fitNice(v) { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 4
 const fitTick = v => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(+v.toFixed(1)));
 // Bars with a y-axis: [{ label, v, tip }] in the axis's own unit.
 function fitBarChart(bars, unit, short) {
-  const max = fitNice(Math.max(1, ...bars.map(b => b.v)));
+  const max = fitNice(Math.max(1, ...bars.map(b => Math.max(b.v, b.proj || 0))));
   return `<div class="fit-unit">${unit}</div><div class="fit-chart ${short ? 'short' : ''}"><div class="fit-y">${[max, max / 2, 0].map(v => `<span>${fitTick(v)}</span>`).join('')}</div>
-    <div class="fit-bars ${short ? 'short' : ''}">${bars.map(b => `<div title="${b.tip}"><p class="fit-plot"><i style="height:${b.v / max * 100}%">${b.v ? `<span>${fitTick(Math.round(b.v))}</span>` : ''}</i></p><small>${b.label}</small></div>`).join('')}</div></div>`;
+    <div class="fit-bars ${short ? 'short' : ''}">${bars.map(b => `<div title="${b.tip}"><p class="fit-plot">${b.proj > b.v ? `<em style="height:${b.proj / max * 100}%"></em>` : ''}<i style="height:${b.v / max * 100}%">${b.v ? `<span>${fitTick(Math.round(b.v))}</span>` : ''}</i></p><small>${b.label}</small></div>`).join('')}</div></div>`;
 }
 
 // ── 4. Trends and 6. Repeat routes ─────────────────────────────────────────
