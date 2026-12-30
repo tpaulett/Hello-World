@@ -26,7 +26,11 @@ Both features stay switched off until the app has your Supabase project URL and 
 
 ## What is stored
 - `sync_lists`: your shared list, one document per sync code (only a hash of the code).
-- `strava_*`: your Strava login tokens. Activities are never written to the database.
+- `strava_*`: your Strava login tokens. Activity searches are never written to the database.
+- `strava_vault`: only if you press **Save to cloud**: your imported activities, trails built from them,
+  goals, plan and import settings, readable only by a browser connected to your Strava account.
+  Excluded areas are never uploaded. Note that Strava's API policy limits keeping its data beyond 7 days.
+  Set up: run `migrations/20261230120000_strava_vault.sql` in the SQL Editor and redeploy the function.
 - Saved Strava activities, and trails built from them, stay in your browser and are never synced.
 - The app saves an activity only after you confirm it: title, type, date, distance, climb, duration, heart rate,
   Strava activity id and (unless you untick it) a simplified route map and start point.
