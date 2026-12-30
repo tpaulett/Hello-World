@@ -438,6 +438,7 @@
   .act-strava { text-decoration: none; color: #fc5200; display: inline-flex; align-items: center; justify-content: center; }
   @media (max-width: 768px) { .act-bar { padding: 12px 16px 0; } }
   .toolbar .search-wrap input { padding-left: 36px; }   /* a later generic input rule was hiding the text under the icon */
+  .cv-card { border-top: 1px solid var(--gray-200); margin-top: 16px; padding-top: 12px; } .cv-card .bk-note { margin: 0 0 8px; }
   .st-zones { border-top: 1px solid var(--gray-200); margin-top: 16px; padding-top: 12px; }
   .st-zones .bk-note { margin: 0 0 8px; }
   .st-zone { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .83rem; padding: 6px 0; }
@@ -5234,7 +5235,7 @@ const cvAgo = at => { const m = Math.round((Date.now() - at) / 60000); return m 
 function cvHtml() {
   if (!stState().connected) return '';
   const c = cvState(), warn = CV.msg ? `<p class="bk-note bk-warn">${esc(CV.msg)}</p>` : '';
-  return `<div class="st-zones"><h3 class="st-h">Cloud copy</h3>${cvOn()
+  return `<div class="cv-card"><h3 class="st-h">Cloud copy</h3>${cvOn()
     ? `<p class="bk-note">☁ On${c.at ? ` · saved ${cvAgo(c.at)}` : ''}<br><span class="bk-muted">Activities, goals and plan are saved privately. Connect this Strava account on another device to get them there.</span></p>
        <div class="bk-actions"><button class="btn" onclick="cvSync()">Save now</button><button class="btn" onclick="cvTurnOff()">Stop on this device</button><button class="btn btn-danger" onclick="cvDelete()">Delete cloud copy</button></div>`
     : `<p class="bk-note"><span class="bk-muted">Right now this lives only in this browser. Save a private copy to your database, readable only with your Strava login.</span></p><button class="btn btn-primary" onclick="cvTurnOn()">Save to cloud</button>`}${warn}</div>`;
