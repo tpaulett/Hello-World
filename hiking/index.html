@@ -437,14 +437,6 @@
   .act-trail { padding: 5px 8px; font-size: .8rem; max-width: 210px; } .act-trail.none { color: var(--gray-500); border-style: dashed; }
   .act-strava { text-decoration: none; color: #fc5200; display: inline-flex; align-items: center; justify-content: center; }
   @media (max-width: 768px) { .act-bar { padding: 12px 16px 0; } }
-  /* Phones: tabs share the first row, the action buttons get their own */
-  @media (max-width: 768px) {
-    .tab-bar { flex-wrap: wrap; row-gap: 0; padding-left: 8px; padding-right: 8px; }
-    .tab-bar .tab { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; font-size: .8rem; white-space: nowrap; }
-    .tab-bar .tab-spacer { flex-basis: 100%; height: 0; }
-    .tab-bar .btn { margin-top: 6px; margin-bottom: 6px; }
-    .tab-bar .btn-primary { margin-left: auto; }
-  }
   .toolbar .search-wrap input { padding-left: 36px; }   /* a later generic input rule was hiding the text under the icon */
   .st-zones { border-top: 1px solid var(--gray-200); margin-top: 16px; padding-top: 12px; }
   .st-zones .bk-note { margin: 0 0 8px; }
@@ -871,6 +863,127 @@
     .tab { padding: 12px 14px; font-size: .82rem; }
     #journalView { padding: 16px; }
   }
+  /* ═══ UI layer: slim header, menu, shared filters, cards, detail panel, split map, dark mode ═══ */
+  header { padding-top: 12px; padding-bottom: 12px; }
+  header p { display: none; }
+  .stats-bar { padding-top: 6px; padding-bottom: 6px; }
+  .stats-toggle { background: none; border: none; font-weight: 700; font-size: .9rem; color: var(--gray-800); cursor: pointer; padding: 4px 0; }
+  .stats-bar:not(.open) .stat, .stats-bar:not(.open) .stat-divider { display: none; }
+  .tabs-nav { display: flex; align-self: stretch; }
+  .more-wrap { position: relative; margin-right: 8px; }
+  .more-wrap > .btn { margin: 8px 0; }
+  .more-dot::after { content: ''; position: absolute; top: 9px; right: -2px; width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; }
+  .more-menu { display: none; position: absolute; right: 0; top: calc(100% - 4px); min-width: 210px; background: #fff; border: 1px solid var(--gray-200); border-radius: 10px; box-shadow: var(--shadow-lg); padding: 6px; z-index: 1700; }
+  .more-menu.open { display: block; }
+  .more-menu .btn, .more-menu label { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; margin: 0; border: none; text-align: left; font-size: .86rem; padding: 9px 10px; }
+  .more-menu select { padding: 3px 6px; font-size: .8rem; }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 32px; background: #fff; border-bottom: 1px solid var(--gray-200); }
+  .filter-bar input { flex: 1 1 200px; max-width: 340px; padding: 7px 12px; border: 1px solid var(--gray-200); border-radius: 99px; font-size: .86rem; }
+  .filter-bar .st-chips { margin: 0; }
+  /* the per-view versions of these filters are replaced by the shared bar */
+  #listView .toolbar .search-wrap, #filterDiff, #filterDone, #mapSearch, #mapFilterDiff, #mapFilterDone, .map-search-bar .msb-icon,
+  #activityView .toolbar .search-wrap, #listView .filter-label.ui-gone, .map-search-bar .msb-sep { display: none !important; }
+  .map-search-bar { width: auto !important; }
+  #trailCards { display: none; }
+  .t-card { background: #fff; border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 10px; cursor: pointer; }
+  .t-card.done { border-left: 4px solid var(--green-light); }
+  .t-card-top { display: flex; align-items: flex-start; gap: 10px; } .t-card-top b { flex: 1; font-size: .98rem; }
+  .t-card-top input { width: 20px; height: 20px; accent-color: var(--green); }
+  .t-card-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: .8rem; color: var(--gray-600); margin-top: 8px; }
+  .card-sort { width: 100%; margin-bottom: 10px; }
+  #detail { position: fixed; top: 0; right: 0; bottom: 0; width: 420px; max-width: 100%; background: #fff; box-shadow: -8px 0 30px rgba(0,0,0,.25); z-index: 1600; display: none; flex-direction: column; }
+  #detail.open { display: flex; }
+  .d-head { display: flex; gap: 10px; align-items: flex-start; padding: 14px 18px; border-bottom: 1px solid var(--gray-200); }
+  .d-head h2 { flex: 1; font-size: 1.15rem; margin: 0; }
+  .d-body { overflow-y: auto; padding: 14px 18px 24px; }
+  #detailMap { height: 200px; border-radius: 10px; margin-bottom: 12px; background: var(--gray-100); }
+  .d-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .d-grid div { background: var(--gray-50); border-radius: 8px; padding: 8px 10px; font-weight: 600; font-size: .9rem; }
+  .d-grid span { display: block; font-size: .65rem; text-transform: uppercase; color: var(--gray-400); }
+  .d-days { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+  .d-days div { flex: 0 0 62px; text-align: center; background: var(--gray-50); border-radius: 8px; padding: 6px 2px; font-size: .72rem; }
+  .d-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .d-links { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .83rem; margin-bottom: 14px; } .d-links a { color: var(--blue); }
+  .d-log { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--gray-100); font-size: .84rem; }
+  .d-note { font-size: .84rem; color: var(--gray-600); margin-bottom: 10px; }
+  #mapSide { display: none; }
+  @media (min-width: 1100px) {
+    #mapView { position: relative; }
+    #mapView #trailMap { width: calc(100% - 320px); }
+    #mapSide { display: block; position: absolute; top: 0; right: 0; bottom: 0; width: 320px; overflow-y: auto; background: #fff; border-left: 1px solid var(--gray-200); }
+    #mapView .map-search-bar { left: calc(50% - 160px) !important; }
+    #mapView .map-pin-count { right: 332px; }
+  }
+  .side-row { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); cursor: pointer; font-size: .8rem; color: var(--gray-600); }
+  .side-row b { display: block; font-size: .88rem; color: var(--gray-800); } .side-row:hover { background: var(--gray-50); }
+  .toast button { margin-left: 14px; background: none; border: 1px solid rgba(255,255,255,.6); color: #fff; border-radius: 6px; padding: 2px 10px; cursor: pointer; font-weight: 700; }
+  .bulk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 32px 0; font-size: .84rem; }
+  .bulk-bar select, .bulk-bar .btn { padding: 5px 10px; font-size: .8rem; }
+  .act-check { margin-right: 8px; vertical-align: middle; accent-color: var(--green); }
+  @media (max-width: 768px) {
+    body { padding-bottom: 64px; }
+    header { padding-left: 14px; padding-right: 14px; } header h1 { font-size: 1.1rem; }
+    .stats-bar, .tab-bar { padding-left: 12px; padding-right: 12px; }
+    .tab-bar { justify-content: flex-end; }
+    .tabs-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1500; background: #fff; border-top: 1px solid var(--gray-200); padding-bottom: env(safe-area-inset-bottom); }
+    .tabs-nav .tab { flex: 1; font-size: .7rem; padding: 8px 2px; white-space: nowrap; }
+    .filter-bar { padding: 8px 12px; } .filter-bar input { flex-basis: 100%; max-width: none; }
+    #listView .table-wrap { display: none; }
+    #trailCards { display: block; padding: 12px; }
+    .toast-container { bottom: 76px; right: 12px; left: 12px; }
+    .bulk-bar { padding: 10px 12px 0; }
+    #detail { top: 8%; width: 100%; border-radius: 16px 16px 0 0; }
+  }
+
+  /* dark mode */
+  html[data-theme=dark] { --gray-50:#1b2434; --gray-100:#232e42; --gray-200:#334155; --gray-400:#8291a7; --gray-600:#aab6c8; --gray-800:#e6edf5; --green-pale:#1e4535; --blue:#7cc0f0; color-scheme: dark; }
+  html[data-theme=dark] body { background:#0d131f; color:var(--gray-800); }
+  html[data-theme=dark] #detail,
+  html[data-theme=dark] #mapSide,
+  html[data-theme=dark] .btn,
+  html[data-theme=dark] .btn-icon,
+  html[data-theme=dark] .chart-card,
+  html[data-theme=dark] .col-picker-btn,
+  html[data-theme=dark] .col-picker-panel,
+  html[data-theme=dark] .cond-detail-card,
+  html[data-theme=dark] .confirm-box,
+  html[data-theme=dark] .fd-panel,
+  html[data-theme=dark] .fd-res-home,
+  html[data-theme=dark] .fd-results,
+  html[data-theme=dark] .fdp-name:focus,
+  html[data-theme=dark] .fdp-seg button,
+  html[data-theme=dark] .feed-card,
+  html[data-theme=dark] .filter-bar,
+  html[data-theme=dark] .finder,
+  html[data-theme=dark] .kpi-card,
+  html[data-theme=dark] .leaflet-popup-content-wrapper,
+  html[data-theme=dark] .leaflet-popup-tip,
+  html[data-theme=dark] .map-legend,
+  html[data-theme=dark] .map-pin-count,
+  html[data-theme=dark] .map-search-bar,
+  html[data-theme=dark] .modal,
+  html[data-theme=dark] .more-menu,
+  html[data-theme=dark] .progress-card,
+  html[data-theme=dark] .st-chip,
+  html[data-theme=dark] .stats-bar,
+  html[data-theme=dark] .t-card,
+  html[data-theme=dark] .tab-bar,
+  html[data-theme=dark] .tabs-nav,
+  html[data-theme=dark] .tl-card,
+  html[data-theme=dark] .toolbar,
+  html[data-theme=dark] select,
+  html[data-theme=dark] table { background:#141c2b !important; color:var(--gray-800); }
+  html[data-theme=dark] input, html[data-theme=dark] select, html[data-theme=dark] textarea { background:#141c2b; color:var(--gray-800); border-color:var(--gray-200); }
+  html[data-theme=dark] .tab.active, html[data-theme=dark] .stat-value, html[data-theme=dark] .fdp-back { color:#74c69d; }
+  html[data-theme=dark] .st-chip.on, html[data-theme=dark] .btn-primary, html[data-theme=dark] .fdp-seg button.on, html[data-theme=dark] .fdp-extend.on { background:var(--green) !important; color:#fff !important; border-color:var(--green); }
+  #trailMap { height: calc(100vh - 202px) !important; height: calc(100dvh - 202px) !important; min-height: 360px !important; }
+  .filters-toggle { display: none; }
+  html[data-theme=dark] .leaflet-control-layers, html[data-theme=dark] .leaflet-control-layers label, html[data-theme=dark] .leaflet-control-layers span { color: var(--gray-800); }
+  @media (max-width: 768px) {
+    #trailMap { height: calc(100dvh - 330px) !important; }
+    .filters-toggle { display: block; width: calc(100% - 24px); margin: 10px 12px 0; }
+    #listView .toolbar:not(.open) { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -882,11 +995,11 @@
     <p>Track, plan, and explore your hikes</p>
   </div>
   <div class="header-right">
-    <button class="btn-ghost-light" onclick="exportCsv()" title="Download a spreadsheet of your trails">📄 CSV</button>
-  </div>
+      </div>
 </header>
 
 <div class="stats-bar" id="statsBar">
+  <button class="stats-toggle" id="statsToggle" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.parentNode.classList.toggle('open'))">—</button>
   <div class="stat"><span class="stat-value" id="statTotal">—</span><span class="stat-label">Total Trails</span></div>
   <div class="stat-divider"></div>
   <div class="stat"><span class="stat-value" id="statCompleted">—</span><span class="stat-label">Completed</span></div>
@@ -900,14 +1013,29 @@
 
 <!-- Tab bar -->
 <div class="tab-bar">
+  <nav class="tabs-nav">
   <button class="tab active" id="tabMap"     onclick="switchTab('map')">🗺️ Map</button>
   <button class="tab"        id="tabList"    onclick="switchTab('list')">📋 List</button>
   <button class="tab"        id="tabActivity" onclick="switchTab('activity')">🥾 Activities</button>
-  <button class="tab"        id="tabJournal" onclick="switchTab('journal')">📓 Journal &amp; Stats</button>
+  <button class="tab"        id="tabJournal" onclick="switchTab('journal')">📓 Journal</button>
+  </nav>
   <div class="tab-spacer"></div>
-  <button class="btn bk-btn" id="stBtn" onclick="openStrava()" style="display:none">⟳ Strava</button>
-  <button class="btn bk-btn" id="bkBtn" onclick="openBackup()" title="Backup &amp; restore">☁ Sync</button>
+  <div class="more-wrap">
+    <button class="btn" id="moreBtn" onclick="uiToggleMore()" aria-haspopup="true">⋯ More</button>
+    <div class="more-menu" id="moreMenu" onclick="if(event.target.closest('button'))uiToggleMore(false)">
+  <button class="btn bk-btn" data-menu id="stBtn" onclick="openStrava()" style="display:none">⟳ Strava</button>
+  <button class="btn bk-btn" data-menu id="bkBtn" onclick="openBackup()" title="Backup &amp; restore">☁ Sync</button>
+      <button class="btn" onclick="exportCsv()">📄 Export CSV</button>
+      <label>🌓 Theme <select id="themeSelect" onchange="uiTheme(this.value)"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    </div>
+  </div>
   <button class="btn btn-primary" onclick="openFinder()" style="margin:8px 0">+ Add Trail</button>
+</div>
+
+<div class="filter-bar" id="filterBar">
+  <input type="search" id="uiSearch" placeholder="Search trails, towns, activities…" aria-label="Search" oninput="uiSet('q', this.value)">
+  <div class="st-chips" id="diffChips"></div>
+  <div class="st-chips" id="doneChips"></div>
 </div>
 
 <!-- Map view -->
@@ -938,11 +1066,13 @@
     <button class="map-action-btn" onclick="pickRandomHike()" title="Pick a random trail from current pins">🎲 Pick</button>
   </div>
   <div id="trailMap"></div>
+  <aside id="mapSide" aria-label="Trails on the map"></aside>
   <div class="map-pin-count" id="mapPinCount"></div>
 </div>
 
 <!-- List view -->
 <div id="listView" style="display:none">
+  <button class="btn filters-toggle" onclick="this.nextElementSibling.classList.toggle('open')">⚙️ More filters</button>
   <div class="toolbar">
     <div class="search-wrap">
       <span class="search-icon">🔍</span>
@@ -1014,6 +1144,7 @@
       </div>
     </div>
   </div>
+  <div id="trailCards"></div>
   <div class="table-wrap">
     <table>
       <thead>
@@ -1068,6 +1199,7 @@
     <div id="actHeat"></div>
     <p class="bk-note" id="actHeatNote"></p>
   </div>
+  <div class="bulk-bar" id="bulkBar"></div>
   <div class="table-wrap" id="actTableWrap">
     <table id="actTable">
       <thead><tr id="actHead"></tr></thead>
@@ -1322,6 +1454,8 @@
   </div>
 </div>
 
+<aside id="detail" aria-label="Trail details"></aside>
+
 <!-- Toast container -->
 <div class="toast-container" id="toastContainer"></div>
 
@@ -1461,9 +1595,11 @@ async function fetchAllTrails() {
   applyMapFilter();
   if (document.getElementById('journalView').style.display !== 'none') renderJournal();
   if (document.getElementById('activityView').style.display !== 'none') renderActivities();
+  uiAfterData();
 }
 
 function updateStats() {
+  document.getElementById('statsToggle').textContent = `${allTrails.filter(t => t.completed).length} of ${allTrails.length} trails done ▾`;
   document.getElementById('statTotal').textContent     = allTrails.length;
   document.getElementById('statCompleted').textContent = allTrails.filter(t => t.completed).length;
   document.getElementById('statLake').textContent      = allTrails.filter(t => t.has_lake).length;
@@ -1680,7 +1816,9 @@ async function loadAllConditions() {
       });
     } catch (e) { /* network error */ }
   }
+  applyFilters();
   applyMapFilter();
+  uiRenderDetail();
 }
 
 // ── GPX Parser & Elevation Profile SVG ────────────────────────────────────────
@@ -1777,6 +1915,7 @@ function diffBadge(d) {
 function renderTable(data) {
   const tbody = document.getElementById('trailsBody');
   const empty = document.getElementById('emptyState');
+  uiRenderCards(data);
   if (!data.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
   empty.style.display = 'none';
   tbody.innerHTML = data.map(t => {
@@ -2858,11 +2997,7 @@ async function saveTrail() {
   await fetchAllTrails();
 }
 
-function openDeleteConfirm(id, name) {
-  deleteTargetId = id;
-  document.getElementById('confirmMsg').textContent = `Delete "${name}"? This cannot be undone.`;
-  document.getElementById('confirmOverlay').classList.add('open');
-}
+function openDeleteConfirm(id) { uiDeleteTrail(id); }
 function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('open'); deleteTargetId = null; }
 async function confirmDelete() {
   if (!deleteTargetId) return;
@@ -2956,10 +3091,8 @@ async function submitLog() {
 }
 
 async function deleteLog(logId) {
-  stForget(getStoredLogs().filter(l => l.id === logId));
-  saveStoredLogs(getStoredLogs().filter(l => l.id !== logId));
+  uiDeleteLogs([logId]);
   await refreshLogList();
-  await fetchAllTrails();
 }
 
 // ── Export / Import Backup ────────────────────────────────────────────────────
@@ -3037,8 +3170,7 @@ function focusTrailOnMap(id) {
   switchTab('map');
   setTimeout(() => {
     if (!markerById.get(id)) {                       // hidden by a map filter: clear them so the pin can show
-      ['mapSearch', 'mapFilterDiff', 'mapFilterCond', 'mapFilterDone'].forEach(f => { const el = document.getElementById(f); if (el) el.value = ''; });
-      applyMapFilter();
+      uiClearFilters();
     }
     showGpxOnMap(t);
     const m = markerById.get(id);
@@ -3107,6 +3239,7 @@ function updateMapMarkers(data) {
         </div>
         <div class="popup-stats">${esc(t.length || '?')} &nbsp;·&nbsp; ${esc(t.elevation_gain || '?')} gain</div>
         ${metaLine}${logLine}${condLine}${forecastLine}${elevLine}${waterLine}
+        <button class="popup-log-btn" onclick="openDetail(${t.id})">Details</button>
         <button class="popup-log-btn" onclick="openLogModal(${t.id}, ${JSON.stringify(t.trail_name).replace(/"/g,'&quot;')})">📅 Log a Hike</button>
         ${atLink}
       </div>
@@ -3141,6 +3274,7 @@ function applyMapFilter() {
   updateMapMarkers(filtered);
   const el = document.getElementById('mapPinCount');
   if (el) el.textContent = `${filtered.length} of ${allTrails.length} trails`;
+  uiRenderSide();
 }
 
 function pickRandomHike() {
@@ -3165,6 +3299,8 @@ function switchTab(tab) {
   if (tab === 'map') { setTimeout(() => map.invalidateSize(), 10); applyMapFilter(); }
   if (tab === 'journal') renderJournal();
   if (tab === 'activity') renderActivities();
+  uiTabChanged(tab);
+  if (tab === 'map') setTimeout(uiRenderSide, 30);
 }
 
 function renderJournal() {
@@ -3364,7 +3500,7 @@ document.addEventListener('mouseout', e => { if (tlInside(e.target) && !tlInside
 document.addEventListener('focusin', e => { const n = e.target.closest && e.target.closest('.tn'); if (n) showTrailLinks(n); });
 document.addEventListener('click', e => {
   const n = e.target.closest && e.target.closest('.tn');
-  if (n) { const c = document.getElementById('trailLinkCard'); if (c && c.style.display === 'block' && c.dataset.for === n.dataset.id && e.detail === 0) hideTrailLinks(); else showTrailLinks(n); return; }
+  if (n) { openDetail(Number(n.dataset.id)); return; }
   if (!tlInside(e.target)) hideTrailLinks();
 });
 window.addEventListener('scroll', () => { if (Date.now() - tlShownAt > 400) hideTrailLinks(); }, true);
@@ -3606,6 +3742,7 @@ function bkRefreshBadge() {
   if (!b) return;
   const st = bkState();
   b.classList.toggle('warn', st === 'warn');
+  uiMoreDot();
   b.title = st === 'warn' ? 'You have changes that aren’t backed up yet' : 'Backup & restore';
 }
 async function bkPersistStatus(ask) {
@@ -4284,11 +4421,7 @@ function stForget(logs) {
   const ids = logs.map(l => l.strava_id).filter(Boolean);
   if (ids.length) stSave({ skipped: [...new Set([...(stState().skipped || []), ...ids])].slice(-5000) });
 }
-function stRemoveLog(logId) {
-  if (!confirm('Remove this activity from your list?')) return;
-  stForget(getStoredLogs().filter(l => l.id === logId));
-  saveStoredLogs(getStoredLogs().filter(l => l.id !== logId)); fetchAllTrails();
-}
+function stRemoveLog(logId) { uiDeleteLogs([logId]); }
 function stCancel() { ST.view = 'home'; ST.items = []; ST.gone = []; stRender(); }
 
 // ── connect ────────────────────────────────────────────────────────────────
@@ -4323,6 +4456,7 @@ function stBadge() {
   const b = document.getElementById('stBtn'); if (!b) return;
   b.style.display = syCfg() ? '' : 'none';
   b.textContent = ST.newCount ? `⟳ Strava (${ST.newCount} new)` : '⟳ Strava';
+  uiMoreDot();
 }
 
 // ── UI ─────────────────────────────────────────────────────────────────────
@@ -4453,7 +4587,7 @@ function actMore() { ACT.shown += 100; renderActivities(); }
 function actDuration(m) { return !m ? '—' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; }
 function renderActivities() {
   const all = actRows(), q = document.getElementById('actSearch').value.trim().toLowerCase(), link = document.getElementById('actLink').value;
-  const base = all.filter(r => (!link || (link === 'linked') === r.linked) && (!q || `${r.title} ${r.trail} ${r.log.note || ''}`.toLowerCase().includes(q)));
+  const base = all.filter(r => (!UI.diff || r.log.difficulty === UI.diff) && (!link || (link === 'linked') === r.linked) && (!q || `${r.title} ${r.trail} ${r.log.note || ''}`.toLowerCase().includes(q)));
   const types = [...new Set(all.map(r => r.type))].sort();
   if (ACT.type && !types.includes(ACT.type)) ACT.type = '';
   document.getElementById('actChips').innerHTML = all.length ? [['', 'All', base.length], ...types.map(t => [t, stSport(t), base.filter(r => r.type === t).length])]
@@ -4475,7 +4609,7 @@ function renderActivities() {
       ${!r.linked || l.strava_id ? `<option value="">${r.linked ? '— Remove link —' : 'Link to a trail…'}</option>` : ''}
       ${trails.map(t => `<option value="${t.id}" ${t.id === l.trail_id ? 'selected' : ''}>${esc(t.trail_name)}</option>`).join('')}</select>`;
     return `<tr>
-      <td style="white-space:nowrap">${fmtDate(r.date)}</td>
+      <td style="white-space:nowrap"><input type="checkbox" class="act-check" ${UI.sel.has(l.id) ? 'checked' : ''} onchange="uiPick(${l.id},this.checked)" aria-label="Select">${fmtDate(r.date)}</td>
       <td><strong>${esc(r.title)}</strong>${l.note ? `<br><small style="color:var(--gray-500)">${esc(l.note.slice(0, 80))}</small>` : ''}</td>
       <td style="white-space:nowrap">${esc(stSport(r.type))}</td>
       <td style="white-space:nowrap">${r.miles ? r.miles.toFixed(1) + ' mi' : '—'}</td>
@@ -4496,10 +4630,205 @@ function renderActivities() {
   document.getElementById('actTableWrap').style.display = heat ? 'none' : '';
   document.getElementById('actMore').style.display = heat ? 'none' : '';
   if (heat) actDrawHeat(rows);
+  uiBulkBar(heat ? [] : rows);
   document.getElementById('actTable').style.display = rows.length ? '' : 'none';
   document.getElementById('actEmpty').style.display = rows.length ? 'none' : 'block';
   document.getElementById('actEmptyText').textContent = all.length ? 'No activities match your filters.' : 'No activities yet. Log a hike from the List tab, or import from Strava.';
   document.getElementById('actMore').innerHTML = rows.length > ACT.shown ? `<button class="btn" style="width:100%" onclick="actMore()">Show more (${rows.length - ACT.shown} left)</button>` : '';
+}
+
+// ═══ UI layer ═══════════════════════════════════════════════════════════════
+const UI = { q: '', diff: '', done: '', sort: 'name', detail: null, detailMap: null, sel: new Set() };
+
+function uiToast(msg, undo) {
+  const el = document.createElement('div');
+  el.className = 'toast success'; el.textContent = msg;
+  const b = document.createElement('button'); b.textContent = 'Undo';
+  b.onclick = () => { el.remove(); undo(); };
+  el.appendChild(b);
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 8000);
+}
+
+// ── delete with Undo ───────────────────────────────────────────────────────
+function uiDeleteTrail(id) {
+  const trail = getStoredTrails().find(t => t.id === id);
+  if (!trail) return;
+  const mine = getStoredLogs().filter(l => l.trail_id === id);
+  saveStoredTrails(getStoredTrails().filter(t => t.id !== id));
+  saveStoredLogs(getStoredLogs().filter(l => l.trail_id !== id || l.strava_id).map(l => (l.trail_id === id ? { ...l, trail_id: null } : l)));
+  if (UI.detail === id) closeDetail();
+  fetchAllTrails();
+  uiToast(`Deleted ${trail.trail_name}`, () => {
+    saveStoredTrails([...getStoredTrails(), trail]);
+    saveStoredLogs([...getStoredLogs().filter(l => !mine.some(m => m.id === l.id)), ...mine]);
+    fetchAllTrails();
+  });
+}
+function uiDeleteLogs(ids) {
+  const gone = getStoredLogs().filter(l => ids.includes(l.id));
+  if (!gone.length) return;
+  const before = new Set(stState().skipped || []);
+  stForget(gone);
+  saveStoredLogs(getStoredLogs().filter(l => !ids.includes(l.id)));
+  ids.forEach(i => UI.sel.delete(i));
+  fetchAllTrails();
+  uiToast(gone.length === 1 ? 'Removed 1 entry' : `Removed ${gone.length} entries`, () => {
+    saveStoredLogs([...getStoredLogs(), ...gone]);
+    const back = new Set(gone.map(l => l.strava_id).filter(s => s && !before.has(s)));
+    if (back.size) stSave({ skipped: (stState().skipped || []).filter(s => !back.has(s)) });
+    fetchAllTrails();
+    if (logTrailId) refreshLogList();
+  });
+}
+
+// ── menu + stats ───────────────────────────────────────────────────────────
+function uiToggleMore(force) { document.getElementById('moreMenu').classList.toggle('open', force); }
+function uiMoreDot() {
+  const bk = document.getElementById('bkBtn'), more = document.getElementById('moreBtn');
+  if (bk && more) more.classList.toggle('more-dot', bk.classList.contains('warn') || (typeof ST !== 'undefined' && ST.newCount > 0));
+}
+function uiTheme(v) {
+  if (v) { try { localStorage.setItem('hike_theme', v); } catch { /* ignore */ } }
+  const pref = v || localStorage.getItem('hike_theme') || 'auto';
+  const dark = pref === 'dark' || (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.getElementById('themeSelect').value = pref;
+}
+
+// ── shared filters ─────────────────────────────────────────────────────────
+function uiActiveTab() { return (document.querySelector('.tabs-nav .tab.active') || {}).id; }
+function uiChips() {
+  const chip = (key, v, label) => `<button class="st-chip ${UI[key] === v ? 'on' : ''}" aria-pressed="${UI[key] === v}" onclick="uiSet('${key}','${v}')">${label}</button>`;
+  document.getElementById('diffChips').innerHTML = chip('diff', '', 'All levels') + ['Easy', 'Moderate', 'Hard'].map(d => chip('diff', d, d)).join('');
+  document.getElementById('doneChips').innerHTML = chip('done', '', 'Any') + chip('done', '0', 'To do') + chip('done', '1', 'Done');
+}
+function uiSet(key, value) {
+  UI[key] = value;
+  [['searchInput', 'q'], ['mapSearch', 'q'], ['actSearch', 'q'], ['filterDiff', 'diff'], ['mapFilterDiff', 'diff'], ['filterDone', 'done'], ['mapFilterDone', 'done']]
+    .forEach(([id, k]) => { document.getElementById(id).value = UI[k]; });
+  uiChips(); applyFilters(); applyMapFilter();
+  if (uiActiveTab() === 'tabActivity') { ACT.shown = 100; renderActivities(); }
+}
+function uiClearFilters() {
+  document.getElementById('uiSearch').value = ''; document.getElementById('mapFilterCond').value = '';
+  UI.q = UI.diff = ''; uiSet('done', '');
+}
+function uiTabChanged(tab) {
+  document.getElementById('filterBar').style.display = tab === 'journal' ? 'none' : '';
+  document.getElementById('doneChips').style.display = tab === 'activity' ? 'none' : '';
+}
+
+// ── trail cards (phones) ───────────────────────────────────────────────────
+function uiCondBadge(t) { const k = t.canonical_id || String(t.id), c = conditionsCache[k]; return c ? condBadgeHtml(k, c) : ''; }
+function uiRenderCards(data) {
+  const opt = (v, label) => `<option value="${v}" ${UI.sort === v ? 'selected' : ''}>Sort: ${label}</option>`;
+  const by = { name: t => t.trail_name, drive: t => parseNum(t.driving_dist) ?? 1e9, length: t => parseNum(t.length) ?? 1e9, gain: t => parseNum(t.elevation_gain) ?? 1e9 }[UI.sort];
+  const list = [...data].sort((a, b) => (typeof by(a) === 'number' ? by(a) - by(b) : by(a).localeCompare(by(b))));
+  document.getElementById('trailCards').innerHTML = `<select class="card-sort" aria-label="Sort trails" onchange="UI.sort=this.value;applyFilters()">${opt('name', 'name')}${opt('drive', 'drive')}${opt('length', 'length')}${opt('gain', 'elevation')}</select>` +
+    (list.map(t => `<div class="t-card ${t.completed ? 'done' : ''}" onclick="openDetail(${t.id})">
+      <div class="t-card-top"><input type="checkbox" ${t.completed ? 'checked' : ''} aria-label="Done" onclick="event.stopPropagation()" onchange="toggleComplete(${t.id})"><b>${esc(t.trail_name)}</b>${diffBadge(t.difficulty)}</div>
+      <div class="t-card-meta">${uiCondBadge(t)}<span>📏 ${esc(t.length || '—')}</span><span>⛰ ${esc(t.elevation_gain || '—')}</span><span>🚗 ${esc(getDisplayDist(t))}</span><span>${esc(t.nearest_town || '')}</span>${t.has_lake ? '<span>💧</span>' : ''}${t.log_count ? `<span>📅 ${t.log_count}×</span>` : ''}</div>
+    </div>`).join('') || '<p class="d-note">No trails match your filters.</p>');
+}
+
+// ── detail panel ───────────────────────────────────────────────────────────
+function openDetail(id) { UI.detail = id; hideTrailLinks(); map.closePopup(); uiRenderDetail(); }
+function closeDetail() {
+  UI.detail = null;
+  if (UI.detailMap) { UI.detailMap.remove(); UI.detailMap = null; }
+  document.getElementById('detail').classList.remove('open');
+}
+function uiRenderDetail() {
+  if (UI.detail == null) return;
+  const t = allTrails.find(x => x.id === UI.detail);
+  if (!t) { closeDetail(); return; }
+  if (UI.detailMap) { UI.detailMap.remove(); UI.detailMap = null; }
+  const el = document.getElementById('detail'), c = conditionsCache[t.canonical_id || String(t.id)], pts = getGpxPoints(t), has = t.lat && t.lng;
+  const logs = getStoredLogs().filter(l => l.trail_id === t.id).sort((a, b) => b.hiked_date.localeCompare(a.hiked_date));
+  const cell = (label, v) => `<div><span>${label}</span>${v}</div>`;
+  const scroll = (el.querySelector('.d-body') || {}).scrollTop || 0;
+  el.innerHTML = `<div class="d-head"><h2>${esc(t.trail_name)}</h2>${diffBadge(t.difficulty)}<button class="modal-close" onclick="closeDetail()" aria-label="Close">✕</button></div>
+    <div class="d-body">
+      ${has || pts ? '<div id="detailMap"></div>' : ''}
+      <div class="d-grid">${cell('Length', esc(t.length || '—'))}${cell('Elevation gain', esc(t.elevation_gain || '—'))}${cell('Drive', esc(getDisplayDist(t)))}${cell('Nearest town', esc(t.nearest_town || '—'))}${cell('Conditions', uiCondBadge(t) || '—')}${cell('Status', t.completed ? '✓ Done' : 'To do')}</div>
+      ${c && c.forecast ? `<div class="d-days">${c.forecast.map(f => `<div><b>${esc(f.dayName)}</b><br>${f.icon}<br>${f.hiF}° / ${f.loF}°<br>${f.pop}%</div>`).join('')}</div>` : ''}
+      ${pts ? renderElevationSvg(pts, 380, 60) : ''}
+      ${[t.water_feature_details, t.road_access && `Road: ${t.road_access}`, t.permit_info && `Permit: ${t.permit_info}`, t.dog_friendly === 0 && 'No dogs', t.notes].filter(Boolean).map(x => `<p class="d-note">${esc(x)}</p>`).join('')}
+      <div class="d-actions"><button class="btn btn-primary" onclick="openLogModal(${t.id}, allTrails.find(x=>x.id===${t.id}).trail_name)">📅 Log a hike</button><button class="btn" onclick="toggleComplete(${t.id})">${t.completed ? 'Mark not done' : 'Mark done'}</button><button class="btn" onclick="openEdit(${t.id})">✏️ Edit</button><button class="btn btn-danger" onclick="uiDeleteTrail(${t.id})">Delete</button></div>
+      <div class="d-links">${trailLinks(t).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>
+      <h3 class="st-h">Your history (${logs.length})</h3>
+      ${logs.map(l => `<div class="d-log"><span>${fmtDate(l.hiked_date)}${l.duration_mins ? ` · ${l.duration_mins} min` : ''}${l.rating ? ` · ★${l.rating}` : ''}${l.title ? ` · ${esc(l.title)}` : ''}${l.note ? ` — ${esc(l.note)}` : ''}</span><button class="log-entry-del" onclick="uiDeleteLogs([${l.id}])" title="Remove">✕</button></div>`).join('') || '<p class="d-note">Not hiked yet.</p>'}
+    </div>`;
+  el.classList.add('open');
+  el.querySelector('.d-body').scrollTop = scroll;
+  if (has || pts) {
+    const m = UI.detailMap = L.map('detailMap', { attributionControl: false, scrollWheelZoom: false });
+    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17 }).addTo(m);
+    if (has) L.circleMarker([t.lat, t.lng], { radius: 8, color: '#fff', weight: 2, fillColor: '#2d6a4f', fillOpacity: 1 }).addTo(m);
+    if (pts) { const line = L.polyline(pts.map(p => [p[0], p[1]]), { color: '#2563eb', weight: 4 }).addTo(m); m.fitBounds(line.getBounds(), { padding: [20, 20], animate: false }); }
+    else m.setView([t.lat, t.lng], 12);
+  }
+}
+
+// ── map side list (wide screens) ───────────────────────────────────────────
+function uiRenderSide() {
+  const el = document.getElementById('mapSide');
+  if (!el || !map || !el.offsetParent) return;
+  const b = map.getBounds(), list = getMapFilteredTrails().filter(t => t.lat && t.lng && b.contains([t.lat, t.lng])).sort((x, y) => x.trail_name.localeCompare(y.trail_name));
+  el.innerHTML = `<div class="side-row"><b>${list.length} trail${list.length === 1 ? '' : 's'} on the map</b>Move or zoom to narrow the list</div>` +
+    list.map(t => `<div class="side-row" onmouseenter="uiHi(${t.id},true)" onmouseleave="uiHi(${t.id},false)" onclick="openDetail(${t.id})"><b>${t.completed ? '✓ ' : ''}${esc(t.trail_name)}</b>${esc(t.difficulty || '')} · ${esc(t.length || '?')} · ${esc(getDisplayDist(t))}</div>`).join('');
+}
+function uiHi(id, on) {
+  const m = markerById.get(id), t = allTrails.find(x => x.id === id);
+  if (!m || !t) return;
+  m.setStyle(on ? { color: '#fbbf24', weight: 5 } : { color: t.completed ? '#1e293b' : 'white', weight: t.completed ? 2.5 : 1.5 });
+  if (on) m.bringToFront();
+}
+
+// ── bulk actions on Activities ─────────────────────────────────────────────
+function uiPick(id, on) { on ? UI.sel.add(id) : UI.sel.delete(id); renderActivities(); }
+function uiPickAll(ids, on) { ids.forEach(i => (on ? UI.sel.add(i) : UI.sel.delete(i))); renderActivities(); }
+function uiBulkBar(rows) {
+  const ids = rows.map(r => r.log.id), n = ids.filter(i => UI.sel.has(i)).length;
+  UI.sel.forEach(i => { if (!ids.includes(i)) UI.sel.delete(i); });       // never act on rows you can't see
+  UI.shownIds = ids;
+  const trails = [...allTrails].sort((a, b) => a.trail_name.localeCompare(b.trail_name));
+  document.getElementById('bulkBar').innerHTML = !rows.length ? '' : `<label><input type="checkbox" class="act-check" id="bulkAll" ${n === ids.length ? 'checked' : ''} onchange="uiPickAll(UI.shownIds,this.checked)">Select all ${ids.length}</label>` +
+    (n ? `<b>${n} selected</b><select aria-label="Link selected to a trail" onchange="uiBulkLink(this.value)"><option value="">Link to a trail…</option>${trails.map(t => `<option value="${t.id}">${esc(t.trail_name)}</option>`).join('')}</select>
+      <button class="btn" onclick="uiBulkLink(0)">Unlink</button><button class="btn btn-danger" onclick="uiDeleteLogs([...UI.sel])">Remove</button>` : '');
+}
+function uiBulkLink(trailId) {
+  if (trailId === '') return;
+  const logs = getStoredLogs(), trails = getStoredTrails(), trail = trails.find(t => t.id === Number(trailId));
+  const before = logs.filter(l => UI.sel.has(l.id)).map(l => [l.id, l.trail_id]);
+  let n = 0;
+  logs.forEach(l => {
+    if (!UI.sel.has(l.id) || (!trail && !l.strava_id)) return;      // hand-logged hikes always keep a trail
+    l.trail_id = trail ? trail.id : null; n++;
+    if (trail && !l.strava_id) trail.completed = 1;
+  });
+  saveStoredTrails(trails); saveStoredLogs(logs); UI.sel.clear(); fetchAllTrails();
+  uiToast(`${trail ? 'Linked' : 'Unlinked'} ${n}`, () => {
+    const now = getStoredLogs(), was = new Map(before);
+    now.forEach(l => { if (was.has(l.id)) l.trail_id = was.get(l.id); });
+    saveStoredLogs(now); fetchAllTrails();
+  });
+}
+
+function uiAfterData() { uiRenderDetail(); uiRenderSide(); uiMoreDot(); }
+function uiInit() {
+  uiChips(); uiTheme();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => uiTheme());
+  ['filterDiff', 'filterDone'].forEach(id => { const s = document.getElementById(id); if (s.previousElementSibling) s.previousElementSibling.classList.add('ui-gone'); });
+  map.on('moveend', uiRenderSide);
+  window.addEventListener('resize', () => { map.invalidateSize(); uiRenderSide(); });
+  document.addEventListener('click', e => { if (!e.target.closest('.more-wrap')) uiToggleMore(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { uiToggleMore(false); if (!document.querySelector('.modal-overlay.open') && !FD.open) closeDetail(); }
+    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('tn')) openDetail(Number(e.target.dataset.id));
+  }, true);
+  setTimeout(() => { map.invalidateSize(); uiRenderSide(); }, 100);
 }
 
 // ── Column picker ─────────────────────────────────────────────────────────────
@@ -4561,6 +4890,7 @@ document.addEventListener('keydown', e => {
   BK.quiet = false;
   bkRefreshBadge();
   syInit();
+  uiInit();
   stInit();
 })();
 </script>
