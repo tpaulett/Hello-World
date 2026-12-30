@@ -993,10 +993,21 @@
   .fit-kpi { background: var(--gray-50); border-radius: 10px; padding: 10px 12px; } .fit-kpi span { display: block; font-size: .66rem; text-transform: uppercase; color: var(--gray-400); }
   .fit-kpi b { display: block; font-size: 1.25rem; } .fit-kpi small { font-size: .72rem; color: var(--gray-600); }
   .up { color: #15803d !important; } .down { color: #b45309 !important; }
-  .fit-bars { display: flex; align-items: flex-end; gap: 6px; height: 170px; }
-  .fit-bars > div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
-  .fit-bars i { display: block; width: 100%; max-width: 46px; background: var(--green-light); border-radius: 4px 4px 0 0; min-height: 2px; max-height: calc(100% - 34px); }
-  .fit-bars > div:last-child i { background: var(--green); } .fit-bars span, .fit-bars small { font-size: .66rem; color: var(--gray-600); white-space: nowrap; }
+  .fit-unit { font-size: .68rem; color: var(--gray-600); margin-bottom: 2px; }
+  .fit-chart { display: flex; gap: 6px; --plot: 140px; } .fit-chart.short { --plot: 90px; }
+  .fit-y { display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--plot) + 12px); margin-top: 10px; text-align: right; min-width: 34px; font-size: .66rem; line-height: 12px; color: var(--gray-600); }
+  .fit-bars { flex: 1; min-width: 0; display: flex; gap: 6px; }
+  .fit-bars > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+  .fit-plot { position: relative; width: 100%; height: var(--plot); margin: 16px 0 3px; border-bottom: 1px solid var(--gray-400);
+    background: linear-gradient(var(--gray-200), var(--gray-200)) top / 100% 1px no-repeat, linear-gradient(var(--gray-200), var(--gray-200)) center / 100% 1px no-repeat; }
+  .fit-plot i { position: absolute; bottom: 0; left: 8%; right: 8%; background: var(--green-light); border-radius: 4px 4px 0 0; }
+  .fit-plot span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-style: normal; font-size: .66rem; color: var(--gray-600); white-space: nowrap; }
+  .fit-bars > div:last-child i { background: var(--green); } .fit-bars small { font-size: .66rem; color: var(--gray-600); white-space: nowrap; }
+  .fit-linebox { display: flex; gap: 6px; } .fit-linebox svg { flex: 1; min-width: 0; }
+  .fit-yl { position: relative; width: 40px; flex: none; font-size: .66rem; color: var(--gray-600); } .fit-yl span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+  .fit-grid { stroke: var(--gray-200); stroke-width: 1; }
+  .fit-calbox { display: flex; gap: 6px; } .fit-days { display: grid; grid-template-rows: repeat(7, 12px); gap: 3px; font-size: .62rem; line-height: 12px; color: var(--gray-600); flex: none; }
+  .fit-calbox .fit-cal-wrap { flex: 1; min-width: 0; }
   .fit-cal-wrap { overflow-x: auto; }
   .fit-cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 3px; width: max-content; }
   .fit-cal i { border-radius: 2px; background: var(--gray-200); } .fit-cal i.l1 { background: #b7e4c7; } .fit-cal i.l2 { background: #74c69d; } .fit-cal i.l3 { background: #40916c; } .fit-cal i.l4 { background: #1b4332; }
@@ -1006,7 +1017,7 @@
   .fit-track em { position: absolute; top: -3px; width: 2px; height: 16px; background: #b45309; } .fit-goal small { font-size: .78rem; color: var(--gray-600); }
   .fit-trend { padding: 10px 0; border-top: 1px solid var(--gray-100); } .fit-trend p { margin: 0 0 6px; }
   .fit-line { width: 100%; height: auto; display: block; background: var(--gray-50); border-radius: 8px; }
-  .fit-axis { display: flex; justify-content: space-between; font-size: .62rem; color: var(--gray-400); padding: 2px 4px 0; }
+  .fit-axis { display: flex; justify-content: space-between; font-size: .62rem; color: var(--gray-400); padding: 2px 4px 0 50px; }
   .fit-route { border-top: 1px solid var(--gray-100); padding: 8px 0; overflow-x: auto; }
   @media (max-width: 420px) { .fit-route table { font-size: .72rem !important; } .fit-route th, .fit-route td { padding: 3px !important; } .fit-card { padding: 12px 10px !important; } }
   .fit-route summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; cursor: pointer; } .fit-route summary span { font-size: .8rem; color: var(--gray-600); }
@@ -1015,7 +1026,6 @@
   .fit-mini { width: 40%; } .fit-mini div { height: 8px; background: var(--green-light); border-radius: 99px; }
   @media (max-width: 768px) { .fit-mini { display: none; } .fit-axis span:nth-child(even) { visibility: hidden; } }
   .fit-load { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; } .fit-load b { font-size: 1.4rem; } .fit-load span { color: var(--gray-600); font-size: .86rem; }
-  .fit-bars.short { height: 110px; }
   .fit-zone { display: grid; grid-template-columns: 150px 1fr 52px; gap: 10px; align-items: center; margin-bottom: 6px; font-size: .82rem; } .fit-zone small { display: block; color: var(--gray-400); }
   .fit-zone div { height: 12px; background: var(--gray-100); border-radius: 99px; overflow: hidden; } .fit-zone i { display: block; height: 100%; } .fit-zone b { text-align: right; }
   .fit-zone i.z1 { background: #95d5b2; } .fit-zone i.z2 { background: #52b788; } .fit-zone i.z3 { background: #f4a261; } .fit-zone i.z4 { background: #e76f51; } .fit-zone i.z5 { background: #c1121f; }
@@ -1026,7 +1036,7 @@
   .fit-kpi em { font-style: normal; font-weight: 700; }
   @media (max-width: 420px) { .fit-zone { grid-template-columns: 112px 1fr 44px; gap: 6px; font-size: .74rem; } }
   html[data-theme=dark] .fit-card { background: #141c2b; }
-  @media (max-width: 768px) { #fitView { padding: 12px; } .fit-bars span { display: none; } .fit-bars small { font-size: .56rem; } .tabs-nav .tab { font-size: .64rem; } }
+  @media (max-width: 768px) { #fitView { padding: 12px; } .fit-plot span { display: none; } .fit-bars { gap: 2px; } .fit-bars small { font-size: .52rem; } .tabs-nav .tab { font-size: .64rem; } }
 </style>
 </head>
 <body>
@@ -4744,7 +4754,8 @@ function renderFitness() {
     const label = p === 'week' ? from.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }) : p === 'month' ? from.toLocaleDateString('en-US', { month: 'short' }) : String(from.getFullYear());
     return { label, v: fitSum(rows, fitDay(from), fitDay(to))[FIT.metric] };
   });
-  const max = Math.max(1, ...bars.map(b => b.v)), fmt = FIT_METRICS[FIT.metric][1];
+  const fmt = FIT_METRICS[FIT.metric][1], unit = { miles: 'miles', gain: 'feet', mins: 'hours', count: 'activities' }[FIT.metric];
+  const axisBars = bars.map(b => ({ label: b.label, v: FIT.metric === 'mins' ? b.v / 60 : b.v, tip: `${b.label}: ${fmt(b.v)}` }));
 
   // 2. Consistency: 53 weeks, shaded by moving time (or presence, when time is unknown)
   const byDay = new Map();
@@ -4780,10 +4791,10 @@ function renderFitness() {
     <section class="fit-card"><div class="fit-head"><h3>This ${p}</h3>${chips('period', [['week', 'Week'], ['month', 'Month'], ['year', 'Year']])}</div>
       <div class="fit-kpis">${kpis}</div>
       <div class="fit-head"><h4>${p === 'year' ? 'By year' : `Last 12 ${p}s`}</h4>${chips('metric', Object.entries(FIT_METRICS).map(([k, [l]]) => [k, l]))}</div>
-      <div class="fit-bars">${bars.map(b => `<div title="${b.label}: ${fmt(b.v)}"><span>${b.v ? (FIT.metric === 'mins' ? (b.v / 60).toFixed(0) : fdInt(b.v)) : ''}</span><i style="height:${b.v / max * 100}%"></i><small>${b.label}</small></div>`).join('')}</div>
+      ${fitBarChart(axisBars, unit)}
     </section>
     <section class="fit-card"><div class="fit-head"><h3>Consistency</h3><span class="fit-sub"><b>${activeYear}</b> active days in the past year · <b>${weeks}</b> week streak</span></div>
-      <div class="fit-cal-wrap"><div class="fit-cal">${cells}</div></div></section>
+      <div class="fit-calbox"><div class="fit-days">${['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map(d => `<span>${d}</span>`).join('')}</div><div class="fit-cal-wrap"><div class="fit-cal">${cells}</div></div></div></section>
     <section class="fit-card"><div class="fit-head"><h3>${today.getFullYear()} goals</h3></div>${goalRows}</section>
     ${fitPlanHtml(rows, today)}
     ${fitReadyHtml(rows, today)}
@@ -4793,6 +4804,16 @@ function renderFitness() {
     ${fitBestsHtml(rows)}
     ${noHr ? `<p class="bk-note"><span class="bk-muted">${noHr} imported activit${noHr === 1 ? 'y has' : 'ies have'} no heart rate. To add it, open ⋯ More → Strava and search “All time”.</span></p>` : ''}`;
   const cal = el.querySelector('.fit-cal-wrap'); if (cal) cal.scrollLeft = cal.scrollWidth;   // newest weeks visible
+}
+
+// A round number at or above v, so axis ticks read cleanly.
+function fitNice(v) { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 4, 5, 10].map(m => m * p).find(x => x >= v - 1e-9); }
+const fitTick = v => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(+v.toFixed(1)));
+// Bars with a y-axis: [{ label, v, tip }] in the axis's own unit.
+function fitBarChart(bars, unit, short) {
+  const max = fitNice(Math.max(1, ...bars.map(b => b.v)));
+  return `<div class="fit-unit">${unit}</div><div class="fit-chart ${short ? 'short' : ''}"><div class="fit-y">${[max, max / 2, 0].map(v => `<span>${fitTick(v)}</span>`).join('')}</div>
+    <div class="fit-bars ${short ? 'short' : ''}">${bars.map(b => `<div title="${b.tip}"><p class="fit-plot"><i style="height:${b.v / max * 100}%">${b.v ? `<span>${fitTick(Math.round(b.v))}</span>` : ''}</i></p><small>${b.label}</small></div>`).join('')}</div></div>`;
 }
 
 // ── 4. Trends and 6. Repeat routes ─────────────────────────────────────────
@@ -4809,13 +4830,16 @@ const FIT_TRENDS = [
   ['eff', 'Heart-rate efficiency', 'Effort metres covered per heartbeat. Higher means fitter at the same effort.', true,
     rs => { const h = rs.filter(r => r.hr); return h.length ? h.reduce((t, r) => t + fitEffort(r) * 1609.344, 0) / h.reduce((t, r) => t + r.hr * r.mins, 0) : null; }, v => `${v.toFixed(2)} m/beat`],
 ];
-function fitLine(points, better, fmt) {
+function fitLine(points, fmt, unit, tick) {
   const have = points.filter(p => p.v != null);
   if (have.length < 2) return '<p class="fit-sub">Needs at least two months with data.</p>';
-  const W = 600, H = 110, min = Math.min(...have.map(p => p.v)), max = Math.max(...have.map(p => p.v)), rng = max - min || 1;
-  const xy = (p, i) => [10 + i / (points.length - 1) * (W - 20), H - 12 - (p.v - min) / rng * (H - 24)];
-  const drawn = points.map((p, i) => (p.v == null ? null : { p, c: xy(p, i) })).filter(Boolean);
-  return `<svg class="fit-line" viewBox="0 0 ${W} ${H}" role="img"><polyline points="${drawn.map(d => d.c.join(',')).join(' ')}" fill="none" stroke="#40916c" stroke-width="2.5"/>${drawn.map(d => `<circle cx="${d.c[0]}" cy="${d.c[1]}" r="4" fill="#2d6a4f"><title>${d.p.label}: ${fmt(d.p.v)}</title></circle>`).join('')}</svg>
+  const W = 600, H = 140, TOP = 12, min = Math.min(...have.map(p => p.v)), max = Math.max(...have.map(p => p.v));
+  const pad = (max - min) * 0.1 || max * 0.1 || 1, lo = Math.max(0, min - pad), hi = max + pad;
+  const y = v => H - TOP - (v - lo) / (hi - lo) * (H - 2 * TOP);
+  const drawn = points.map((p, i) => (p.v == null ? null : { p, c: [10 + i / (points.length - 1) * (W - 20), y(p.v)] })).filter(Boolean);
+  const ticks = [hi, (hi + lo) / 2, lo];
+  return `<div class="fit-unit">${unit}</div><div class="fit-linebox"><div class="fit-yl">${ticks.map(v => `<span style="top:${y(v) / H * 100}%">${tick(v)}</span>`).join('')}</div>
+    <svg class="fit-line" viewBox="0 0 ${W} ${H}" role="img">${ticks.map(v => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="fit-grid"/>`).join('')}<polyline points="${drawn.map(d => d.c.join(',')).join(' ')}" fill="none" stroke="#40916c" stroke-width="2.5"/>${drawn.map(d => `<circle cx="${d.c[0]}" cy="${d.c[1]}" r="4" fill="#2d6a4f"><title>${d.p.label}: ${fmt(d.p.v)}</title></circle>`).join('')}</svg></div>
     <div class="fit-axis">${points.map(p => `<span>${p.label}</span>`).join('')}</div>`;
 }
 function fitTrendsHtml(rows, today) {
@@ -4829,7 +4853,8 @@ function fitTrendsHtml(rows, today) {
   });
   const within = (a, b) => mine.filter(r => r.date >= a && r.date <= b);
   const cut = fitDay(fitAdd(today, -90)), cut2 = fitDay(fitAdd(today, -180));
-  const blocks = FIT_TRENDS.map(([, title, help, up, value, fmt]) => {
+  const axes = { pace: ['minutes per mile', fitPace], climb: ['feet per hour', v => fdInt(Math.round(v))], eff: ['metres per beat', v => v.toFixed(2)] };
+  const blocks = FIT_TRENDS.map(([key, title, help, up, value, fmt]) => {
     const now = value(within(fitDay(fitAdd(today, -89)), fitDay(today))), before = value(within(cut2, cut));
     let change = '<small>Not enough history to compare yet</small>';
     if (now != null && before != null) {
@@ -4837,7 +4862,7 @@ function fitTrendsHtml(rows, today) {
       change = `<small class="${pct === 0 ? '' : good ? 'up' : 'down'}">${pct === 0 ? 'No change' : `${Math.abs(pct)}% ${good ? 'better' : 'worse'}`} than the 3 months before</small>`;
     }
     return `<div class="fit-trend"><div class="fit-goal-top"><b>${title}</b><span><b>${now == null ? '—' : fmt(now)}</b> ${change}</span></div>
-      <p class="fit-sub">${help}</p>${fitLine(months.map(m => ({ label: m.label, v: value(within(m.from, m.to)) })), up, fmt)}</div>`;
+      <p class="fit-sub">${help}</p>${fitLine(months.map(m => ({ label: m.label, v: value(within(m.from, m.to)) })), fmt, ...axes[key])}</div>`;
   }).join('');
   return `<section class="fit-card"><div class="fit-head"><h3>Trends</h3><div class="st-chips">${types.map(t => `<button class="st-chip ${FIT.type === t ? 'on' : ''}" onclick="fitSet('type','${esc(t)}')">${esc(stSport(t))}</button>`).join('')}</div></div>${blocks}</section>`;
 }
@@ -4923,7 +4948,7 @@ function fitLoadHtml(rows, today) {
     : ['Lighter week', '', 'Below your usual. Fine for recovery.'];
   return fitCard('Training load', 'last 7 days vs your 6-week average', `<div class="fit-load"><b class="${cls}">${word}</b><span>${l.ratio == null ? '' : `${Math.round(l.ratio * 100)}% of usual · `}${l.last.toFixed(1)} vs ${l.base.toFixed(1)} effort miles</span></div>
     <p class="fit-sub">${advice} Effort miles are miles plus 1.5 for every 1,000 ft climbed.</p>
-    <div class="fit-bars short">${l.weeks.map((v, i) => `<div title="${11 - i} weeks ago: ${v.toFixed(1)}"><span>${v ? v.toFixed(0) : ''}</span><i style="height:${v / max * 100}%"></i><small>${i === 11 ? 'now' : 11 - i + 'w'}</small></div>`).join('')}</div>`);
+    ${fitBarChart(l.weeks.map((v, i) => ({ label: i === 11 ? 'now' : 11 - i + 'w', v, tip: `${11 - i} weeks ago: ${v.toFixed(1)} effort miles` })), 'effort miles per week', true)}`);
 }
 
 // 9. Heart-rate zones (from each activity's average, so approximate)
