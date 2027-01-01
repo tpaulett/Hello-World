@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Erg to Strava</title>
+<meta name="theme-color" content="#10161a">
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#10161a; --panel:#19222a; --line:#2c3943; --text:#f2f5f7; --dim:#a3b1bb; --go:#5fd0a5; --go-text:#06281c; --bad:#ff9d8a; --strava:#fc5200; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; padding:max(16px,env(safe-area-inset-top)) 16px 40px; }
+  main { max-width:560px; margin:0 auto; display:grid; gap:20px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  h1 { font-size:1.15rem; } h2 { font-size:1rem; margin-bottom:8px; }
+  button,.btn { font:inherit; font-weight:600; min-height:44px; padding:8px 16px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
+  button:disabled { opacity:.55; cursor:default; }
+  :focus-visible { outline:3px solid var(--go); outline-offset:2px; }
+  .primary { background:var(--go); color:var(--go-text); border-color:var(--go); }
+  .big { width:100%; min-height:60px; font-size:1.15rem; }
+  .strava { background:var(--strava); border-color:var(--strava); color:#000; }
+  a { color:var(--go); } .dim { color:var(--dim); font-size:.9rem; } .bad { color:var(--bad); }
+  #live { background:var(--panel); border-radius:12px; padding:16px; }
+  #pace { font-size:clamp(4.5rem,26vw,8rem); line-height:1; font-weight:700; letter-spacing:-.03em; }
+  #live,#list { font-variant-numeric:tabular-nums; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px 8px; margin-top:16px; }
+  .grid b { display:block; font-size:1.7rem; line-height:1.15; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .between { justify-content:space-between; }
+  #list { list-style:none; padding:0; }
+  #list li { padding:14px 0; border-top:1px solid var(--line); display:grid; gap:4px; }
+  #list .row { margin-top:6px; }
+  #list button,#list .btn { font-size:.9rem; }
+  label { display:flex; gap:10px; align-items:center; min-height:44px; }
+  input { width:20px; height:20px; accent-color:var(--go); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Erg to Strava</h1><span id="state" class="dim" role="status">Not connected</span></header>
+  <p id="message" class="bad" role="alert" hidden></p>
+
+  <section id="unsupported" hidden>
+    <h2>This browser can’t use Bluetooth</h2>
+    <p>On iPhone or iPad, open this page in <a href="https://apps.apple.com/app/id1492822055">Bluefy</a>, a free browser with Bluetooth. On Android, Mac or Windows, use Chrome or Edge.</p>
+  </section>
+
+  <section id="connectBox">
+    <button id="connect" class="primary big">Connect to PM5</button>
+    <p class="dim" style="margin-top:8px">On the monitor, open the Connect screen first. Quit ErgData: the PM5 may accept only one app at a time.</p>
+  </section>
+
+  <section id="live" aria-label="Live workout" hidden>
+    <div id="pace">–</div><div class="dim" id="paceUnit">/500m</div>
+    <div class="grid">
+      <div><b id="time">0:00</b><span class="dim">time</span></div>
+      <div><b id="distance">0</b><span class="dim">metres</span></div>
+      <div><b id="spm">–</b><span class="dim" id="spmUnit">spm</span></div>
+      <div><b id="watts">–</b><span class="dim">watts</span></div>
+      <div><b id="hr">–</b><span class="dim">heart rate</span></div>
+      <div><b id="cal">–</b><span class="dim">calories</span></div>
+    </div>
+    <p id="hint" class="dim" style="margin-top:14px"></p>
+    <div class="row" style="margin-top:12px"><button id="finish" hidden>Finish and save now</button><button id="disconnect">Disconnect</button></div>
+  </section>
+
+  <section>
+    <h2>Strava</h2>
+    <div class="row between"><span id="stravaText" class="dim">Checking…</span><button id="stravaConnect" class="strava" hidden>Connect with Strava</button></div>
+    <label><input type="checkbox" id="auto"> Upload each workout when it ends</label>
+  </section>
+
+  <section>
+    <h2>Workouts</h2>
+    <p id="empty" class="dim">Workouts you row while connected are saved here, on this device.</p>
+    <ul id="list"></ul>
+  </section>
+</main>
+<script type="module" src="/erg/app.js"></script>
+</body>
+</html>
