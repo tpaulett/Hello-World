@@ -48,10 +48,11 @@
 
   <section id="connectBox">
     <button id="connect" class="primary big">Connect to PM5</button>
-    <p class="dim" style="margin-top:8px">On the monitor, open the Connect screen first. Quit ErgData: the PM5 may accept only one app at a time.</p>
+    <p class="dim" style="margin-top:8px">Row first, then come here. Open the Connect screen on the monitor, tap the button, and your workouts come across. Quit ErgData if it’s running.</p>
   </section>
 
   <section id="live" aria-label="Live workout" hidden>
+    <div id="numbers" hidden>
     <div id="pace">–</div><div class="dim" id="paceUnit">/500m</div>
     <div class="grid">
       <div><b id="time">0:00</b><span class="dim">time</span></div>
@@ -61,19 +62,21 @@
       <div><b id="hr">–</b><span class="dim">heart rate</span></div>
       <div><b id="cal">–</b><span class="dim">calories</span></div>
     </div>
-    <p id="hint" class="dim" style="margin-top:14px"></p>
-    <div class="row" style="margin-top:12px"><button id="finish" hidden>Finish and save now</button><button id="disconnect">Disconnect</button></div>
+    </div>
+    <p id="hint" class="dim" role="status"></p>
+    <div class="row" style="margin-top:12px"><button id="sync" class="primary">Check for new workouts</button><button id="older">Load older</button><button id="finish" hidden>Finish and save now</button><button id="disconnect">Disconnect</button></div>
+    <button id="dump" style="margin-top:8px" hidden>Save monitor data file</button>
   </section>
 
   <section>
     <h2>Strava</h2>
     <div class="row between"><span id="stravaText" class="dim">Checking…</span><button id="stravaConnect" class="strava" hidden>Connect with Strava</button></div>
-    <label><input type="checkbox" id="auto"> Upload each workout when it ends</label>
+    <label><input type="checkbox" id="auto"> Upload new workouts automatically</label>
   </section>
 
   <section>
     <h2>Workouts</h2>
-    <p id="empty" class="dim">Workouts you row while connected are saved here, on this device.</p>
+    <p id="empty" class="dim">Workouts from your monitor appear here and stay on this device.</p>
     <ul id="list"></ul>
   </section>
 </main>

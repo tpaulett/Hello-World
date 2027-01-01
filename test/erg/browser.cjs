@@ -2,7 +2,8 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const shots = process.argv[2], root = path.join(__dirname, '../../hiking');
 (async () => {
-  const { row2k } = await import('./fake-pm5.mjs');
+  const { row2k } = await import('./fake-pm5.mjs'), { memory, rec } = await import('./fake-log.mjs');
+  const log = memory([rec.distance({ day: 28 }), rec.variable({ day: 30 }), rec.time({ day: 31 })]);
   const srv = http.createServer((q, s) => {
     const p = new URL(q.url, 'http://x').pathname, f = path.join(root, p.endsWith('/') ? p + 'index.html' : p);
     if (!fs.existsSync(f)) return s.writeHead(404).end();
@@ -10,9 +11,19 @@ const shots = process.argv[2], root = path.join(__dirname, '../../hiking');
   }).listen(0);
   const base = `http://localhost:${srv.address().port}/erg/`;
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  let odd = false;
+  await ctx.exposeFunction('pmReply', bytes => log.reply(bytes, odd));
   await ctx.addInitScript(() => {
     const ch = new EventTarget(); ch.startNotifications = async () => {}; ch.readValue = async () => new TextEncoder().encode('430501610\0');
-    const dev = new EventTarget(), svc = { getCharacteristic: async () => ch };
+    const dev = new EventTarget(), out = new EventTarget(), cmd = {}; let sent = [];
+    out.startNotifications = async () => {};
+    cmd.writeValueWithResponse = async part => {
+      if (part.length > 20) throw new Error('too long');
+      sent.push(...part); if (part.at(-1) !== 0xf2) return;
+      const reply = await pmReply(sent); sent = [];
+      for (let i = 0; i < reply.length; i += 20) { out.value = new DataView(Uint8Array.from(reply.slice(i, i + 20)).buffer); out.dispatchEvent(new Event('characteristicvaluechanged')); }
+    };
+    const svc = { getCharacteristic: async u => (u.startsWith('ce060021') ? cmd : u.startsWith('ce060022') ? out : ch) };
     dev.gatt = { connected: false, down: false, async connect() { if (this.down) throw new Error('away'); this.connected = true; return { getPrimaryService: async () => svc }; }, disconnect() { this.connected = false; dev.dispatchEvent(new Event('gattserverdisconnected')); } };
     Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => dev } });
     window.erg = { dev, emit: list => list.forEach(b => { ch.value = new DataView(Uint8Array.from(b).buffer); ch.dispatchEvent(new Event('characteristicvaluechanged')); }) };
@@ -40,8 +51,24 @@ const shots = process.argv[2], root = path.join(__dirname, '../../hiking');
   await page.getByText('Connected as Tom').waitFor();
 
   await page.click('#connect'); await page.getByText('Connected to 430501610').waitFor();
+  // row first, connect after: stored workouts arrive without asking, and nothing is posted yet
+  const settle = async (n = 30) => { for (let i = 0; i < n; i++) { await page.clock.runFor(500); await page.waitForTimeout(5); } };
+  await settle(); await page.getByText('3 new workouts from the monitor.').waitFor(); await shot('2-synced');
+  assert.equal(await page.locator('#list li').count(), 3); assert.equal(posts.length, 0);
+  await page.getByRole('button', { name: 'Upload to Strava' }).first().click(); await settle(12);
+  await page.getByRole('link', { name: 'View on Strava' }).waitFor(); assert.equal(posts.length, 1); assert.match(posts[0], /20:00 Row/);
+  await page.locator('#list li').nth(2).getByRole('button', { name: 'Delete' }).click();
+  // having checked one, the next new workout is posted by itself, and the deleted one stays away
+  log.add(rec.distance({ day: 31, hour: 20 })); polls = 0; await page.click('#sync'); await settle(40);
+  await page.getByText('1 new workout from the monitor.').waitFor(); assert.equal(posts.length, 2); assert.match(posts[1], /2,000 m Row/);
+  assert.equal(await page.locator('#list li').count(), 3);
+  odd = true; await page.click('#sync'); await settle(); await page.getByText('layout the page doesn’t know').waitFor();
+  const [dump] = await Promise.all([page.waitForEvent('download'), page.click('#dump')]); assert.match(fs.readFileSync(await dump.path(), 'utf8'), /"trace":\[">f17e0199/);
+  for (let n = 3; n--;) await page.locator('#list li').first().getByRole('button', { name: 'Delete' }).click();
+  odd = false; posts.length = polls = 0;
+
   await play(0, 150000); await page.clock.runFor(1000);
-  assert.match(await page.textContent('#hint'), /Recording/); assert.equal(await page.textContent('#pace'), '2:05'); await shot('2-rowing');
+  assert.match(await page.textContent('#hint'), /Recording/); assert.equal(await page.textContent('#pace'), '2:05'); await shot('3-rowing');
   // the link drops for 20 s and comes back by itself
   await page.evaluate(() => { erg.dev.gatt.down = true; erg.dev.gatt.disconnect(); });
   await page.getByText('reconnecting…').first().waitFor();
@@ -52,7 +79,7 @@ const shots = process.argv[2], root = path.join(__dirname, '../../hiking');
   for (let i = 0; i < 12; i++) { await page.clock.runFor(1000); await page.waitForTimeout(20); }
   await page.getByRole('link', { name: 'View on Strava' }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'View on Strava' }).getAttribute('href'), 'https://www.strava.com/activities/12345');
-  assert.equal(posts.length, 1); assert.match(posts[0], /2,000 m Row/); assert.match(posts[0], /\.FIT/); await shot('3-done');
+  assert.equal(posts.length, 1); assert.match(posts[0], /2,000 m Row/); assert.match(posts[0], /\.FIT/); await shot('4-done');
 
   // the page dies mid-row: what was rowed so far is there next time
   await play(0, 90000); await page.waitForTimeout(100); await page.reload();

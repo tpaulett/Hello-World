@@ -1,5 +1,6 @@
 import { PM5 } from './pm5.js';
 import { Recorder, title, describe, clock, pace, machineKind } from './recorder.js';
+import { readLog, parseRecord } from './log.js';
 import { toFit } from './fit.js';
 
 // Same public project and per-browser key as the hiking page, so a Strava sign-in is shared.
@@ -93,10 +94,12 @@ async function doUpload(w) {
       r = await api(`upload?id=${r.id}`);
     }
     if (r.state === 'processing') await set({ state: 'failed', id: r.id, error: 'Strava is still processing this. Check again shortly.' });
-    else await set(r.state === 'done' ? { state: 'done', activity: r.activity } : { state: 'failed', error: r.error || 'Strava couldn’t read this workout.', final: true });
+    else if (r.state === 'done' && w.stored) patch(LS_ERG, { storedOk: true });
+    if (r.state !== 'processing') await set(r.state === 'done' ? { state: 'done', activity: r.activity } : { state: 'failed', error: r.error || 'Strava couldn’t read this workout.', final: true });
   } catch (e) { await set({ state: 'failed', id: w.strava?.id, error: e.message }); }
 }
 const MIN_AUTO = 60;   // seconds; a few test strokes shouldn't reach your followers
+const visible = () => workouts.filter(w => !w.hidden);
 function uploadWaiting() { workouts.filter(w => w.auto && w.strava?.state !== 'done' && !w.strava?.final).forEach(upload); }
 addEventListener('online', () => { if (canUpload() && $('auto').checked) uploadWaiting(); });
 
@@ -114,6 +117,7 @@ const pm5 = new PM5({
   onState(s) {
     link = s;
     if (s === 'disconnected') recorder.finish();
+    if (s === 'connected') setTimeout(() => sync(), 1200);   // by then the monitor has said which machine it's on
     wake(); render();
   },
 });
@@ -124,6 +128,43 @@ $('connect').onclick = async () => {
 };
 $('disconnect').onclick = () => pm5.disconnect();
 $('finish').onclick = () => recorder.finish();
+
+// ── workouts already in the monitor ────────────────────────────────────────
+let reading = '', note = '';
+// The monitor stamps a workout once, to the minute; accept either end of the live recording.
+const sameRow = (live, stored) => [live.start, live.start + live.seconds * 1000].some(t => Math.abs(t - stored.start - stored.seconds * 1000) < 5 * 60000) && Math.abs(live.distance - stored.distance) <= 2;
+async function sync(older = false) {
+  if (reading || recorder.recording || link !== 'connected') return;
+  const mine = workouts.filter(w => w.stored && w.monitor === pm5.serial), first = !mine.length, have = new Set(mine.map(w => w.id));
+  reading = 'Reading workouts from the monitor…'; note = ''; say(''); render();
+  try {
+    const found = await readLog({
+      params: await pm5.logParams(), read: (a, n) => pm5.logMemory(a, n), known: id => have.has(id),
+      stopAtKnown: !older, max: older ? mine.length + 10 : first ? 10 : 50,
+      onProgress: n => { reading = `Reading workouts from the monitor… ${n}`; live(); },
+    });
+    let added = 0, odd = 0;
+    const machine = recorder.live.machine, trusted = read(LS_ERG).storedOk === true;
+    for (const r of found) {
+      if (have.has(r.id)) continue;
+      const w = parseRecord(r, machine);
+      if (!w) { odd++; continue; }
+      w.monitor = pm5.serial;
+      w.hidden = workouts.some(x => !x.stored && sameRow(x, w));   // recorded live already, in more detail
+      // Until you've checked one against the monitor and sent it yourself, nothing stored is posted for you. Nor is history.
+      w.auto = !w.hidden && trusted && !first && !older && $('auto').checked && w.time >= MIN_AUTO;
+      await save(w); workouts.push(w);
+      if (!w.hidden) added++;
+      if (w.auto && canUpload()) upload(w);
+    }
+    workouts.sort((a, b) => b.start - a.start);
+    note = [added ? `${added} new workout${added > 1 ? 's' : ''} from the monitor.` : older ? 'No older workouts found.' : 'No new workouts on the monitor.', odd && `${odd} couldn’t be read.`].filter(Boolean).join(' ');
+  } catch (e) { say(e.message || 'Couldn’t read the monitor’s memory.'); }
+  reading = ''; render();
+}
+$('sync').onclick = () => sync();
+$('older').onclick = () => sync(true);
+$('dump').onclick = () => saveFile(`pm5-memory-${Date.now()}.json`, JSON.stringify({ firmware: pm5.firmware, machine: recorder.live.machine, error: $('message').textContent, note, trace: pm5.trace }), 'application/json');
 
 // Phones stop Bluetooth pages when the screen locks, so keep it on.
 let lock = null;
@@ -151,12 +192,16 @@ function live() {
   put('pace', pace(L.pace, kind)); put('paceUnit', bike ? '/1000m' : '/500m'); put('spmUnit', bike ? 'rpm' : 'spm');
   put('time', clock(last.elapsed)); put('distance', Math.round(last.distance).toLocaleString('en-US'));
   put('spm', L.spm || '–'); put('watts', L.watts || '–'); put('hr', L.hr || '–'); put('cal', L.calories || '–');
-  put('hint', link === 'reconnecting' ? 'Lost the monitor. Keep rowing, reconnecting…' : !r ? 'Ready. Start rowing and recording begins on its own.' : r.endedAt ? 'Saving…' : 'Recording. Keep this screen open.');
+  put('hint', reading || (link === 'reconnecting' ? 'Lost the monitor. Keep rowing, reconnecting…' : !r ? `${note} If you row while this is open, it records live.`.trim() : r.endedAt ? 'Saving…' : 'Recording. Keep this screen open.'));
+  $('numbers').hidden = !r;
+  $('sync').hidden = $('older').hidden = !!r; $('sync').disabled = $('older').disabled = !!reading || link !== 'connected';
+  $('dump').hidden = !!r || !!reading || !pm5.trace.length;
   $('finish').hidden = !r;
 }
 function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; }
-function download(w) {
-  const a = el('a', { href: URL.createObjectURL(new Blob([toFit(w)], { type: 'application/octet-stream' })), download: `${w.id}.fit` });
+const download = w => saveFile(`${w.id}.fit`, toFit(w), 'application/octet-stream');
+function saveFile(name, data, type) {
+  const a = el('a', { href: URL.createObjectURL(new Blob([data], { type })), download: name });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 function item(w) {
@@ -168,6 +213,7 @@ function item(w) {
     el('span', { className: 'dim', textContent: `${when} · ${facts}` }),
     el('span', { className: 'dim', textContent: describe(w) }),
     w.complete ? null : el('span', { className: 'dim', textContent: 'Saved without the monitor’s final summary, so totals may be slightly off.' }),
+    w.stored ? el('span', { className: 'dim', textContent: w.estimated ? 'From the monitor’s memory. Distance is estimated from calories.' : 'From the monitor’s memory: averages per split, not every stroke.' }) : null,
     s.state === 'failed' ? el('span', { className: 'bad', textContent: s.error }) : null,
     el('div', { className: 'row' },
       s.state === 'done' ? el('a', { className: 'btn', href: `https://www.strava.com/activities/${encodeURIComponent(s.activity)}`, target: '_blank', rel: 'noopener', textContent: 'View on Strava' })
@@ -176,7 +222,10 @@ function item(w) {
       el('button', { textContent: 'Download FIT', onclick: () => download(w) }),
       s.state === 'sending' ? null : el('button', { textContent: 'Delete', onclick: async () => {
         if (!confirm(`Delete “${title(w)}” from this device?${s.state === 'done' ? ' It stays on Strava.' : ' It hasn’t been uploaded to Strava.'}`)) return;
-        await drop(w.id); workouts = workouts.filter(x => x !== w); render();
+        // A stored workout is still in the monitor, so remember not to bring it back.
+        if (w.stored) { Object.assign(w, { hidden: true, auto: false, samples: [], laps: [] }); await save(w); }
+        else { await drop(w.id); workouts = workouts.filter(x => x !== w); }
+        render();
       } })));
 }
 function render() {
@@ -190,8 +239,8 @@ function render() {
   $('stravaText').textContent = strava.error || (strava.connected === null ? 'Checking…' : ok ? `Connected${strava.name ? ` as ${strava.name}` : ''}` : strava.connected ? 'Connected for reading only. Allow uploads to send workouts.' : 'Not connected');
   $('stravaConnect').hidden = strava.connected === null || ok;
   $('stravaConnect').textContent = strava.connected ? 'Allow uploads' : 'Connect with Strava';
-  $('empty').hidden = workouts.length > 0;
-  $('list').replaceChildren(...workouts.map(item));
+  $('empty').hidden = visible().length > 0;
+  $('list').replaceChildren(...visible().map(item));
 }
 
 $('auto').checked = read(LS_ERG).auto !== false;
